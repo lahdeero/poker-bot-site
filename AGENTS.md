@@ -2,6 +2,8 @@
 
 ## Project structure
 
+- See [`GLOSSARY.md`](GLOSSARY.md) for shared project terminology, especially the distinction between UI "Match" wording and backend "game" records.
+
 - `poker-core/` is the deterministic Texas Hold'em rules engine and hand evaluator.
 - `matcher/` coordinates seeded multi-hand matches and SQLite persistence; it depends on `poker-core`.
 - `bots/` contains protocol-speaking player executables. `bots/calling-station/` is the minimal check-or-call example.

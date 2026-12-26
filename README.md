@@ -2,6 +2,8 @@
 
 A local Texas Hold'em bot match runner with an administration interface.
 
+See [`GLOSSARY.md`](GLOSSARY.md) for project terminology.
+
 ## Packages
 
 - [`poker-core`](poker-core/README.md): deterministic Hold'em rules and hand evaluation.
