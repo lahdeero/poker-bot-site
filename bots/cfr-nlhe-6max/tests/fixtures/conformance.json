@@ -1,0 +1,1270 @@
+{
+  "protocol_version": 1,
+  "cases": [
+    {
+      "name": "preflop_open",
+      "description": "Heads-up HU20 button/small blind acts first preflop.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "preflop_open",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            }
+          ]
+        },
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "150",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "1950",
+              "street_contribution": "50",
+              "total_contribution": "50",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Kd"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "1900",
+              "street_contribution": "100",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "50",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "200",
+            "max_raise_to": "2000"
+          }
+        }
+      }
+    },
+    {
+      "name": "preflop_facing_offmenu_raise",
+      "description": "Big blind faces an off-menu small-blind raise.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "preflop_facing_offmenu_raise",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "102",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "raise_to",
+              "total": "537"
+            }
+          ]
+        },
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "637",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "1463",
+              "street_contribution": "537",
+              "total_contribution": "537",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "1900",
+              "street_contribution": "100",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "Qh",
+                "Qd"
+              ]
+            }
+          ],
+          "legal_actions": {
+            "to_call": "437",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "974",
+            "max_raise_to": "2000"
+          }
+        }
+      }
+    },
+    {
+      "name": "flop_check_offmenu_bet",
+      "description": "Small blind faces an off-menu flop bet after checks.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "flop_check_offmenu_bet",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "100"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "bet",
+              "total": "137"
+            }
+          ]
+        },
+        "observation": {
+          "street": "flop",
+          "board": [
+            "2c",
+            "7d",
+            "9h"
+          ],
+          "pot": "337",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "1900",
+              "street_contribution": "0",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Kd"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "1763",
+              "street_contribution": "137",
+              "total_contribution": "237",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "137",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "274",
+            "max_raise_to": "1900"
+          }
+        }
+      }
+    },
+    {
+      "name": "turn_offmenu_bet",
+      "description": "Small blind faces an off-menu turn bet after flop checks.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "turn_offmenu_bet",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "100"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "flop",
+              "player_id": "101",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "102",
+              "kind": "bet",
+              "total": "211"
+            }
+          ]
+        },
+        "observation": {
+          "street": "turn",
+          "board": [
+            "2c",
+            "7d",
+            "9h",
+            "Ts"
+          ],
+          "pot": "411",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "1900",
+              "street_contribution": "0",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "Jc",
+                "Jd"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "1689",
+              "street_contribution": "211",
+              "total_contribution": "311",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "211",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "422",
+            "max_raise_to": "1900"
+          }
+        }
+      }
+    },
+    {
+      "name": "river_facing_all_in",
+      "description": "Small blind faces a river all-in after check-check streets.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "river_facing_all_in",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "100"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "flop",
+              "player_id": "101",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "101",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "river",
+              "player_id": "102",
+              "kind": "all_in",
+              "total": "1900"
+            }
+          ]
+        },
+        "observation": {
+          "street": "river",
+          "board": [
+            "2c",
+            "7d",
+            "9h",
+            "Ts",
+            "4h"
+          ],
+          "pot": "2100",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "1900",
+              "street_contribution": "0",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "Kd",
+                "Jd"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "0",
+              "street_contribution": "1900",
+              "total_contribution": "2000",
+              "folded": false,
+              "all_in": true,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "1900",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": null,
+            "max_raise_to": null
+          }
+        }
+      }
+    },
+    {
+      "name": "river_check_option",
+      "description": "Small blind has a river decision after a checked river.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "river_check_option",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "100"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "flop",
+              "player_id": "101",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "101",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "river",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            }
+          ]
+        },
+        "observation": {
+          "street": "river",
+          "board": [
+            "2c",
+            "7d",
+            "9h",
+            "Ts",
+            "4h"
+          ],
+          "pot": "200",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "1900",
+              "street_contribution": "0",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "Ac",
+                "Qc"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "1900",
+              "street_contribution": "0",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "0",
+            "can_fold": true,
+            "can_check": true,
+            "can_call": false,
+            "min_raise_to": "100",
+            "max_raise_to": "1900"
+          }
+        }
+      }
+    },
+    {
+      "name": "allin_only_raise_bound",
+      "description": "Both players have 200 behind; flop bet leaves min_raise_to == max_raise_to.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "allin_only_raise_bound",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "102",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "raise_to",
+              "total": "1800"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "call",
+              "total": "1800"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "flop",
+              "player_id": "101",
+              "kind": "bet",
+              "total": "100"
+            }
+          ]
+        },
+        "observation": {
+          "street": "flop",
+          "board": [
+            "2c",
+            "7d",
+            "9h"
+          ],
+          "pot": "3700",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "100",
+              "street_contribution": "100",
+              "total_contribution": "1900",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "200",
+              "street_contribution": "0",
+              "total_contribution": "1800",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "8s",
+                "8h"
+              ]
+            }
+          ],
+          "legal_actions": {
+            "to_call": "100",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "200",
+            "max_raise_to": "200"
+          }
+        }
+      }
+    },
+    {
+      "name": "short_stack_call_all_in",
+      "description": "Big blind faces a preflop all-in.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "short_stack_call_all_in",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "102",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "2000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "2000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "all_in",
+              "total": "2000"
+            }
+          ]
+        },
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "2100",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "0",
+              "street_contribution": "2000",
+              "total_contribution": "2000",
+              "folded": false,
+              "all_in": true,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "1900",
+              "street_contribution": "100",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "7s",
+                "7h"
+              ]
+            }
+          ],
+          "legal_actions": {
+            "to_call": "1900",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": null,
+            "max_raise_to": null
+          }
+        }
+      }
+    },
+    {
+      "name": "multiway_three_players",
+      "description": "Valid three-player hand; HU20 preset must reject it explicitly.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "multiway_three_players",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "10000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "10000"
+            },
+            {
+              "player_id": "103",
+              "seat": 2,
+              "stack": "10000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "post_big_blind",
+              "total": "100"
+            }
+          ]
+        },
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "150",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "10000",
+              "street_contribution": "0",
+              "total_contribution": "0",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Kd"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "9950",
+              "street_contribution": "50",
+              "total_contribution": "50",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "103",
+              "seat": 2,
+              "stack": "9900",
+              "street_contribution": "100",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "100",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "200",
+            "max_raise_to": "10000"
+          }
+        }
+      }
+    },
+    {
+      "name": "hu100_preflop_open",
+      "description": "Heads-up HU100 preset opening decision.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "hu100_preflop_open",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "10000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "10000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            }
+          ]
+        },
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "150",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "9950",
+              "street_contribution": "50",
+              "total_contribution": "50",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Kd"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "9900",
+              "street_contribution": "100",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "50",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "200",
+            "max_raise_to": "10000"
+          }
+        }
+      }
+    },
+    {
+      "name": "hu100_flop_check_offmenu_bet",
+      "description": "Heads-up HU100 flop facing an off-menu bet.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "hu100_flop_check_offmenu_bet",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "101",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "10000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "10000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "100"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "bet",
+              "total": "137"
+            }
+          ]
+        },
+        "observation": {
+          "street": "flop",
+          "board": [
+            "2c",
+            "7d",
+            "9h"
+          ],
+          "pot": "337",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "9900",
+              "street_contribution": "0",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Kd"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "9763",
+              "street_contribution": "137",
+              "total_contribution": "237",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "137",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "274",
+            "max_raise_to": "9900"
+          }
+        }
+      }
+    },
+    {
+      "name": "multiway_fold_and_call",
+      "description": "Three-player hand with a call and a fold before the hero acts; fold action shape and multiway context.",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "multiway_fold_and_call",
+        "game_id": "42",
+        "hand_id": "1",
+        "player_id": "103",
+        "hand": {
+          "hand_number": "1",
+          "hand_id": "1",
+          "button_player_id": "101",
+          "small_blind": "50",
+          "big_blind": "100",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 0,
+              "stack": "10000"
+            },
+            {
+              "player_id": "102",
+              "seat": 1,
+              "stack": "10000"
+            },
+            {
+              "player_id": "103",
+              "seat": 2,
+              "stack": "10000"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_small_blind",
+              "total": "50"
+            },
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "post_big_blind",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "100"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "fold",
+              "total": "50"
+            }
+          ]
+        },
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "250",
+          "actor": "103",
+          "players": [
+            {
+              "id": "101",
+              "seat": 0,
+              "stack": "9900",
+              "street_contribution": "100",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 1,
+              "stack": "9950",
+              "street_contribution": "50",
+              "total_contribution": "50",
+              "folded": true,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "103",
+              "seat": 2,
+              "stack": "9900",
+              "street_contribution": "100",
+              "total_contribution": "100",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Kd"
+              ]
+            }
+          ],
+          "legal_actions": {
+            "to_call": "0",
+            "can_fold": true,
+            "can_check": true,
+            "can_call": false,
+            "min_raise_to": "200",
+            "max_raise_to": "10000"
+          }
+        }
+      }
+    }
+  ]
+}

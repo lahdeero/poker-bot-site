@@ -27,7 +27,7 @@ The current Protocol v1 `decision_request` from `admin-bff/src/main.rs` includes
 Remaining operational gaps for strong external bots:
 
 1. **Cross-hand context is opt-in and bounded.** `previous_hands` is omitted by default and capped at the last 10 completed hands; opponent-modeling bots must be evaluated with it enabled and within that bound.
-2. **No adapter/bridge exists yet for any external bot.** G5, Sharingan, CFR-NLHE-6max, and NoRegrets still need their own Protocol v1 adapters (Phase 1/2).
+2. **Adapters/bridges exist for G5, Sharingan, and CFR-NLHE-6max; NoRegrets still needs one.** Remaining external candidates need their own Protocol v1 adapters (Phase 2).
 3. **Search-heavy bots need resource guidance.** The BFF now has configurable startup/decision deadlines (defaults `ADMIN_BOT_STARTUP_TIMEOUT_MS=15000`, `ADMIN_BOT_DECISION_TIMEOUT_MS=10000`) and sanitized bounded stderr diagnostics, but concurrency/memory limits remain operator setup responsibilities.
 4. **Table preset compatibility.** External bots are trained for specific table sizes/stacks/blinds; use documented presets and benchmark off-menu sizes.
 
@@ -296,7 +296,7 @@ Phases 1+ are proposed follow-up work once approved. Phase 0 protocol/runtime fo
 
 ### Phase 2 — Heads-up/3-max and Rust-native strong bots
 
-1. **CFR-NLHE-6max wrapper:** pin a release model with checksum, bridge to its native decision service for HU20/HU100/HU200 and 3-player presets, resolve/document the `pokers` license posture, and benchmark.
+1. **Done (POK-34) — CFR-NLHE-6max adapter (local evaluation only):** implemented under `bots/cfr-nlhe-6max/` with pinned upstream commit `c813564eb62a5c945b0de8a2e3f17444fedb857d`, Python 3.11 venv via `uv` and pinned `pokers`, reproducible `nplayer_serve` build, checksum-verified HU20 v0.4.2 (249 MB) and HU100 v0.5.3 (3.2 GB + K50 tables) assets kept outside the repo, and documented unresolved upstream `pokers` license (operator decision before redistribution). The Protocol v1 adapter strictly maps POK-31 `hand` context (seats/cards/history/board/streets, own hole cards only, authoritative `legal_actions` with clamping and all-in mapping) through upstream engines; public HU20/HU100 stored-average releases use upstream Python policies (native `nplayer_serve` rejects those formats), while a native backend wraps `nplayer_serve` for `nplayer-policy-v1` exports with timeouts/child cleanup/off-preset legal fallback. Verified: 12-test suite (fixtures across all streets/action shapes/all-in/short-stack/off-menu/multiway, malformed inputs, privacy, native lifecycle/timeouts) OK + opt-in HU100 process test OK (~12.2 min); 5-hand Admin BFF smoke match completed; 20-hand Admin BFF evaluation vs aggressive-70 100% legal, p50 0.28 ms/p95 0.65 ms, VPIP 15%/PFR 10%/-74 BB/100 (20 hands, with documented off-preset-stack fallback after chips move); direct reset-stack benchmark over 200 hands vs off-menu pressure: 100% legal, p50 0.39 ms/p95 0.70 ms, VPIP 68%/PFR 46.5%, +53.36 BB/100 (scripted sample; 94.7% trained), HU20 startup ~52 s/VmHWM ~743 MiB, HU100 startup ~13 min/VmHWM ~5.45 GiB. HU200 (~16 GB machine) and 3-player (32 GB+ RAM, 35 GB disk/seed) not fetched on this 15 GiB host. Details/limits in `bots/cfr-nlhe-6max/README.md`, `UPSTREAM.md`, and `VERIFICATION.md`.
 2. **NoRegrets adapter:** fork or wrap the MIT source to add a Protocol v1 JSON-lines serve mode, add a reproducible blueprint-training script and local artifact handling, and evaluate trained blueprint quality/latency.
 
 ### Phase 3 — Variety, RL, and optional experiments

@@ -12,6 +12,7 @@ See [`GLOSSARY.md`](GLOSSARY.md) for project terminology.
 - [`aggressive-70`](bots/aggressive-70/README.md): loose-aggressive Protocol v1 bot targeting roughly 70% VPIP.
 - [`g5`](bots/g5/README.md): external G5 6-max NLHE bot adapter (Protocol v1; requires .NET 10 SDK and pinned upstream fetch/build).
 - [`sharingan`](bots/sharingan/README.md): external Poker Sharingan bridge to a loopback `sharingan-serve` (Protocol v1; light `B-local-2e10` blueprint, requires pinned fetch + ~28.3 GB local assets).
+- [`cfr-nlhe-6max`](bots/cfr-nlhe-6max/README.md): external CFR-NLHE-6max Protocol v1 adapter (Python 3.11 + upstream `pokers`/`nplayer_serve`; pinned HU20/HU100 models, local evaluation only — unresolved `pokers` license).
 - [`admin-bff`](admin-bff/README.md): local WebSocket service for games and bot processes.
 - [`admin-ui`](admin-ui/README.md): React admin UI for the BFF.
 
@@ -35,6 +36,12 @@ bots/g5/scripts/test.sh
 bots/sharingan/scripts/fetch-upstream.sh
 bots/sharingan/scripts/build.sh
 bots/sharingan/scripts/test.sh
+
+# Optional external CFR-NLHE-6max adapter (see bots/cfr-nlhe-6max/README.md):
+bots/cfr-nlhe-6max/scripts/fetch-upstream.sh
+bots/cfr-nlhe-6max/scripts/fetch-assets.sh
+bots/cfr-nlhe-6max/scripts/build.sh
+bots/cfr-nlhe-6max/scripts/test.sh
 ```
 
 The BFF needs its local bot registry configuration; see its README. Keep it bound to localhost.
