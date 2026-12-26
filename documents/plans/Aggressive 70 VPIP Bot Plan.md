@@ -78,3 +78,23 @@ These can be settled during implementation and do not block this plan:
 - Exact hand-score thresholds and whether `TT`/`AQ` belong in the premium three-bet tier at each position.
 - Effective-stack bands and opening/three-bet sizing constants.
 - How many hands are needed for evaluation and what baseline opponents are available.
+
+## Implementation status (2026-12-26)
+
+Implemented as a separate workspace package `bots/aggressive-70/` without changes to Protocol v1, `poker-core`, `matcher` runtime behavior, `calling-station`, or the BFF wire contract. A development-only evaluation example was added at `matcher/examples/evaluate_bots.rs` with a dev-dependency on `aggressive-70`.
+
+- Bot library/binary: `bots/aggressive-70/src/` (`policy.rs`, `hand_score.rs`, `position.rs`, `postflop.rs`, `observation.rs`, `config.rs`, `main.rs`). The executable depends only on `poker-core` for hand evaluation and `serde_json` for the JSON Lines protocol.
+- Position is inferred from public preflop blind postings because v1 observations have no button field. Position labels and entry curves support table sizes 2–9. Equal blind amounts are documented as an inference limitation; postflop-first fallback is neutral.
+- Preflop uses a reviewable heuristic score mapped to 1,326-combination percentiles, position-widening entry curves calibrated for a 70% target, selected over-limping versus limpers, and a value-only premium three-bet tier defaulting to `JJ+`/`AK`. `TT` and `AQ` can be enabled via configuration. Dominated offsuit hands are not called versus raises merely for VPIP.
+- Postflop re-evaluates made tiers, draws, board texture, price, position, opponents, and effective stack each street using `poker-core::evaluate_five` over five-card subsets. Value/protection betting, strong-hand raises, restrained heads-up semi-bluffs, draw pot-odds calls, check-heavy marginal spots, and one-pair fold/check rules are implemented. Sizing is pot-relative and clamped to `legal_actions`.
+- Deterministic fixtures: `bots/aggressive-70/tests/fixtures/scenarios.json` (29 scenarios, 44 steps) plus `tests/scenarios.rs` run the real binary through repeated JSON Lines requests, malformed input, privacy, legal-bound, configuration, and position-memory tests. Unit tests cover scoring, tiers, layout inference, postflop classification, draws, and texture.
+- Batch evaluation harness lives in `matcher/examples/evaluate_bots.rs` and launches real bot subprocesses. It reports VPIP, PFR, three-bet opportunities/counts, aggression/showdown context, per-position breakdown, sample size, and chip EV with confidence intervals separately.
+
+Recorded results against the only checked-in baseline (`calling-station`):
+
+- 6-max: 1,500 hero-dealt hands over 181 short seeded games, stack 500, blinds 1/2, seed 42. Observed VPIP **69.5% ± 2.3** (95% CI 67.2–71.8), PFR 61.5%, showdown rate 74.1%, chip EV +79.77 ± 21.43 chips/hand (SD 423.38). Per-position VPIP: UTG 49.8%, next 54.9%, CO 68.6%, BTN 83.1%, SB 87.4%, BB 70.8%.
+- 9-max exploratory: 900 hero-dealt hands, seed 7. Observed VPIP **67.1% ± 3.1** (95% CI 64.0–70.2), PFR 57.6%, chip EV +103.85 ± 43.29 chips/hand. Early-position frequencies remained tighter than late.
+
+Tuning settles the open decisions as follows: reference curves support 6-max and full-ring; default premium three-bet tier is `JJ+`/`AK` with config toggles for `TT`/`AQ`; sizing is pot/big-blind relative with documented constants; evaluation uses short seeded game batches so stack depletion does not skew position samples. Exact tuning changes and caveats are recorded in `bots/aggressive-70/README.md`.
+
+Limitations and honest interpretation: `calling-station` never raises or folds, so three-bet frequency is covered by fixtures/unit tests rather than observed in the baseline batch. Positive EV in this specific sample is not evidence of general winning play, VPIP is not a quality metric, and a 70% VPIP target is unusually loose in standard games.

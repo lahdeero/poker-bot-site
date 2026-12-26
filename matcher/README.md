@@ -18,3 +18,17 @@ for Admin BFF reads, with board/action/award information and no hole cards.
 
 Run the example from this directory with `cargo run --example play_game`. The example uses an
 in-memory database; replace it with `SqliteRepository::open("matches.sqlite")` for local storage.
+
+## Bot batch evaluation
+
+`cargo run --example evaluate_bots` runs seeded matches with real Protocol v1 bot
+subprocesses and reports strategy metrics separately from chip outcomes. Build the
+bots first, for example:
+
+```sh
+cargo build -p aggressive-70 -p calling-station
+cargo run -p matcher --example evaluate_bots -- --hands 1500 --game-hands 10 --table-size 6
+```
+
+The example is development tooling only; `matcher`'s runtime library does not
+depend on `aggressive-70`.

@@ -7,6 +7,7 @@ A local Texas Hold'em bot match runner with an administration interface.
 - [`poker-core`](poker-core/README.md): deterministic Hold'em rules and hand evaluation.
 - [`matcher`](matcher/README.md): seeded multi-hand matches and SQLite persistence.
 - [`calling-station`](bots/calling-station/README.md): example check-or-call bot using JSON Lines.
+- [`aggressive-70`](bots/aggressive-70/README.md): loose-aggressive Protocol v1 bot targeting roughly 70% VPIP.
 - [`admin-bff`](admin-bff/README.md): local WebSocket service for games and bot processes.
 - [`admin-ui`](admin-ui/README.md): React admin UI for the BFF.
 
@@ -18,6 +19,8 @@ All Rust packages share the root workspace and `Cargo.lock`:
 cargo test -p poker-core
 cargo run -p matcher --example play_game
 cargo build -p calling-station --release
+cargo build -p aggressive-70 --release
+cargo test -p aggressive-70
 cargo run -p admin-bff
 ```
 

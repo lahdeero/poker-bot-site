@@ -1,0 +1,19 @@
+[package]
+name = "aggressive-70"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A loose-aggressive Protocol v1 poker bot targeting roughly 70% VPIP"
+
+[lib]
+name = "aggressive_70"
+path = "src/lib.rs"
+
+[[bin]]
+name = "aggressive-70"
+path = "src/main.rs"
+
+[dependencies]
+poker-core = { path = "../../poker-core" }
+serde_json = "1"
+

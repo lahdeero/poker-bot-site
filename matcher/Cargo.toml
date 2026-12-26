@@ -9,3 +9,6 @@ description = "Seeded multi-hand Hold'em match coordinator"
 poker-core = { path = "../poker-core" }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = "1"
+
+[dev-dependencies]
+aggressive-70 = { path = "../bots/aggressive-70" }
