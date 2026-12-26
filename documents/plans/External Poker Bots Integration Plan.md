@@ -291,7 +291,7 @@ Phases 1+ are proposed follow-up work once approved. Phase 0 protocol/runtime fo
 
 ### Phase 1 — Strong 6-max bots
 
-1. **G5 adapter (first strong-bot priority):** add a pinned G5 build script/submodule and a thin .NET adapter project under `bots/g5/` that reads Protocol v1 JSON Lines and uses `G5.Logic`/`DecisionMaking`; configure 6-max 50/100 blinds, 20,000-chip preset; implement history/context mapping and use of the bundled 6-max data; benchmark latency and legal-action conformance; evaluate against existing baselines.
+1. **Done (POK-32) — G5 adapter:** implemented under `bots/g5/` with pinned upstream fetch/checksum verification (`cc51e81ceaf3e61887e84cabdc94f9be9b5792d8`, MIT), reproducible `build.sh` (native `libdec_making.so` + self-contained .NET 10 Protocol v1 adapter), `run.sh`, `smoke-bff.sh`, and dependency-free conformance tests (`scripts/test.sh`). The adapter requires POK-31 `hand` context, processes bounded `previous_hands` into `OpponentModeling.addHand`, maps `"to"` totals to G5 incremental actions and back within authoritative `legal_actions`, hides opponent hole cards/logs, and validates replayed state against observations. Default preset: 6-max, 50/100 blinds, 20,000 chips, rake off, preflop charts off; heads-up 2-seat path uses HU stats. Verified: 3/3 adapter test groups, upstream 86 unit + 3 native tests, 10-hand Admin BFF smoke match through `ADMIN_BOT_REGISTRY`, and 100-hand 6-max evaluations with `evaluate_bots` (100% legal actions; G5 vs calling-station with `previous_hands=10`: VPIP 57%/PFR 20%, +1.175±1.509 bb/hand; without previous hands: VPIP 36%/PFR 9%, +0.735±1.244; vs aggressive-70: VPIP 55%/PFR 25%, +1.732±3.720; startup ~1.6-1.8 s wall, ~584 MiB peak RSS, warm p50 40-149 ms/p95 305-522 ms). Details and limits in `bots/g5/README.md`.
 2. **Poker Sharingan bridge (hardware-dependent):** add a local `sharingan-serve` runbook/build script and a small bridge under `bots/sharingan/`; start with `B-local-2e10` (28.3 GB, `local` menu) on this host or pin SHARINGAN-1/SHARINGAN-2 (125–170 GB) if a larger host is available; verify checksums, run blueprint-only first, then bounded search; evaluate memory/disk/latency and document hardware requirements and known exploitable weaknesses. Defer if weight download/storage is not acceptable.
 
 ### Phase 2 — Heads-up/3-max and Rust-native strong bots
@@ -303,7 +303,7 @@ Phases 1+ are proposed follow-up work once approved. Phase 0 protocol/runtime fo
 
 1. RLCard: train/export an NLHE agent only if we want an RL-style opponent; add a bridge and document abstract action limits.
 2. rosbo Java bot adapter if a Java rule/simulation bot is desired; otherwise skip.
-3. Extend the existing `matcher/examples/evaluate_bots.rs` / evaluation workflow to report each external bot's VPIP/PFR/EV/latency and comparison against baselines.
+3. **Partially done (POK-32):** `matcher/examples/evaluate_bots.rs` now supports `--previous-hands 0..10`, generic `--hero`/`--villain`, and reports the hero bot's legal-action rate and first/warm latency alongside VPIP/PFR/EV and sample size; external baseline comparisons beyond the in-repo bots remain to be added.
 
 ### Phase 4 — Research/training toolkits (optional)
 

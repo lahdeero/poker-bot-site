@@ -10,6 +10,7 @@ See [`GLOSSARY.md`](GLOSSARY.md) for project terminology.
 - [`matcher`](matcher/README.md): seeded multi-hand matches and SQLite persistence.
 - [`calling-station`](bots/calling-station/README.md): example check-or-call bot using JSON Lines.
 - [`aggressive-70`](bots/aggressive-70/README.md): loose-aggressive Protocol v1 bot targeting roughly 70% VPIP.
+- [`g5`](bots/g5/README.md): external G5 6-max NLHE bot adapter (Protocol v1; requires .NET 10 SDK and pinned upstream fetch/build).
 - [`admin-bff`](admin-bff/README.md): local WebSocket service for games and bot processes.
 - [`admin-ui`](admin-ui/README.md): React admin UI for the BFF.
 
@@ -24,6 +25,10 @@ cargo build -p calling-station --release
 cargo build -p aggressive-70 --release
 cargo test -p aggressive-70
 cargo run -p admin-bff
+
+# Optional external G5 adapter (see bots/g5/README.md):
+bots/g5/scripts/build.sh
+bots/g5/scripts/test.sh
 ```
 
 The BFF needs its local bot registry configuration; see its README. Keep it bound to localhost.

@@ -35,5 +35,11 @@ cargo build -p aggressive-70 -p calling-station
 cargo run -p matcher --example evaluate_bots -- --hands 1500 --game-hands 10 --table-size 6
 ```
 
-The example is development tooling only; `matcher`'s runtime library does not
-depend on `aggressive-70`.
+Use `--hero PATH` / `--villain PATH` to evaluate other Protocol v1 bot executables,
+`--previous-hands N` (0-10, default 0) to include bounded completed-hand summaries,
+and `--stack` / `--small-blind` / `--big-blind` for external presets (for example
+`--table-size 6 --stack 20000 --small-blind 50 --big-blind 100 --previous-hands 10` for
+G5). The report includes the hero bot's legal-action rate, first-response/warm
+latency, VPIP/PFR/three-bet context, and chip EV with confidence intervals. The example
+is development tooling only; `matcher`'s runtime library does not depend on
+`aggressive-70`.

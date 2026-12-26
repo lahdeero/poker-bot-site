@@ -1,0 +1,7 @@
+.upstream/
+dist/
+adapter/bin/
+adapter/obj/
+tests/bin/
+tests/obj/
+TestResults/

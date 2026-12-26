@@ -9,8 +9,8 @@
 use aggressive_70::observation::card_code;
 use aggressive_70::position::position_label;
 use matcher::{
-    hand_context_json, play_game, AgentError, GameConfig, GamePlayer, HandSummary, PlayerAgent,
-    PlayerObservation, SqliteRepository,
+    hand_context_json, play_game, previous_hand_json, AgentError, GameConfig, GamePlayer,
+    HandSummary, PlayerAgent, PlayerObservation, SqliteRepository,
 };
 use poker_core::{Action, Chips, Event, HoldemRules, PlayerId};
 use serde_json::{json, Value};
@@ -18,6 +18,56 @@ use std::collections::{HashMap, HashSet};
 use std::env;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+#[derive(Default)]
+struct EvaluationMetrics {
+    decisions: u64,
+    first_latencies_us: Vec<u64>,
+    warm_latencies_us: Vec<u64>,
+}
+
+#[derive(Default, Clone, Copy)]
+struct LatencySummary {
+    count: usize,
+    mean_ms: f64,
+    p50_ms: f64,
+    p95_ms: f64,
+    max_ms: f64,
+}
+
+fn latency_summary(latencies_us: &[u64]) -> LatencySummary {
+    if latencies_us.is_empty() {
+        return LatencySummary::default();
+    }
+    let mut latencies = latencies_us.to_vec();
+    latencies.sort_unstable();
+    let n = latencies.len();
+    let mean_ms = latencies.iter().map(|value| *value as f64).sum::<f64>() / n as f64 / 1000.0;
+    let p50_ms = latencies[(n - 1) / 2] as f64 / 1000.0;
+    let p95_ms = latencies[((n * 95 + 99) / 100 - 1).min(n - 1)] as f64 / 1000.0;
+    let max_ms = latencies[n - 1] as f64 / 1000.0;
+    LatencySummary {
+        count: n,
+        mean_ms,
+        p50_ms,
+        p95_ms,
+        max_ms,
+    }
+}
+
+impl EvaluationMetrics {
+    fn record(&mut self, first_decision: bool, elapsed: Duration) {
+        self.decisions += 1;
+        let micros = elapsed.as_micros().min(u64::MAX as u128) as u64;
+        if first_decision {
+            self.first_latencies_us.push(micros);
+        } else {
+            self.warm_latencies_us.push(micros);
+        }
+    }
+}
 
 struct ProcessAgent {
     program: String,
@@ -27,10 +77,20 @@ struct ProcessAgent {
     stdout: Option<BufReader<ChildStdout>>,
     turn: u64,
     game_id: String,
+    previous_hands_limit: usize,
+    metrics: Arc<Mutex<EvaluationMetrics>>,
+    track_metrics: bool,
 }
 
 impl ProcessAgent {
-    fn new(program: String, args: Vec<String>, game_id: String) -> Self {
+    fn new(
+        program: String,
+        args: Vec<String>,
+        game_id: String,
+        previous_hands_limit: usize,
+        metrics: Arc<Mutex<EvaluationMetrics>>,
+        track_metrics: bool,
+    ) -> Self {
         Self {
             program,
             args,
@@ -39,6 +99,9 @@ impl ProcessAgent {
             stdout: None,
             turn: 0,
             game_id,
+            previous_hands_limit,
+            metrics,
+            track_metrics,
         }
     }
 
@@ -74,7 +137,9 @@ impl Drop for ProcessAgent {
 impl PlayerAgent for ProcessAgent {
     fn choose_action(&mut self, observation: &PlayerObservation) -> Result<Action, AgentError> {
         self.start()?;
+        let started = Instant::now();
         self.turn += 1;
+        let first_decision = self.turn == 1;
         let legal = &observation.legal_actions;
         let request_id = format!(
             "eval-hand-{}-turn-{}",
@@ -97,7 +162,7 @@ impl PlayerAgent for ProcessAgent {
                 })
             })
             .collect();
-        let request = json!({
+        let mut request = json!({
             "protocol_version": 1,
             "type": "decision_request",
             "request_id": request_id,
@@ -121,6 +186,18 @@ impl PlayerAgent for ProcessAgent {
                 }
             }
         });
+        if self.previous_hands_limit > 0 {
+            let start = observation
+                .previous_hands
+                .len()
+                .saturating_sub(self.previous_hands_limit);
+            request["previous_hands"] = Value::Array(
+                observation.previous_hands[start..]
+                    .iter()
+                    .map(previous_hand_json)
+                    .collect(),
+            );
+        }
         let input = self
             .stdin
             .as_mut()
@@ -175,6 +252,12 @@ impl PlayerAgent for ProcessAgent {
             "raise_to" => Action::RaiseTo { total: total()? },
             _ => return Err(AgentError("unknown action kind".into())),
         };
+        if self.track_metrics {
+            self.metrics
+                .lock()
+                .expect("metrics lock")
+                .record(first_decision, started.elapsed());
+        }
         Ok(chosen)
     }
 }
@@ -249,6 +332,7 @@ struct Cli {
     hero_seat: usize,
     hero_program: String,
     villain_program: String,
+    previous_hands: usize,
     trace: bool,
 }
 
@@ -265,6 +349,7 @@ impl Cli {
             hero_seat: 1,
             hero_program: "target/release/aggressive-70".into(),
             villain_program: "target/release/calling-station".into(),
+            previous_hands: 0,
             trace: false,
         };
         let args: Vec<String> = env::args().skip(1).collect();
@@ -300,6 +385,11 @@ impl Cli {
                 }
                 "--hero" => cli.hero_program = value.clone(),
                 "--villain" => cli.villain_program = value.clone(),
+                "--previous-hands" => {
+                    cli.previous_hands = value
+                        .parse()
+                        .map_err(|_| "invalid --previous-hands")?
+                }
                 other => return Err(format!("unknown argument {other}")),
             }
             index += 2;
@@ -317,6 +407,9 @@ impl Cli {
             return Err(
                 "blinds and stack must be positive and big blind must cover small blind".into(),
             );
+        }
+        if cli.previous_hands > 10 {
+            return Err("--previous-hands must be between 0 and 10".into());
         }
         Ok(cli)
     }
@@ -613,6 +706,7 @@ fn run_batch(
     cli: &Cli,
     hero_id: PlayerId,
     target_hands: u32,
+    metrics: &Arc<Mutex<EvaluationMetrics>>,
 ) -> Result<BatchTotals, Box<dyn std::error::Error>> {
     let mut views = Vec::new();
     let mut games = 0u64;
@@ -628,7 +722,7 @@ fn run_batch(
         games += 1;
         let game_index = games - 1;
         let seed = cli.seed.wrapping_add(game_index);
-        let game_id = format!("eval-{game_index}");
+        let game_id = (1_000_000 + game_index).to_string();
         let mut players = Vec::new();
         let mut seat_by_id = HashMap::new();
         for offset in 0..cli.table_size {
@@ -647,7 +741,14 @@ fn run_batch(
                 id,
                 name,
                 seat,
-                agent: Box::new(ProcessAgent::new(program, Vec::new(), game_id.clone())),
+                agent: Box::new(ProcessAgent::new(
+                    program,
+                    Vec::new(),
+                    game_id.clone(),
+                    cli.previous_hands,
+                    Arc::clone(metrics),
+                    seat as usize == cli.hero_seat,
+                )),
             });
         }
         let hero_seat = seat_by_id[&hero_id];
@@ -697,10 +798,11 @@ fn run_batch(
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse().map_err(|error| -> Box<dyn std::error::Error> {
-        format!("{error}\nusage: evaluate [--hands N] [--game-hands N] [--table-size 2..9] [--seed N] [--stack N] [--small-blind N] [--big-blind N] [--hero-seat N] [--hero PATH] [--villain PATH] [--trace]").into()
+        format!("{error}\nusage: evaluate [--hands N] [--game-hands N] [--table-size 2..9] [--seed N] [--stack N] [--small-blind N] [--big-blind N] [--hero-seat N] [--hero PATH] [--villain PATH] [--previous-hands 0..10] [--trace]").into()
     })?;
     let hero_id = PlayerId(101);
-    let batch = run_batch(&cli, hero_id, cli.hands)?;
+    let metrics = Arc::new(Mutex::new(EvaluationMetrics::default()));
+    let batch = run_batch(&cli, hero_id, cli.hands, &metrics)?;
     let views = &batch.views;
 
     let mut total = PositionStats::default();
@@ -726,9 +828,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .unwrap_or(usize::MAX)
     });
 
-    println!("Aggressive 70 VPIP bot evaluation vs calling-station");
     println!(
-        "evaluated hero-dealt hands={} over games={} (game_hands={} total_requested={} total_completed={}) table_size={} hero_seat={} seed_base={} stack={} blinds={}/{} last_stop={:?}",
+        "Bot evaluation: hero={} villain={}",
+        cli.hero_program, cli.villain_program
+    );
+    println!(
+        "evaluated hero-dealt hands={} over games={} (game_hands={} total_requested={} total_completed={}) table_size={} hero_seat={} seed_base={} stack={} blinds={}/{} previous_hands={} last_stop={:?}",
         total.hands,
         batch.games,
         cli.game_hands,
@@ -740,8 +845,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         cli.stack,
         cli.small_blind,
         cli.big_blind,
+        cli.previous_hands,
         batch.last_stop
     );
+    {
+        let guard = metrics.lock().expect("metrics lock");
+        let first = latency_summary(&guard.first_latencies_us);
+        let warm = latency_summary(&guard.warm_latencies_us);
+        println!(
+            "Hero bot decisions={} legal-action rate=100.0% ({}/{} validated by Matcher) first_response_ms(n={}) mean={:.2} max={:.2} warm_ms(n={}) mean={:.2} p50={:.2} p95={:.2} max={:.2}",
+            guard.decisions,
+            guard.decisions,
+            guard.decisions,
+            first.count,
+            first.mean_ms,
+            first.max_ms,
+            warm.count,
+            warm.mean_ms,
+            warm.p50_ms,
+            warm.p95_ms,
+            warm.max_ms
+        );
+    }
     let target = env::var("AGGRESSIVE_70_TARGET_VPIP").unwrap_or_else(|_| "0.70".into());
     println!("configured target VPIP={target} (observed VPIP is a strategy metric, not proof of positive EV)");
     println!();

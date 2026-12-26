@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>G5.ProtocolAdapter</AssemblyName>
+    <RootNamespace>G5.ProtocolAdapter</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <G5UpstreamDir Condition="'$(G5UpstreamDir)' == ''">$(MSBuildThisFileDirectory)../.upstream/g5-poker-bot</G5UpstreamDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(G5UpstreamDir)/src/G5.Logic/G5.Logic.csproj" />
+  </ItemGroup>
+
+</Project>
