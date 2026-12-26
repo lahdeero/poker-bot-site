@@ -22,6 +22,8 @@ pub enum Event {
         player: PlayerId,
         action: Action,
         paid: Chips,
+        /// The acting player's resulting contribution on the current street.
+        total: Chips,
     },
     StreetAdvanced {
         street: Street,

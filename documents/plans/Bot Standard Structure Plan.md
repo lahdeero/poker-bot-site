@@ -35,36 +35,54 @@ Example request:
 {
   "protocol_version": 1,
   "type": "decision_request",
-  "request_id": "game-42-hand-7-turn-19",
+  "request_id": "game-42-hand-7-turn-4",
   "game_id": "42",
   "hand_id": "7",
-  "hand_number": 7,
-  "player_id": "101",
+  "player_id": "202",
+  "hand": {
+    "hand_number": "7",
+    "hand_id": "7",
+    "button_player_id": "101",
+    "small_blind": "1",
+    "big_blind": "2",
+    "starting_stacks": [
+      { "player_id": "101", "seat": 1, "stack": "500" },
+      { "player_id": "202", "seat": 2, "stack": "500" }
+    ],
+    "actions": [
+      { "street": "preflop", "player_id": "101", "kind": "post_small_blind", "total": "1" },
+      { "street": "preflop", "player_id": "202", "kind": "post_big_blind", "total": "2" },
+      { "street": "preflop", "player_id": "101", "kind": "call", "total": "2" },
+      { "street": "preflop", "player_id": "202", "kind": "check", "total": "2" },
+      { "street": "flop", "player_id": "202", "kind": "bet", "total": "4" },
+      { "street": "flop", "player_id": "101", "kind": "call", "total": "4" }
+    ]
+  },
   "observation": {
-    "street": "flop",
-    "board": ["As", "Kd", "4c"],
-    "pot": "30",
-    "actor": "101",
+    "street": "turn",
+    "board": ["2c", "7d", "Jh", "Td"],
+    "pot": "12",
+    "actor": "202",
     "players": [
       {
         "id": "101",
         "seat": 1,
-        "stack": "470",
-        "street_contribution": "10",
-        "total_contribution": "30",
+        "stack": "494",
+        "street_contribution": "0",
+        "total_contribution": "6",
         "folded": false,
         "all_in": false,
-        "hole_cards": ["Ah", "Qc"]
+        "hole_cards": null
       },
       {
         "id": "202",
         "seat": 2,
-        "stack": "450",
-        "street_contribution": "10",
-        "total_contribution": "30",
+        "stack": "494",
+        "street_contribution": "0",
+        "total_contribution": "6",
         "folded": false,
         "all_in": false,
-        "hole_cards": null
+        "hole_cards": ["Ah", "Qc"]
       }
     ],
     "legal_actions": {
@@ -72,8 +90,8 @@ Example request:
       "can_fold": true,
       "can_check": true,
       "can_call": false,
-      "min_raise_to": "20",
-      "max_raise_to": "480"
+      "min_raise_to": "2",
+      "max_raise_to": "494"
     }
   }
 }
@@ -85,14 +103,69 @@ Example response:
 {
   "protocol_version": 1,
   "type": "decision",
-  "request_id": "game-42-hand-7-turn-19",
+  "request_id": "game-42-hand-7-turn-4",
   "action": { "kind": "raise_to", "total": "40" }
 }
 ```
 
 Action kinds are `fold`, `check`, `call`, `bet` with `total`, `raise_to` with `total`, and `all_in`. Bet/raise amounts mean the player's resulting contribution on the current street, matching `poker-core` semantics. `legal_actions` is authoritative guidance, but Matcher/poker-core remains the final validator.
 
-The example is illustrative; implementation should define a checked-in JSON Schema and Rust wire structs, then generate or validate both from the same versioned source.
+The checked-in contract source is [`documents/protocol/protocol-v1.schema.json`](../protocol/protocol-v1.schema.json), with request fixtures in [`documents/protocol/fixtures/context-cases.json`](../protocol/fixtures/context-cases.json). Rust wire serialization in `matcher` and `admin-bff` follows that schema.
+
+## Optional public context fields (additive in v1)
+
+Protocol v1 adds optional, additive fields so history-dependent solver and opponent-modeling bots can reconstruct the current node and update after hands in which they did not act. Existing bots that ignore unknown fields remain compatible; `calling-station` and `aggressive-70` are covered by fixture tests. All IDs, hand numbers, blinds, chip amounts, stacks, and awards remain unsigned decimal strings. Streets and action kinds are stable lowercase enums.
+
+### `hand`
+
+`admin-bff` sends `hand` on every new `decision_request`; it is optional for bots/older senders, so consumers must tolerate its absence.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `hand_number` | decimal string | Sequential hand number within the game, matching `HandSummary.number` / `HandId`. |
+| `hand_id` | decimal string | `poker-core` hand ID. |
+| `button_player_id` | decimal string | Button/acting-order anchor for the hand. |
+| `small_blind` / `big_blind` | decimal string | Rules blinds for the game. |
+| `starting_stacks` | array of `{player_id, seat, stack}` | Every seat's stack immediately before blinds/dealing for this hand, sorted by seat. `seat` is a JSON integer; `player_id` and `stack` are decimal strings. |
+| `actions` | ordered array | All public actions of the current hand so far, in occurrence order, including both blind posts. |
+
+Each `actions` entry is:
+
+```json
+{ "street": "flop", "player_id": "202", "kind": "bet", "total": "4" }
+```
+
+- `street` is one of `preflop`, `flop`, `turn`, `river`.
+- `player_id` is a decimal string.
+- `kind` is one of `post_small_blind`, `post_big_blind`, `fold`, `check`, `call`, `bet`, `raise_to`, `all_in`.
+- `total` is the player's resulting contribution on that street as a decimal string. Street totals reset when the street advances. For example, a flop bet of 4 then a raise to 10 reports `total` `"4"` and `"10"`, not cumulative hand contribution. Blinds report their posted amount (a short all-in blind reports the actual amount posted).
+- `all_in` is the public action kind when the player selected all-in. A short-stack `call` that happens to commit the player's last chips remains kind `call` with its resulting `total`; the accompanying `observation.players[].all_in`/`stack` reflect the resulting state.
+- `actions` never includes hole cards, private showdown ranks, engine handles, or non-public state.
+
+`previous_hands` is an optional, bounded array of completed-hand public summaries on a `decision_request`. It is **omitted by default** and included only when the operator opts in with `ADMIN_BOT_PREVIOUS_HANDS` (for example `3`). Values are validated to `0..=10` (invalid or out-of-range configuration fails BFF startup); when enabled the BFF includes the last `N` completed hands in chronological order (oldest to newest), and includes an empty array when no hand has completed yet. Maximum bound is `MAX_PREVIOUS_HANDS = 10` in `matcher`. Each entry has the same metadata fields as `hand` plus:
+
+```json
+{
+  "hand_number": "6",
+  "hand_id": "6",
+  "button_player_id": "202",
+  "small_blind": "1",
+  "big_blind": "2",
+  "starting_stacks": [{ "player_id": "101", "seat": 1, "stack": "500" }],
+  "board": ["2c", "7d", "Jh", "Td", "9s"],
+  "actions": [{ "street": "preflop", "player_id": "101", "kind": "fold", "total": "0" }],
+  "awards": [{ "amount": "4", "winners": ["202"] }],
+  "final_stacks": [{ "player_id": "101", "seat": 1, "stack": "498" }]
+}
+```
+
+- `board` is the final public board (0–5 cards), including public streets after a bot folded.
+- `actions` is the same ordered public action shape as `hand.actions`.
+- `awards` lists each pot/award amount and winning player IDs as decimal strings.
+- `final_stacks` lists settled stacks per seat immediately after the hand.
+- Summaries omit hole cards, private ranks, and authoritative engine state. Because they ride on the next decision request rather than unsolicited messages, simple request/response bots do not need a second message type.
+
+`matcher::PlayerObservation` carries `hand`, `previous_hands` (bounded to 10 by `matcher`), the scoped `PublicView`, and `LegalActions`. `matcher` exposes JSON helpers (`hand_context_json`, `previous_hand_json`, `public_action_json`) and `admin-bff` serializes them in `ProcessAgent::choose_action`. `poker-core`'s `Event::ActionTaken` includes the resulting street `total` used to build this context; rules and action semantics are unchanged.
 
 ## Ownership and component layout
 
@@ -110,7 +183,7 @@ Keep the in-process `PlayerAgent` as one adapter. Add a `ProcessPlayerAgent` tha
 ## Error and lifecycle rules
 
 - One response is allowed per request. Reject mismatched request IDs, unsupported versions, extra non-whitespace stdout messages, malformed JSON, unknown actions, and actions rejected by core.
-- Enforce a configurable decision deadline and maximum message size. On timeout, early exit, invalid response, or illegal action, return a structured match error with game, hand, player, and request identifiers.
+- Enforce a configurable decision deadline and maximum message size. On timeout, early exit, invalid response, or illegal action, return a structured match error with game, hand, player, and request identifiers. The current BFF defaults are `ADMIN_BOT_DECISION_TIMEOUT_MS=10000` (subsequent decisions), `ADMIN_BOT_STARTUP_TIMEOUT_MS=15000` (process launch/warm-up through first response), and a 64 KiB response cap; invalid/out-of-range configuration fails at startup. Bot stderr is bounded and sanitized to the BFF server log, never stdout or public DTOs.
 - First version: fail the match/hand with an explicit reason. Do not silently substitute check/fold or retry an action; an explicit fallback policy can be added later as match configuration.
 - Terminate child processes on match completion or failure and reap them. Never put secrets in command-line arguments, observations, or persisted action logs.
 - Persist protocol version, bot implementation key/version, and sanitized failure summary. Do not persist private hole cards in general hand/action history.

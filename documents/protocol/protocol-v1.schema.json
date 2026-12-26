@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:poker-bot-site:protocol-v1",
+  "title": "Poker Bot Protocol v1 JSON Lines contract",
+  "description": "Additive v1 decision request/response envelope. Optional public context fields (hand, previous_hands) may be ignored by older bots. IDs, chip amounts, hand numbers, blinds, stacks, and awards are unsigned decimal strings.",
+  "oneOf": [
+    { "$ref": "#/$defs/decisionRequest" },
+    { "$ref": "#/$defs/decisionResponse" },
+    { "$ref": "#/$defs/errorResponse" }
+  ],
+  "$defs": {
+    "decimalString": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "cardCode": {
+      "type": "string",
+      "pattern": "^[2-9TJQKA][cdhs]$"
+    },
+    "street": {
+      "type": "string",
+      "enum": ["preflop", "flop", "turn", "river"]
+    },
+    "publicActionKind": {
+      "type": "string",
+      "enum": [
+        "post_small_blind",
+        "post_big_blind",
+        "fold",
+        "check",
+        "call",
+        "bet",
+        "raise_to",
+        "all_in"
+      ]
+    },
+    "decisionActionKind": {
+      "type": "string",
+      "enum": ["fold", "check", "call", "bet", "raise_to", "all_in"]
+    },
+    "publicAction": {
+      "type": "object",
+      "required": ["street", "player_id", "kind", "total"],
+      "properties": {
+        "street": { "$ref": "#/$defs/street" },
+        "player_id": { "$ref": "#/$defs/decimalString" },
+        "kind": { "$ref": "#/$defs/publicActionKind" },
+        "total": {
+          "$ref": "#/$defs/decimalString",
+          "description": "The player's resulting contribution on the action's street. Street totals reset when the street advances."
+        }
+      },
+      "additionalProperties": false
+    },
+    "publicStack": {
+      "type": "object",
+      "required": ["player_id", "seat", "stack"],
+      "properties": {
+        "player_id": { "$ref": "#/$defs/decimalString" },
+        "seat": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "stack": { "$ref": "#/$defs/decimalString" }
+      },
+      "additionalProperties": false
+    },
+    "handContext": {
+      "type": "object",
+      "description": "Public metadata and ordered public actions for the current hand. Never contains hole cards, private ranks, or engine handles.",
+      "required": [
+        "hand_number",
+        "hand_id",
+        "button_player_id",
+        "small_blind",
+        "big_blind",
+        "starting_stacks",
+        "actions"
+      ],
+      "properties": {
+        "hand_number": { "$ref": "#/$defs/decimalString" },
+        "hand_id": { "$ref": "#/$defs/decimalString" },
+        "button_player_id": { "$ref": "#/$defs/decimalString" },
+        "small_blind": { "$ref": "#/$defs/decimalString" },
+        "big_blind": { "$ref": "#/$defs/decimalString" },
+        "starting_stacks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/publicStack" }
+        },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/publicAction" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "previousHandSummary": {
+      "type": "object",
+      "description": "Bounded public summary of a completed hand. Contains no hole cards and no showdown hand ranks.",
+      "required": [
+        "hand_number",
+        "hand_id",
+        "button_player_id",
+        "small_blind",
+        "big_blind",
+        "starting_stacks",
+        "board",
+        "actions",
+        "awards",
+        "final_stacks"
+      ],
+      "properties": {
+        "hand_number": { "$ref": "#/$defs/decimalString" },
+        "hand_id": { "$ref": "#/$defs/decimalString" },
+        "button_player_id": { "$ref": "#/$defs/decimalString" },
+        "small_blind": { "$ref": "#/$defs/decimalString" },
+        "big_blind": { "$ref": "#/$defs/decimalString" },
+        "starting_stacks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/publicStack" }
+        },
+        "board": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/cardCode" },
+          "maxItems": 5
+        },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/publicAction" }
+        },
+        "awards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["amount", "winners"],
+            "properties": {
+              "amount": { "$ref": "#/$defs/decimalString" },
+              "winners": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/decimalString" },
+                "minItems": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "final_stacks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/publicStack" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "playerView": {
+      "type": "object",
+      "required": [
+        "id",
+        "seat",
+        "stack",
+        "street_contribution",
+        "total_contribution",
+        "folded",
+        "all_in",
+        "hole_cards"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/decimalString" },
+        "seat": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "stack": { "$ref": "#/$defs/decimalString" },
+        "street_contribution": { "$ref": "#/$defs/decimalString" },
+        "total_contribution": { "$ref": "#/$defs/decimalString" },
+        "folded": { "type": "boolean" },
+        "all_in": { "type": "boolean" },
+        "hole_cards": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/cardCode" },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "decisionRequest": {
+      "type": "object",
+      "required": [
+        "protocol_version",
+        "type",
+        "request_id",
+        "game_id",
+        "hand_id",
+        "player_id",
+        "observation"
+      ],
+      "properties": {
+        "protocol_version": { "const": 1 },
+        "type": { "const": "decision_request" },
+        "request_id": { "type": "string" },
+        "game_id": { "$ref": "#/$defs/decimalString" },
+        "hand_id": { "$ref": "#/$defs/decimalString" },
+        "player_id": { "$ref": "#/$defs/decimalString" },
+        "hand": { "$ref": "#/$defs/handContext" },
+        "previous_hands": {
+          "type": "array",
+          "description": "Optional bounded completed-hand public summaries, chronological oldest to newest. Omitted unless enabled by the operator.",
+          "items": { "$ref": "#/$defs/previousHandSummary" },
+          "maxItems": 10
+        },
+        "observation": {
+          "type": "object",
+          "required": [
+            "street",
+            "board",
+            "pot",
+            "actor",
+            "players",
+            "legal_actions"
+          ],
+          "properties": {
+            "street": { "$ref": "#/$defs/street" },
+            "board": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/cardCode" },
+              "maxItems": 5
+            },
+            "pot": { "$ref": "#/$defs/decimalString" },
+            "actor": {
+              "oneOf": [
+                { "type": "null" },
+                { "$ref": "#/$defs/decimalString" }
+              ]
+            },
+            "players": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "$ref": "#/$defs/playerView" }
+            },
+            "legal_actions": {
+              "type": "object",
+              "required": [
+                "to_call",
+                "can_fold",
+                "can_check",
+                "can_call",
+                "min_raise_to",
+                "max_raise_to"
+              ],
+              "properties": {
+                "to_call": { "$ref": "#/$defs/decimalString" },
+                "can_fold": { "type": "boolean" },
+                "can_check": { "type": "boolean" },
+                "can_call": { "type": "boolean" },
+                "min_raise_to": {
+                  "oneOf": [
+                    { "type": "null" },
+                    { "$ref": "#/$defs/decimalString" }
+                  ]
+                },
+                "max_raise_to": {
+                  "oneOf": [
+                    { "type": "null" },
+                    { "$ref": "#/$defs/decimalString" }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "decisionResponse": {
+      "type": "object",
+      "required": ["protocol_version", "type", "request_id", "action"],
+      "properties": {
+        "protocol_version": { "const": 1 },
+        "type": { "const": "decision" },
+        "request_id": { "type": "string" },
+        "action": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "$ref": "#/$defs/decisionActionKind" },
+            "total": {
+              "$ref": "#/$defs/decimalString",
+              "description": "Required for bet and raise_to; resulting street-total contribution."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "errorResponse": {
+      "type": "object",
+      "required": ["protocol_version", "type", "request_id", "error"],
+      "properties": {
+        "protocol_version": { "const": 1 },
+        "type": { "const": "error" },
+        "request_id": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string" }
+          ]
+        },
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

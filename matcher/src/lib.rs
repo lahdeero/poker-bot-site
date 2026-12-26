@@ -3,7 +3,7 @@
 
 use poker_core::{
     Action, Card, Chips, Event, Game, GameError, HandId, HandResult, HoldemRules, LegalActions,
-    Player, PlayerId, PublicView, Rank, Suit,
+    Player, PlayerId, PotAward, PublicView, Rank, Street, Suit,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
@@ -29,11 +29,86 @@ pub struct GamePlayer {
     pub agent: Box<dyn PlayerAgent>,
 }
 
+/// Maximum number of completed public hand summaries retained for bot context.
+pub const MAX_PREVIOUS_HANDS: usize = 10;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PublicPlayerStack {
+    pub player_id: PlayerId,
+    pub seat: u16,
+    pub stack: Chips,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PublicActionKind {
+    PostSmallBlind,
+    PostBigBlind,
+    Fold,
+    Check,
+    Call,
+    Bet,
+    RaiseTo,
+    AllIn,
+}
+
+impl PublicActionKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::PostSmallBlind => "post_small_blind",
+            Self::PostBigBlind => "post_big_blind",
+            Self::Fold => "fold",
+            Self::Check => "check",
+            Self::Call => "call",
+            Self::Bet => "bet",
+            Self::RaiseTo => "raise_to",
+            Self::AllIn => "all_in",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PublicAction {
+    pub street: Street,
+    pub player_id: PlayerId,
+    pub kind: PublicActionKind,
+    /// The player's resulting contribution on `street` after the action.
+    pub total: Chips,
+}
+
+/// Public metadata and ordered public actions for the current hand.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HandContext {
+    pub hand_number: u32,
+    pub hand_id: HandId,
+    pub button_player_id: PlayerId,
+    pub small_blind: Chips,
+    pub big_blind: Chips,
+    pub starting_stacks: Vec<PublicPlayerStack>,
+    pub actions: Vec<PublicAction>,
+}
+
+/// Bounded public summary of a completed hand, without hole cards or private ranks.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PreviousHandSummary {
+    pub hand_number: u32,
+    pub hand_id: HandId,
+    pub button_player_id: PlayerId,
+    pub small_blind: Chips,
+    pub big_blind: Chips,
+    pub starting_stacks: Vec<PublicPlayerStack>,
+    pub board: Vec<Card>,
+    pub actions: Vec<PublicAction>,
+    pub awards: Vec<PotAward>,
+    pub final_stacks: Vec<PublicPlayerStack>,
+}
+
 #[derive(Clone, Debug)]
 pub struct PlayerObservation {
     pub player_id: PlayerId,
     pub view: PublicView,
     pub legal_actions: LegalActions,
+    pub hand: HandContext,
+    pub previous_hands: Vec<PreviousHandSummary>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -142,6 +217,74 @@ impl DeckRng {
     }
 }
 
+fn public_stacks(players: &[Player]) -> Vec<PublicPlayerStack> {
+    let mut stacks = players
+        .iter()
+        .map(|player| PublicPlayerStack {
+            player_id: player.id,
+            seat: player.seat,
+            stack: player.stack,
+        })
+        .collect::<Vec<_>>();
+    stacks.sort_by_key(|stack| stack.seat);
+    stacks
+}
+
+pub fn public_actions_from_events(events: &[Event]) -> Vec<PublicAction> {
+    let mut street = Street::Preflop;
+    let mut actions = Vec::new();
+    for event in events {
+        match event {
+            Event::BlindPosted {
+                player,
+                amount,
+                big,
+            } => actions.push(PublicAction {
+                street: Street::Preflop,
+                player_id: *player,
+                kind: if *big {
+                    PublicActionKind::PostBigBlind
+                } else {
+                    PublicActionKind::PostSmallBlind
+                },
+                total: *amount,
+            }),
+            Event::ActionTaken {
+                player,
+                action,
+                total,
+                ..
+            } => actions.push(PublicAction {
+                street,
+                player_id: *player,
+                kind: match action {
+                    Action::Fold => PublicActionKind::Fold,
+                    Action::Check => PublicActionKind::Check,
+                    Action::Call => PublicActionKind::Call,
+                    Action::Bet { .. } => PublicActionKind::Bet,
+                    Action::RaiseTo { .. } => PublicActionKind::RaiseTo,
+                    Action::AllIn => PublicActionKind::AllIn,
+                },
+                total: *total,
+            }),
+            Event::StreetAdvanced { street: next } => street = *next,
+            _ => {}
+        }
+    }
+    actions
+}
+
+fn final_board(events: &[Event]) -> Vec<Card> {
+    events
+        .iter()
+        .rev()
+        .find_map(|event| match event {
+            Event::BoardDealt { cards } => Some(cards.clone()),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
 pub fn play_game(
     config: GameConfig,
     mut players: Vec<GamePlayer>,
@@ -199,12 +342,14 @@ pub fn play_game(
         config.seed
     });
     let mut hands = Vec::new();
+    let mut previous_hands: Vec<PreviousHandSummary> = Vec::new();
     let mut stop_reason = StopReason::RequestedHandsComplete;
     for number in 1..=config.hands {
         if game.players().iter().filter(|p| p.stack.0 > 0).count() < 2 {
             stop_reason = StopReason::FewerThanTwoPlayersWithChips;
             break;
         }
+        let starting_stacks = public_stacks(game.players());
         let mut events = game
             .start_hand(rng.deck())
             .map_err(|source| MatchError::Core {
@@ -239,6 +384,7 @@ pub fn play_game(
                         player: Some(actor),
                         source,
                     })?;
+            let hand_id = view.hand_id;
             let idx = players
                 .iter()
                 .position(|p| p.id == actor)
@@ -249,6 +395,16 @@ pub fn play_game(
                     player_id: actor,
                     view,
                     legal_actions,
+                    hand: HandContext {
+                        hand_number: number,
+                        hand_id,
+                        button_player_id: button,
+                        small_blind: config.rules.small_blind,
+                        big_blind: config.rules.big_blind,
+                        starting_stacks: starting_stacks.clone(),
+                        actions: public_actions_from_events(&events),
+                    },
+                    previous_hands: previous_hands.clone(),
                 })
                 .map_err(|source| MatchError::Agent {
                     hand: number,
@@ -268,6 +424,23 @@ pub fn play_game(
             .last_result()
             .expect("settled hand has a result")
             .clone();
+        let previous_hand = PreviousHandSummary {
+            hand_number: number,
+            hand_id: result.hand_id,
+            button_player_id: button,
+            small_blind: config.rules.small_blind,
+            big_blind: config.rules.big_blind,
+            starting_stacks,
+            board: final_board(&events),
+            actions: public_actions_from_events(&events),
+            awards: result.awards.clone(),
+            final_stacks: public_stacks(game.players()),
+        };
+        previous_hands.push(previous_hand);
+        if previous_hands.len() > MAX_PREVIOUS_HANDS {
+            let excess = previous_hands.len() - MAX_PREVIOUS_HANDS;
+            previous_hands.drain(0..excess);
+        }
         let summary = HandSummary {
             number,
             id: result.hand_id,
@@ -471,12 +644,81 @@ fn card_code(card: Card) -> String {
     format!("{rank}{suit}")
 }
 
+fn street_code(street: Street) -> &'static str {
+    match street {
+        Street::Preflop => "preflop",
+        Street::Flop => "flop",
+        Street::Turn => "turn",
+        Street::River => "river",
+        Street::Showdown => "showdown",
+        Street::Complete => "complete",
+    }
+}
+
+fn public_stacks_json(stacks: &[PublicPlayerStack]) -> Value {
+    Value::Array(
+        stacks
+            .iter()
+            .map(|stack| {
+                json!({
+                    "player_id": stack.player_id.0.to_string(),
+                    "seat": stack.seat,
+                    "stack": stack.stack.0.to_string(),
+                })
+            })
+            .collect(),
+    )
+}
+
+pub fn public_action_json(action: &PublicAction) -> Value {
+    json!({
+        "street": street_code(action.street),
+        "player_id": action.player_id.0.to_string(),
+        "kind": action.kind.as_str(),
+        "total": action.total.0.to_string(),
+    })
+}
+
+fn public_actions_json(actions: &[PublicAction]) -> Value {
+    Value::Array(actions.iter().map(public_action_json).collect())
+}
+
+pub fn hand_context_json(hand: &HandContext) -> Value {
+    json!({
+        "hand_number": hand.hand_number.to_string(),
+        "hand_id": hand.hand_id.0.to_string(),
+        "button_player_id": hand.button_player_id.0.to_string(),
+        "small_blind": hand.small_blind.0.to_string(),
+        "big_blind": hand.big_blind.0.to_string(),
+        "starting_stacks": public_stacks_json(&hand.starting_stacks),
+        "actions": public_actions_json(&hand.actions),
+    })
+}
+
+pub fn previous_hand_json(hand: &PreviousHandSummary) -> Value {
+    json!({
+        "hand_number": hand.hand_number.to_string(),
+        "hand_id": hand.hand_id.0.to_string(),
+        "button_player_id": hand.button_player_id.0.to_string(),
+        "small_blind": hand.small_blind.0.to_string(),
+        "big_blind": hand.big_blind.0.to_string(),
+        "starting_stacks": public_stacks_json(&hand.starting_stacks),
+        "board": hand.board.iter().copied().map(card_code).collect::<Vec<_>>(),
+        "actions": public_actions_json(&hand.actions),
+        "awards": hand.awards.iter().map(|award| json!({
+            "amount": award.amount.0.to_string(),
+            "winners": award.winners.iter().map(|id| id.0.to_string()).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+        "final_stacks": public_stacks_json(&hand.final_stacks),
+    })
+}
+
 pub fn public_hand_json(hand: &HandSummary, players: &[Player]) -> Value {
     let events: Vec<Value> = hand.events.iter().map(|event| match event {
         Event::HandStarted { hand_id, button } => json!({"type":"hand_started","hand_id":hand_id.0.to_string(),"button":button.0.to_string()}),
         Event::BlindPosted { player, amount, big } => json!({"type":"blind_posted","player_id":player.0.to_string(),"amount":amount.0.to_string(),"big":big}),
         Event::CardsDealt { player } => json!({"type":"cards_dealt","player_id":player.0.to_string()}),
-        Event::ActionTaken { player, action, paid } => {
+        Event::ActionTaken { player, action, paid, .. } => {
             let (kind, total) = match action {
                 Action::Fold => ("fold", None), Action::Check => ("check", None), Action::Call => ("call", None),
                 Action::Bet { total } => ("bet", Some(total.0.to_string())),

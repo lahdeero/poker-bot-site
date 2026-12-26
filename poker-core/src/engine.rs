@@ -237,6 +237,7 @@ impl Game {
             player: actor,
             action,
             paid: Chips(paid),
+            total: Chips(target),
         }];
         if fold {
             events.push(Event::PlayerFolded { player: actor });

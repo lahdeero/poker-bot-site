@@ -10,7 +10,7 @@
 - `src/player.rs` - player, hand, and seat identifiers.
 - `src/evaluator.rs` - five-card ranking, best Hold'em hand selection, and the variant boundary.
 - `src/betting.rs` - actions, legal action summaries, and raise bounds.
-- `src/events.rs` - domain events emitted by transitions.
+- `src/events.rs` - domain events emitted by transitions, including resulting street totals on `ActionTaken`.
 - `src/state.rs` - authoritative game state, hand state, and public/player views.
 - `src/engine.rs` - hand start, atomic actions, street progression, runouts, and settlement.
 - `src/lib.rs` - public API re-exports.

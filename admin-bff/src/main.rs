@@ -1,18 +1,27 @@
 use axum::{extract::{State, ws::{Message, WebSocket, WebSocketUpgrade}}, response::IntoResponse, routing::get, Router};
 use poker_core::{Action, Card, Chips, HoldemRules, PlayerId, Rank, Suit};
 use futures_util::StreamExt;
-use matcher::{play_game, public_hand_json, AgentError, GameConfig, GamePlayer, HandSummary, MatchRepository, PlayerAgent, PlayerObservation, SqliteRepository};
+use matcher::{hand_context_json, play_game, previous_hand_json, public_hand_json, AgentError, GameConfig, GamePlayer, HandSummary, MatchRepository, PlayerAgent, PlayerObservation, SqliteRepository, MAX_PREVIOUS_HANDS};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::{collections::{hash_map::DefaultHasher, HashSet}, env, hash::{Hash, Hasher}, io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, ChildStdout, Command, Stdio}, sync::{Arc, atomic::{AtomicU64, Ordering}}};
+use std::{collections::{hash_map::DefaultHasher, HashSet}, env, hash::{Hash, Hasher}, io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, ChildStderr, ChildStdout, Command, Stdio}, sync::{Arc, atomic::{AtomicU64, Ordering}, mpsc}, thread, time::Duration};
 use tokio::sync::broadcast;
 
 const MAX_LIMIT: u32 = 100;
+const MAX_RESPONSE_BYTES: usize = 65_536;
+const MAX_STDERR_LINE_BYTES: usize = 512;
+const MAX_STDERR_LOG_BYTES: usize = 8_192;
+const DEFAULT_DECISION_TIMEOUT_MS: u64 = 10_000;
+const DEFAULT_STARTUP_TIMEOUT_MS: u64 = 15_000;
+const MAX_TIMEOUT_MS: u64 = 3_600_000;
+const DEFAULT_PREVIOUS_HANDS: usize = 0;
 #[derive(Clone, Deserialize)]
 struct BotSpec { id: String, name: String, player_id: u64, program: String, #[serde(default)] args: Vec<String> }
+#[derive(Clone, Copy, Debug)]
+struct BotRuntimeConfig { decision_timeout: Duration, startup_timeout: Duration, previous_hands: usize }
 #[derive(Clone)]
-struct AppState { db_path: String, bots: Arc<Vec<BotSpec>>, events: broadcast::Sender<Value> }
+struct AppState { db_path: String, bots: Arc<Vec<BotSpec>>, events: broadcast::Sender<Value>, bot_config: BotRuntimeConfig }
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -20,8 +29,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _repository = SqliteRepository::open(&db_path)?;
     backfill_legacy_matches(&db_path)?;
     let bots: Vec<BotSpec> = env::var("ADMIN_BOT_REGISTRY").ok().map(|value| serde_json::from_str(&value)).transpose()?.unwrap_or_default();
+    let bot_config = bot_runtime_config_from_env()?;
     let (events, _) = broadcast::channel(256);
-    let state = AppState { db_path, bots: Arc::new(bots), events };
+    let state = AppState { db_path, bots: Arc::new(bots), events, bot_config };
     let app = Router::new().route("/ws", get(ws_handler)).with_state(state);
     let address = env::var("ADMIN_BIND").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let listener = tokio::net::TcpListener::bind(&address).await?;
@@ -228,7 +238,8 @@ fn create_game(state: &AppState, payload: &Value) -> Result<Value, (&'static str
     let game_id = reservation.to_string();
     let id_cell=Arc::new(AtomicU64::new(reservation as u64));
     let events=state.events.clone();
-    let players=selected.into_iter().enumerate().map(|(seat,bot)| GamePlayer{id:PlayerId(bot.player_id),name:bot.name.clone(),seat:seat as u16,agent:Box::new(ProcessAgent::new(bot,id_cell.clone(),events.clone()))}).collect::<Vec<_>>();
+    let bot_config = state.bot_config;
+    let players=selected.into_iter().enumerate().map(|(seat,bot)| GamePlayer{id:PlayerId(bot.player_id),name:bot.name.clone(),seat:seat as u16,agent:Box::new(ProcessAgent::new(bot,id_cell.clone(),events.clone(),bot_config))}).collect::<Vec<_>>();
     let db=state.db_path.clone();
     let worker_game_id=game_id.clone();
     std::thread::spawn(move || {
@@ -300,11 +311,390 @@ impl MatchRepository for BroadcastRepository {
     fn finish_game(&self,game_id:i64,result:&matcher::GameResult)->Result<(),String>{self.inner.finish_game(game_id,result)?;let _=self.events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id.to_string(),"status":"completed","completed_hands":result.completed_hands}));let _=self.events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id.to_string()}));Ok(())}
 }
 
-struct ProcessAgent { spec: BotSpec, child: Option<Child>, stdin: Option<ChildStdin>, stdout: Option<BufReader<ChildStdout>>, turn: u64, game_id:Arc<AtomicU64>, events:broadcast::Sender<Value> }
-impl ProcessAgent { fn new(spec:BotSpec,game_id:Arc<AtomicU64>,events:broadcast::Sender<Value>)->Self{Self{spec,child:None,stdin:None,stdout:None,turn:0,game_id,events}} fn start(&mut self)->Result<(),AgentError>{if self.child.is_none(){let mut child=Command::new(&self.spec.program).args(&self.spec.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|error|AgentError(format!("could not launch registered bot: {error}")))?;self.stdin=child.stdin.take();self.stdout=child.stdout.take().map(BufReader::new);self.child=Some(child);}Ok(())} }
-impl Drop for ProcessAgent { fn drop(&mut self){if let Some(child)=self.child.as_mut(){let _=child.kill();let _=child.wait();}} }
+fn bot_runtime_config_from_env() -> Result<BotRuntimeConfig, Box<dyn std::error::Error>> {
+    let decision_timeout_ms = env_u64("ADMIN_BOT_DECISION_TIMEOUT_MS", DEFAULT_DECISION_TIMEOUT_MS, 1, MAX_TIMEOUT_MS)?;
+    let startup_timeout_ms = env_u64("ADMIN_BOT_STARTUP_TIMEOUT_MS", DEFAULT_STARTUP_TIMEOUT_MS, 1, MAX_TIMEOUT_MS)?;
+    let previous_hands_raw = env_u64("ADMIN_BOT_PREVIOUS_HANDS", DEFAULT_PREVIOUS_HANDS as u64, 0, MAX_PREVIOUS_HANDS as u64)?;
+    Ok(BotRuntimeConfig {
+        decision_timeout: Duration::from_millis(decision_timeout_ms),
+        startup_timeout: Duration::from_millis(startup_timeout_ms),
+        previous_hands: previous_hands_raw as usize,
+    })
+}
+
+fn env_u64(name: &str, default: u64, min: u64, max: u64) -> Result<u64, Box<dyn std::error::Error>> {
+    match env::var(name) {
+        Ok(raw) => parse_bounded_config_value(name, Some(&raw), default, min, max),
+        Err(env::VarError::NotPresent) => parse_bounded_config_value(name, None, default, min, max),
+        Err(env::VarError::NotUnicode(_)) => Err(format!("{name} must be valid UTF-8").into()),
+    }
+}
+
+fn parse_bounded_config_value(name: &str, raw: Option<&str>, default: u64, min: u64, max: u64) -> Result<u64, Box<dyn std::error::Error>> {
+    let Some(raw) = raw else {
+        return Ok(default);
+    };
+    let value: u64 = raw.parse().map_err(|_| format!("{name} must be an unsigned decimal integer"))?;
+    if value < min || value > max {
+        return Err(format!("{name} must be between {min} and {max}").into());
+    }
+    Ok(value)
+}
+
+enum BotOutput {
+    Line(String),
+    Eof,
+    ReadError(String),
+}
+
+enum BoundedLine {
+    Line(Vec<u8>),
+    TooLong,
+    Eof,
+}
+
+fn read_line_limited<R: BufRead>(reader: &mut R, limit: usize) -> std::io::Result<BoundedLine> {
+    let mut line = Vec::new();
+    let mut too_long = false;
+    loop {
+        let buffer = reader.fill_buf()?;
+        if buffer.is_empty() {
+            if line.is_empty() && !too_long {
+                return Ok(BoundedLine::Eof);
+            }
+            return Ok(if too_long { BoundedLine::TooLong } else { BoundedLine::Line(line) });
+        }
+        let newline = buffer.iter().position(|byte| *byte == b'\n');
+        let chunk_len = newline.map(|index| index + 1).unwrap_or(buffer.len());
+        if !too_long {
+            if line.len().saturating_add(chunk_len) > limit {
+                too_long = true;
+            } else {
+                line.extend_from_slice(&buffer[..chunk_len]);
+            }
+        }
+        reader.consume(chunk_len);
+        if newline.is_some() {
+            return Ok(if too_long { BoundedLine::TooLong } else { BoundedLine::Line(line) });
+        }
+    }
+}
+
+fn sanitize_diagnostic(raw: &str) -> String {
+    let mut output = String::new();
+    for character in raw.trim_end_matches(['\r', '\n']).chars() {
+        let character = if character.is_control() { ' ' } else { character };
+        if character == ' ' && output.ends_with(' ') {
+            continue;
+        }
+        output.push(character);
+        if output.len() >= MAX_STDERR_LINE_BYTES {
+            output.push_str("...");
+            break;
+        }
+    }
+    output.trim().to_string()
+}
+
+fn spawn_stdout_reader(stdout: ChildStdout) -> mpsc::Receiver<BotOutput> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut reader = BufReader::new(stdout);
+        loop {
+            match read_line_limited(&mut reader, MAX_RESPONSE_BYTES) {
+                Ok(BoundedLine::Line(bytes)) => match String::from_utf8(bytes) {
+                    Ok(line) => {
+                        if sender.send(BotOutput::Line(line)).is_err() {
+                            break;
+                        }
+                    }
+                    Err(_) => {
+                        let _ = sender.send(BotOutput::ReadError("bot response was not valid UTF-8".into()));
+                        break;
+                    }
+                },
+                Ok(BoundedLine::TooLong) => {
+                    let _ = sender.send(BotOutput::ReadError(format!("bot response exceeded {MAX_RESPONSE_BYTES} bytes")));
+                    break;
+                }
+                Ok(BoundedLine::Eof) => {
+                    let _ = sender.send(BotOutput::Eof);
+                    break;
+                }
+                Err(error) => {
+                    let _ = sender.send(BotOutput::ReadError(format!("bot response read failed: {error}")));
+                    break;
+                }
+            }
+        }
+    });
+    receiver
+}
+
+fn spawn_stderr_reader(stderr: ChildStderr, bot_id: String) {
+    thread::spawn(move || {
+        let mut reader = BufReader::new(stderr);
+        let mut logged_bytes = 0usize;
+        loop {
+            match read_line_limited(&mut reader, 4_096) {
+                Ok(BoundedLine::Line(bytes)) => {
+                    if logged_bytes < MAX_STDERR_LOG_BYTES {
+                        let raw = String::from_utf8_lossy(&bytes);
+                        let sanitized = sanitize_diagnostic(&raw);
+                        if !sanitized.is_empty() {
+                            eprintln!("admin-bff: bot {bot_id} stderr: {sanitized}");
+                            logged_bytes += sanitized.len();
+                        }
+                    }
+                }
+                Ok(BoundedLine::TooLong) => {
+                    if logged_bytes < MAX_STDERR_LOG_BYTES {
+                        eprintln!("admin-bff: bot {bot_id} stderr: (line truncated)");
+                        logged_bytes += 16;
+                    }
+                }
+                Ok(BoundedLine::Eof) | Err(_) => break,
+            }
+        }
+    });
+}
+
+fn decision_budget(turn: u64, config: BotRuntimeConfig) -> Duration {
+    if turn == 1 {
+        config.startup_timeout
+    } else {
+        config.decision_timeout
+    }
+}
+
+fn decision_request_json(observation: &PlayerObservation, request_id: &str, game_id: &str, previous_hands_limit: usize) -> Value {
+    let legal = &observation.legal_actions;
+    let players = observation.view.players.iter().map(|player| json!({
+        "id": player.id.0.to_string(),
+        "seat": player.seat,
+        "stack": player.stack.0.to_string(),
+        "street_contribution": player.street_contribution.0.to_string(),
+        "total_contribution": player.total_contribution.0.to_string(),
+        "folded": player.folded,
+        "all_in": player.all_in,
+        "hole_cards": player.hole_cards.map(|cards| cards.iter().copied().map(card_code).collect::<Vec<_>>())
+    })).collect::<Vec<_>>();
+    let mut request = json!({
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": request_id,
+        "game_id": game_id,
+        "hand_id": observation.view.hand_id.0.to_string(),
+        "player_id": observation.player_id.0.to_string(),
+        "hand": hand_context_json(&observation.hand),
+        "observation": {
+            "street": format!("{:?}", observation.view.street).to_lowercase(),
+            "board": observation.view.board.iter().copied().map(card_code).collect::<Vec<_>>(),
+            "pot": observation.view.pot.0.to_string(),
+            "actor": observation.view.actor.map(|id| id.0.to_string()),
+            "players": players,
+            "legal_actions": {
+                "to_call": legal.to_call.0.to_string(),
+                "can_fold": legal.can_fold,
+                "can_check": legal.can_check,
+                "can_call": legal.can_call,
+                "min_raise_to": legal.min_raise_to.map(|value| value.0.to_string()),
+                "max_raise_to": legal.max_raise_to.map(|value| value.0.to_string())
+            }
+        }
+    });
+    if previous_hands_limit > 0 {
+        let start = observation.previous_hands.len().saturating_sub(previous_hands_limit);
+        let previous = observation.previous_hands[start..].iter().map(previous_hand_json).collect::<Vec<_>>();
+        request["previous_hands"] = json!(previous);
+    }
+    request
+}
+
+fn parse_decision_response(response: &Value, request_id: &str) -> Result<Action, AgentError> {
+    if response.get("protocol_version").and_then(Value::as_u64) != Some(1)
+        || response.get("type").and_then(Value::as_str) != Some("decision")
+        || response.get("request_id").and_then(Value::as_str) != Some(request_id)
+    {
+        return Err(AgentError("bot response envelope mismatch".into()));
+    }
+    let action = response.get("action").ok_or_else(|| AgentError("missing action".into()))?;
+    let kind = action.get("kind").and_then(Value::as_str).ok_or_else(|| AgentError("missing action kind".into()))?;
+    let total = || action.get("total").and_then(Value::as_str).and_then(|value| value.parse::<u64>().ok()).map(Chips).ok_or_else(|| AgentError("action total must be a decimal string".into()));
+    match kind {
+        "fold" => Ok(Action::Fold),
+        "check" => Ok(Action::Check),
+        "call" => Ok(Action::Call),
+        "all_in" => Ok(Action::AllIn),
+        "bet" => Ok(Action::Bet { total: total()? }),
+        "raise_to" => Ok(Action::RaiseTo { total: total()? }),
+        _ => Err(AgentError("unknown action kind".into())),
+    }
+}
+
+struct ProcessAgent {
+    spec: BotSpec,
+    config: BotRuntimeConfig,
+    child: Option<Child>,
+    stdin: Option<ChildStdin>,
+    stdout_rx: Option<mpsc::Receiver<BotOutput>>,
+    turn: u64,
+    game_id: Arc<AtomicU64>,
+    events: broadcast::Sender<Value>,
+}
+
+impl ProcessAgent {
+    fn new(spec: BotSpec, game_id: Arc<AtomicU64>, events: broadcast::Sender<Value>, config: BotRuntimeConfig) -> Self {
+        Self { spec, config, child: None, stdin: None, stdout_rx: None, turn: 0, game_id, events }
+    }
+
+    fn start(&mut self) -> Result<(), AgentError> {
+        if self.child.is_some() {
+            return Ok(());
+        }
+        let mut child = Command::new(&self.spec.program)
+            .args(&self.spec.args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|error| AgentError(format!("could not launch registered bot {:?}: {}", self.spec.id, sanitize_diagnostic(&error.to_string()))))?;
+        let stdin = match child.stdin.take() {
+            Some(stdin) => stdin,
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(AgentError("bot stdin unavailable".into()));
+            }
+        };
+        let stdout = match child.stdout.take() {
+            Some(stdout) => stdout,
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(AgentError("bot stdout unavailable".into()));
+            }
+        };
+        let stderr = child.stderr.take();
+        self.stdin = Some(stdin);
+        self.stdout_rx = Some(spawn_stdout_reader(stdout));
+        self.child = Some(child);
+        if let Some(stderr) = stderr {
+            spawn_stderr_reader(stderr, self.spec.id.clone());
+        }
+        Ok(())
+    }
+
+    fn terminate(&mut self) {
+        self.stdin.take();
+        self.stdout_rx.take();
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+
+    fn write_request(&mut self, request: &Value) -> Result<(), AgentError> {
+        let input = self.stdin.as_mut().ok_or_else(|| AgentError("bot stdin unavailable".into()))?;
+        serde_json::to_writer(&mut *input, request).map_err(|error| AgentError(error.to_string()))?;
+        input.write_all(b"\n").and_then(|_| input.flush()).map_err(|error| AgentError(format!("bot request failed: {error}")))
+    }
+}
+
+impl Drop for ProcessAgent {
+    fn drop(&mut self) {
+        self.terminate();
+    }
+}
+
 impl PlayerAgent for ProcessAgent {
- fn choose_action(&mut self,observation:&PlayerObservation)->Result<Action,AgentError>{self.start()?;self.turn+=1;let legal=&observation.legal_actions;let game_id=self.game_id.load(Ordering::Relaxed).to_string();let request_id=format!("game-{game_id}-hand-{}-turn-{}",observation.view.hand_id.0,self.turn);let players=observation.view.players.iter().map(|player|json!({"id":player.id.0.to_string(),"seat":player.seat,"stack":player.stack.0.to_string(),"street_contribution":player.street_contribution.0.to_string(),"total_contribution":player.total_contribution.0.to_string(),"folded":player.folded,"all_in":player.all_in,"hole_cards":player.hole_cards.map(|cards|cards.iter().copied().map(card_code).collect::<Vec<_>>())})).collect::<Vec<_>>();let request=json!({"protocol_version":1,"type":"decision_request","request_id":request_id,"game_id":game_id,"hand_id":observation.view.hand_id.0.to_string(),"player_id":observation.player_id.0.to_string(),"observation":{"street":format!("{:?}",observation.view.street).to_lowercase(),"board":observation.view.board.iter().copied().map(card_code).collect::<Vec<_>>(),"pot":observation.view.pot.0.to_string(),"actor":observation.view.actor.map(|id|id.0.to_string()),"players":players,"legal_actions":{"to_call":legal.to_call.0.to_string(),"can_fold":legal.can_fold,"can_check":legal.can_check,"can_call":legal.can_call,"min_raise_to":legal.min_raise_to.map(|v|v.0.to_string()),"max_raise_to":legal.max_raise_to.map(|v|v.0.to_string())}}});let input=self.stdin.as_mut().ok_or_else(||AgentError("bot stdin unavailable".into()))?;serde_json::to_writer(&mut *input,&request).map_err(|e|AgentError(e.to_string()))?;input.write_all(b"\n").and_then(|_|input.flush()).map_err(|e|AgentError(format!("bot request failed: {e}")))?;let mut line=String::new();self.stdout.as_mut().ok_or_else(||AgentError("bot stdout unavailable".into()))?.read_line(&mut line).map_err(|e|AgentError(format!("bot response failed: {e}")))?;if line.len()>65_536{return Err(AgentError("bot response exceeded 64 KiB".into()));}let response:Value=serde_json::from_str(&line).map_err(|e|AgentError(format!("invalid bot JSON: {e}")))?;if response.get("protocol_version").and_then(Value::as_u64)!=Some(1)||response.get("type").and_then(Value::as_str)!=Some("decision")||response.get("request_id").and_then(Value::as_str)!=Some(request_id.as_str()){return Err(AgentError("bot response envelope mismatch".into()));}let action=response.get("action").ok_or_else(||AgentError("missing action".into()))?;let kind=action.get("kind").and_then(Value::as_str).ok_or_else(||AgentError("missing action kind".into()))?;let total=||action.get("total").and_then(Value::as_str).and_then(|value|value.parse::<u64>().ok()).map(Chips).ok_or_else(||AgentError("action total must be a decimal string".into()));let chosen=match kind{"fold"=>Action::Fold,"check"=>Action::Check,"call"=>Action::Call,"all_in"=>Action::AllIn,"bet"=>Action::Bet{total:total()?},"raise_to"=>Action::RaiseTo{total:total()?},_=>return Err(AgentError("unknown action kind".into()))};let action_json=match chosen{Action::Fold=>json!({"kind":"fold"}),Action::Check=>json!({"kind":"check"}),Action::Call=>json!({"kind":"call"}),Action::AllIn=>json!({"kind":"all_in"}),Action::Bet{total}=>json!({"kind":"bet","total":total.0.to_string()}),Action::RaiseTo{total}=>json!({"kind":"raise_to","total":total.0.to_string()})};let _=self.events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id,"status":"running","hand_id":observation.view.hand_id.0.to_string(),"actor_player_id":observation.player_id.0.to_string(),"action":action_json,"public_state":{"street":format!("{:?}",observation.view.street).to_lowercase(),"board":observation.view.board.iter().copied().map(card_code).collect::<Vec<_>>(),"pot":observation.view.pot.0.to_string(),"players":observation.view.players.iter().map(|p|json!({"player_id":p.id.0.to_string(),"seat":p.seat,"stack":p.stack.0.to_string(),"street_contribution":p.street_contribution.0.to_string(),"total_contribution":p.total_contribution.0.to_string(),"folded":p.folded,"all_in":p.all_in})).collect::<Vec<_>>()}}));let _=self.events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id}));Ok(chosen)}
+    fn choose_action(&mut self, observation: &PlayerObservation) -> Result<Action, AgentError> {
+        self.start()?;
+        self.turn += 1;
+        let game_id = self.game_id.load(Ordering::Relaxed).to_string();
+        let request_id = format!("game-{game_id}-hand-{}-turn-{}", observation.view.hand_id.0, self.turn);
+        let request = decision_request_json(observation, &request_id, &game_id, self.config.previous_hands);
+        if let Err(error) = self.write_request(&request) {
+            self.terminate();
+            return Err(error);
+        }
+        let timeout = decision_budget(self.turn, self.config);
+        let output = {
+            let receiver = self.stdout_rx.as_ref().ok_or_else(|| AgentError("bot stdout unavailable".into()))?;
+            receiver.recv_timeout(timeout)
+        };
+        let line = match output {
+            Ok(BotOutput::Line(line)) => line,
+            Ok(BotOutput::Eof) => {
+                let status = self.child.as_mut().and_then(|child| child.try_wait().ok()).flatten();
+                self.terminate();
+                return Err(AgentError(match status {
+                    Some(status) => format!("bot process exited before responding ({status})"),
+                    None => "bot process closed stdout before responding".into(),
+                }));
+            }
+            Ok(BotOutput::ReadError(error)) => {
+                self.terminate();
+                return Err(AgentError(error));
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                self.terminate();
+                let deadline = if self.turn == 1 { "startup" } else { "decision" };
+                return Err(AgentError(format!("bot {} exceeded {} ms {deadline} deadline", self.spec.id, timeout.as_millis())));
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                self.terminate();
+                return Err(AgentError("bot output reader stopped before responding".into()));
+            }
+        };
+        let response: Value = match serde_json::from_str(&line) {
+            Ok(response) => response,
+            Err(error) => {
+                self.terminate();
+                return Err(AgentError(format!("invalid bot JSON: {error}")));
+            }
+        };
+        let chosen = match parse_decision_response(&response, &request_id) {
+            Ok(chosen) => chosen,
+            Err(error) => {
+                self.terminate();
+                return Err(error);
+            }
+        };
+        let action_json = match chosen {
+            Action::Fold => json!({"kind": "fold"}),
+            Action::Check => json!({"kind": "check"}),
+            Action::Call => json!({"kind": "call"}),
+            Action::AllIn => json!({"kind": "all_in"}),
+            Action::Bet { total } => json!({"kind": "bet", "total": total.0.to_string()}),
+            Action::RaiseTo { total } => json!({"kind": "raise_to", "total": total.0.to_string()}),
+        };
+        let _ = self.events.send(json!({
+            "protocol_version": 1,
+            "type": "game.updated",
+            "game_id": game_id,
+            "status": "running",
+            "hand_id": observation.view.hand_id.0.to_string(),
+            "actor_player_id": observation.player_id.0.to_string(),
+            "action": action_json,
+            "public_state": {
+                "street": format!("{:?}", observation.view.street).to_lowercase(),
+                "board": observation.view.board.iter().copied().map(card_code).collect::<Vec<_>>(),
+                "pot": observation.view.pot.0.to_string(),
+                "players": observation.view.players.iter().map(|player| json!({
+                    "player_id": player.id.0.to_string(),
+                    "seat": player.seat,
+                    "stack": player.stack.0.to_string(),
+                    "street_contribution": player.street_contribution.0.to_string(),
+                    "total_contribution": player.total_contribution.0.to_string(),
+                    "folded": player.folded,
+                    "all_in": player.all_in
+                })).collect::<Vec<_>>()
+            }
+        }));
+        let _ = self.events.send(json!({"protocol_version": 1, "type": "games.changed", "game_id": game_id}));
+        Ok(chosen)
+    }
 }
 fn card_code(card:Card)->String{let rank=match card.rank{Rank::Two=>"2",Rank::Three=>"3",Rank::Four=>"4",Rank::Five=>"5",Rank::Six=>"6",Rank::Seven=>"7",Rank::Eight=>"8",Rank::Nine=>"9",Rank::Ten=>"T",Rank::Jack=>"J",Rank::Queen=>"Q",Rank::King=>"K",Rank::Ace=>"A"};let suit=match card.suit{Suit::Clubs=>"c",Suit::Diamonds=>"d",Suit::Hearts=>"h",Suit::Spades=>"s"};format!("{rank}{suit}")}
 
@@ -363,5 +753,348 @@ mod tests {
         assert_eq!(listed["matches"][0]["games"][0]["game_id"], json!("1"));
         drop(connection);
         let _ = std::fs::remove_file(&path);
+    }
+
+    use matcher::{
+        HandContext, PreviousHandSummary, PublicAction, PublicActionKind, PublicPlayerStack,
+    };
+    use poker_core::{HandId, LegalActions, PlayerView, PotAward, PublicView, Street};
+
+    fn sample_observation() -> PlayerObservation {
+        let players = vec![
+            PlayerView {
+                id: PlayerId(101),
+                seat: 1,
+                stack: Chips(90),
+                street_contribution: Chips(10),
+                total_contribution: Chips(20),
+                folded: false,
+                all_in: false,
+                hole_cards: Some([
+                    Card::new(Rank::Ace, Suit::Spades),
+                    Card::new(Rank::King, Suit::Hearts),
+                ]),
+            },
+            PlayerView {
+                id: PlayerId(202),
+                seat: 2,
+                stack: Chips(80),
+                street_contribution: Chips(0),
+                total_contribution: Chips(10),
+                folded: false,
+                all_in: false,
+                hole_cards: None,
+            },
+            PlayerView {
+                id: PlayerId(303),
+                seat: 3,
+                stack: Chips(80),
+                street_contribution: Chips(0),
+                total_contribution: Chips(10),
+                folded: false,
+                all_in: false,
+                hole_cards: None,
+            },
+        ];
+        let view = PublicView {
+            hand_id: HandId(4),
+            street: Street::Flop,
+            board: vec![
+                Card::new(Rank::Two, Suit::Clubs),
+                Card::new(Rank::Seven, Suit::Diamonds),
+                Card::new(Rank::Jack, Suit::Hearts),
+            ],
+            actor: Some(PlayerId(101)),
+            pot: Chips(40),
+            players,
+        };
+        let starting_stacks = vec![
+            PublicPlayerStack {
+                player_id: PlayerId(101),
+                seat: 1,
+                stack: Chips(100),
+            },
+            PublicPlayerStack {
+                player_id: PlayerId(202),
+                seat: 2,
+                stack: Chips(100),
+            },
+            PublicPlayerStack {
+                player_id: PlayerId(303),
+                seat: 3,
+                stack: Chips(100),
+            },
+        ];
+        let hand = HandContext {
+            hand_number: 4,
+            hand_id: HandId(4),
+            button_player_id: PlayerId(202),
+            small_blind: Chips(1),
+            big_blind: Chips(2),
+            starting_stacks: starting_stacks.clone(),
+            actions: vec![
+                PublicAction {
+                    street: Street::Preflop,
+                    player_id: PlayerId(202),
+                    kind: PublicActionKind::PostSmallBlind,
+                    total: Chips(1),
+                },
+                PublicAction {
+                    street: Street::Preflop,
+                    player_id: PlayerId(303),
+                    kind: PublicActionKind::PostBigBlind,
+                    total: Chips(2),
+                },
+                PublicAction {
+                    street: Street::Preflop,
+                    player_id: PlayerId(101),
+                    kind: PublicActionKind::RaiseTo,
+                    total: Chips(10),
+                },
+                PublicAction {
+                    street: Street::Flop,
+                    player_id: PlayerId(101),
+                    kind: PublicActionKind::Bet,
+                    total: Chips(10),
+                },
+            ],
+        };
+        let previous_hands = (1..=3)
+            .map(|number| PreviousHandSummary {
+                hand_number: number,
+                hand_id: HandId(number as u64),
+                button_player_id: PlayerId(101 + number as u64 % 3),
+                small_blind: Chips(1),
+                big_blind: Chips(2),
+                starting_stacks: starting_stacks.clone(),
+                board: vec![
+                    Card::new(Rank::Two, Suit::Clubs),
+                    Card::new(Rank::Seven, Suit::Diamonds),
+                    Card::new(Rank::Jack, Suit::Hearts),
+                    Card::new(Rank::Ten, Suit::Diamonds),
+                    Card::new(Rank::Nine, Suit::Spades),
+                ],
+                actions: vec![
+                    PublicAction {
+                        street: Street::Preflop,
+                        player_id: PlayerId(202),
+                        kind: PublicActionKind::PostSmallBlind,
+                        total: Chips(1),
+                    },
+                    PublicAction {
+                        street: Street::Preflop,
+                        player_id: PlayerId(303),
+                        kind: PublicActionKind::PostBigBlind,
+                        total: Chips(2),
+                    },
+                    PublicAction {
+                        street: Street::Preflop,
+                        player_id: PlayerId(101),
+                        kind: PublicActionKind::Fold,
+                        total: Chips(0),
+                    },
+                ],
+                awards: vec![PotAward {
+                    amount: Chips(3),
+                    winners: vec![PlayerId(202)],
+                }],
+                final_stacks: starting_stacks.clone(),
+            })
+            .collect();
+        PlayerObservation {
+            player_id: PlayerId(101),
+            view,
+            legal_actions: LegalActions {
+                to_call: Chips(0),
+                can_fold: true,
+                can_check: true,
+                can_call: false,
+                min_raise_to: Some(Chips(2)),
+                max_raise_to: Some(Chips(90)),
+            },
+            hand,
+            previous_hands,
+        }
+    }
+
+    #[test]
+    fn decision_request_serializes_hand_context_and_bounded_previous_hands() {
+        let observation = sample_observation();
+        let request = decision_request_json(&observation, "request-1", "9", 0);
+        assert_eq!(request["protocol_version"], json!(1));
+        assert_eq!(request["type"], json!("decision_request"));
+        assert_eq!(request["request_id"], json!("request-1"));
+        assert_eq!(request["game_id"], json!("9"));
+        assert_eq!(request["hand_id"], json!("4"));
+        assert_eq!(request["player_id"], json!("101"));
+        assert!(request.get("previous_hands").is_none());
+
+        let hand = &request["hand"];
+        assert_eq!(hand["hand_number"], json!("4"));
+        assert_eq!(hand["hand_id"], json!("4"));
+        assert_eq!(hand["button_player_id"], json!("202"));
+        assert_eq!(hand["small_blind"], json!("1"));
+        assert_eq!(hand["big_blind"], json!("2"));
+        assert_eq!(hand["starting_stacks"][0]["player_id"], json!("101"));
+        assert_eq!(hand["starting_stacks"][0]["seat"], json!(1));
+        assert_eq!(hand["starting_stacks"][0]["stack"], json!("100"));
+        assert_eq!(
+            hand["actions"],
+            json!([
+                {"street":"preflop","player_id":"202","kind":"post_small_blind","total":"1"},
+                {"street":"preflop","player_id":"303","kind":"post_big_blind","total":"2"},
+                {"street":"preflop","player_id":"101","kind":"raise_to","total":"10"},
+                {"street":"flop","player_id":"101","kind":"bet","total":"10"}
+            ])
+        );
+        assert!(!json!(hand).to_string().contains("hole_cards"));
+        assert!(!json!(hand).to_string().contains("ranks"));
+
+        let players = request["observation"]["players"].as_array().unwrap();
+        assert_eq!(players[0]["id"], json!("101"));
+        assert_eq!(players[0]["hole_cards"], json!(["As", "Kh"]));
+        for player in &players[1..] {
+            assert!(player["hole_cards"].is_null());
+        }
+        assert_eq!(request["observation"]["pot"], json!("40"));
+        assert_eq!(request["observation"]["legal_actions"]["to_call"], json!("0"));
+        assert_eq!(
+            request["observation"]["legal_actions"]["max_raise_to"],
+            json!("90")
+        );
+
+        let bounded = decision_request_json(&observation, "request-2", "9", 2);
+        let previous = bounded["previous_hands"].as_array().unwrap();
+        assert_eq!(previous.len(), 2);
+        assert_eq!(previous[0]["hand_number"], json!("2"));
+        assert_eq!(previous[1]["hand_number"], json!("3"));
+        assert_eq!(previous[0]["starting_stacks"][0]["stack"], json!("100"));
+        assert_eq!(
+            previous[0]["actions"][2],
+            json!({"street":"preflop","player_id":"101","kind":"fold","total":"0"})
+        );
+        assert_eq!(previous[0]["awards"][0]["amount"], json!("3"));
+        assert_eq!(previous[0]["final_stacks"][1]["stack"], json!("100"));
+        assert_eq!(previous[0]["board"].as_array().unwrap().len(), 5);
+        assert!(!json!(previous).to_string().contains("hole_cards"));
+        assert!(!json!(previous).to_string().contains("ranks"));
+
+        let unbounded_but_available = decision_request_json(&observation, "request-3", "9", 10);
+        assert_eq!(
+            unbounded_but_available["previous_hands"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+        assert_eq!(MAX_PREVIOUS_HANDS, 10);
+        assert_eq!(DEFAULT_DECISION_TIMEOUT_MS, 10_000);
+        assert_eq!(DEFAULT_STARTUP_TIMEOUT_MS, 15_000);
+        let deadline_config = BotRuntimeConfig {
+            decision_timeout: Duration::from_millis(DEFAULT_DECISION_TIMEOUT_MS),
+            startup_timeout: Duration::from_millis(DEFAULT_STARTUP_TIMEOUT_MS),
+            previous_hands: 0,
+        };
+        assert_eq!(decision_budget(1, deadline_config), Duration::from_millis(15_000));
+        assert_eq!(decision_budget(2, deadline_config), Duration::from_millis(10_000));
+    }
+
+    #[test]
+    fn stderr_diagnostic_sanitizer_removes_control_characters_and_bounds_output() {
+        let sanitized = sanitize_diagnostic("line1\r\n\twarning\x07  spaced\n");
+        assert_eq!(sanitized, "line1 warning spaced");
+        assert!(!sanitized.contains('\n') && !sanitized.contains('\r'));
+        let long = "x".repeat(MAX_STDERR_LINE_BYTES * 2);
+        let sanitized = sanitize_diagnostic(&long);
+        assert!(sanitized.len() <= MAX_STDERR_LINE_BYTES + 3);
+        assert!(sanitized.ends_with("..."));
+    }
+
+    #[test]
+    fn slow_bot_hits_configurable_startup_deadline_with_sanitized_error() {
+        let (events, _) = broadcast::channel(16);
+        let spec = BotSpec {
+            id: "slow-test".into(),
+            name: "Slow Test".into(),
+            player_id: 7,
+            program: "/bin/sleep".into(),
+            args: vec!["5".into()],
+        };
+        let config = BotRuntimeConfig {
+            decision_timeout: Duration::from_millis(40),
+            startup_timeout: Duration::from_millis(50),
+            previous_hands: 0,
+        };
+        let mut agent = ProcessAgent::new(
+            spec,
+            Arc::new(AtomicU64::new(9)),
+            events,
+            config,
+        );
+        let started = std::time::Instant::now();
+        let error = agent.choose_action(&sample_observation()).unwrap_err();
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(
+            error.0.contains("exceeded 50 ms startup deadline"),
+            "unexpected error: {error}"
+        );
+        assert!(!error.0.contains('\n') && !error.0.contains('\r'));
+    }
+
+    #[test]
+    fn unlaunchable_bot_reports_sanitized_startup_failure() {
+        let (events, _) = broadcast::channel(16);
+        let spec = BotSpec {
+            id: "missing-test".into(),
+            name: "Missing Test".into(),
+            player_id: 8,
+            program: "/nonexistent/bot/binary".into(),
+            args: Vec::new(),
+        };
+        let config = BotRuntimeConfig {
+            decision_timeout: Duration::from_millis(100),
+            startup_timeout: Duration::from_millis(100),
+            previous_hands: 0,
+        };
+        let mut agent = ProcessAgent::new(
+            spec,
+            Arc::new(AtomicU64::new(9)),
+            events,
+            config,
+        );
+        let error = agent.choose_action(&sample_observation()).unwrap_err();
+        assert!(error.0.contains("could not launch registered bot"), "{error}");
+        assert!(!error.0.contains('\n') && !error.0.contains('\r'));
+    }
+
+    #[test]
+    fn runtime_timeout_and_history_configuration_is_validated() {
+        assert_eq!(parse_bounded_config_value("TEST", None, 100, 1, 1000).unwrap(), 100);
+        assert_eq!(parse_bounded_config_value("TEST", Some("250"), 100, 1, 1000).unwrap(), 250);
+        for invalid in ["0", "1001", "abc", "-1", ""] {
+            assert!(
+                parse_bounded_config_value("TEST", Some(invalid), 100, 1, 1000).is_err(),
+                "expected {invalid:?} to be rejected"
+            );
+        }
+        assert_eq!(
+            parse_bounded_config_value(
+                "ADMIN_BOT_PREVIOUS_HANDS",
+                Some("10"),
+                0,
+                0,
+                MAX_PREVIOUS_HANDS as u64
+            )
+            .unwrap(),
+            10
+        );
+        assert!(parse_bounded_config_value(
+            "ADMIN_BOT_PREVIOUS_HANDS",
+            Some("11"),
+            0,
+            0,
+            MAX_PREVIOUS_HANDS as u64
+        )
+        .is_err());
     }
 }

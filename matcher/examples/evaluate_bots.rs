@@ -9,8 +9,8 @@
 use aggressive_70::observation::card_code;
 use aggressive_70::position::position_label;
 use matcher::{
-    play_game, AgentError, GameConfig, GamePlayer, HandSummary, PlayerAgent, PlayerObservation,
-    SqliteRepository,
+    hand_context_json, play_game, AgentError, GameConfig, GamePlayer, HandSummary, PlayerAgent,
+    PlayerObservation, SqliteRepository,
 };
 use poker_core::{Action, Chips, Event, HoldemRules, PlayerId};
 use serde_json::{json, Value};
@@ -104,6 +104,7 @@ impl PlayerAgent for ProcessAgent {
             "game_id": self.game_id,
             "hand_id": observation.view.hand_id.0.to_string(),
             "player_id": observation.player_id.0.to_string(),
+            "hand": hand_context_json(&observation.hand),
             "observation": {
                 "street": format!("{:?}", observation.view.street).to_lowercase(),
                 "board": observation.view.board.iter().copied().map(card_code).collect::<Vec<_>>(),
@@ -419,6 +420,7 @@ fn analyze_hands(
                     player,
                     action,
                     paid,
+                    ..
                 } => {
                     *delta.entry(*player).or_default() -= paid.0 as i64;
                     let aggressive = matches!(

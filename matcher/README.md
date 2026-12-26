@@ -6,9 +6,14 @@ seeded deterministic stream shuffles one fresh deck per hand. The first core han
 `poker-core`'s documented seat behavior and the same `Game` instance rotates it on later hands.
 
 The public library entry point is `play_game(GameConfig, Vec<GamePlayer>, &dyn MatchRepository)`.
-Agents receive their own `PublicView` and the current `LegalActions`; they never receive the
-authoritative `Game` or another player's hole cards. An agent error or rejected action stops the
-match with hand/player context. If fewer than two stacks remain positive, the match stops early.
+Agents receive their own `PublicView`, the current `LegalActions`, and additive public context:
+`hand` (`HandContext`: number/ID, button, blinds, starting stacks, ordered public actions including
+blinds with resulting street totals) plus `previous_hands` (bounded to the last
+`MAX_PREVIOUS_HANDS = 10` completed public summaries with boards, actions, awards, and final stacks).
+Agents never receive the authoritative `Game`, opponent hole cards, private showdown ranks, or engine
+handles. `hand_context_json`, `previous_hand_json`, and `public_action_json` serialize the public
+context using decimal strings. An agent error or rejected action stops the match with hand/player
+context. If fewer than two stacks remain positive, the match stops early.
 
 `SqliteRepository::open` initializes schema migrations and stores registrations, game
 participants, settled hands, event summaries, and final stacks. Agents and credentials remain

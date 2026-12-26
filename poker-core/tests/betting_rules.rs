@@ -611,3 +611,29 @@ fn tied_heads_up_pot_splits_evenly_in_award_order() {
         .iter()
         .all(|player| player.stack == Chips(100)));
 }
+
+#[test]
+fn action_events_report_resulting_street_totals() {
+    let mut game = three_handed((100, 5, 100));
+    game.start_hand(full_deck()).unwrap();
+    let events = game
+        .apply_action(PlayerId(1), Action::RaiseTo { total: Chips(10) })
+        .unwrap();
+    assert!(events.iter().any(|event| matches!(
+        event,
+        poker_core::Event::ActionTaken {
+            player: PlayerId(1),
+            total: Chips(10),
+            ..
+        }
+    )));
+    let events = game.apply_action(PlayerId(2), Action::Call).unwrap();
+    assert!(events.iter().any(|event| matches!(
+        event,
+        poker_core::Event::ActionTaken {
+            player: PlayerId(2),
+            total: Chips(5),
+            ..
+        }
+    )));
+}

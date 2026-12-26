@@ -1,0 +1,1923 @@
+{
+  "protocol_version": 1,
+  "schema": "../protocol-v1.schema.json",
+  "description": "Conformance request/response fixtures for additive Protocol v1 public context fields.",
+  "cases": [
+    {
+      "name": "preflop_three_way_blinds_raise_to",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "ctx-preflop-1",
+        "game_id": "42",
+        "hand_id": "7",
+        "player_id": "102",
+        "hand": {
+          "hand_number": "7",
+          "hand_id": "7",
+          "button_player_id": "101",
+          "small_blind": "1",
+          "big_blind": "2",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 1,
+              "stack": "500"
+            },
+            {
+              "player_id": "102",
+              "seat": 2,
+              "stack": "500"
+            },
+            {
+              "player_id": "103",
+              "seat": 3,
+              "stack": "500"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_small_blind",
+              "total": "1"
+            },
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "post_big_blind",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "raise_to",
+              "total": "6"
+            }
+          ]
+        },
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "9",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 1,
+              "stack": "494",
+              "street_contribution": "6",
+              "total_contribution": "6",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 2,
+              "stack": "499",
+              "street_contribution": "1",
+              "total_contribution": "1",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "Ah",
+                "Qc"
+              ]
+            },
+            {
+              "id": "103",
+              "seat": 3,
+              "stack": "498",
+              "street_contribution": "2",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "5",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "10",
+            "max_raise_to": "500"
+          }
+        }
+      },
+      "expected_action": {
+        "kind": "call"
+      }
+    },
+    {
+      "name": "flop_four_way_check_bet_call",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "ctx-flop-2",
+        "game_id": "42",
+        "hand_id": "8",
+        "player_id": "102",
+        "hand": {
+          "hand_number": "8",
+          "hand_id": "8",
+          "button_player_id": "102",
+          "small_blind": "1",
+          "big_blind": "2",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 1,
+              "stack": "500"
+            },
+            {
+              "player_id": "102",
+              "seat": 2,
+              "stack": "500"
+            },
+            {
+              "player_id": "103",
+              "seat": 3,
+              "stack": "500"
+            },
+            {
+              "player_id": "104",
+              "seat": 4,
+              "stack": "500"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "post_small_blind",
+              "total": "1"
+            },
+            {
+              "street": "preflop",
+              "player_id": "104",
+              "kind": "post_big_blind",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "call",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "call",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "104",
+              "kind": "check",
+              "total": "2"
+            },
+            {
+              "street": "flop",
+              "player_id": "103",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "flop",
+              "player_id": "104",
+              "kind": "bet",
+              "total": "2"
+            },
+            {
+              "street": "flop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "2"
+            }
+          ]
+        },
+        "observation": {
+          "street": "flop",
+          "board": [
+            "As",
+            "Kd",
+            "4c"
+          ],
+          "pot": "12",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 1,
+              "stack": "496",
+              "street_contribution": "2",
+              "total_contribution": "4",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 2,
+              "stack": "498",
+              "street_contribution": "0",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "Qh",
+                "Qd"
+              ]
+            },
+            {
+              "id": "103",
+              "seat": 3,
+              "stack": "498",
+              "street_contribution": "0",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "104",
+              "seat": 4,
+              "stack": "496",
+              "street_contribution": "2",
+              "total_contribution": "4",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "2",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "4",
+            "max_raise_to": "498"
+          }
+        }
+      },
+      "expected_action": {
+        "kind": "call"
+      }
+    },
+    {
+      "name": "turn_three_way_raise_fold",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "ctx-turn-3",
+        "game_id": "42",
+        "hand_id": "9",
+        "player_id": "102",
+        "hand": {
+          "hand_number": "9",
+          "hand_id": "9",
+          "button_player_id": "101",
+          "small_blind": "1",
+          "big_blind": "2",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 1,
+              "stack": "200"
+            },
+            {
+              "player_id": "102",
+              "seat": 2,
+              "stack": "200"
+            },
+            {
+              "player_id": "103",
+              "seat": 3,
+              "stack": "200"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_small_blind",
+              "total": "1"
+            },
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "post_big_blind",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "call",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "check",
+              "total": "2"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "bet",
+              "total": "2"
+            },
+            {
+              "street": "flop",
+              "player_id": "103",
+              "kind": "raise_to",
+              "total": "6"
+            },
+            {
+              "street": "flop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "6"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "call",
+              "total": "6"
+            },
+            {
+              "street": "turn",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "103",
+              "kind": "bet",
+              "total": "4"
+            },
+            {
+              "street": "turn",
+              "player_id": "101",
+              "kind": "fold",
+              "total": "0"
+            }
+          ]
+        },
+        "observation": {
+          "street": "turn",
+          "board": [
+            "2c",
+            "7d",
+            "Jh",
+            "Td"
+          ],
+          "pot": "28",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 1,
+              "stack": "192",
+              "street_contribution": "0",
+              "total_contribution": "8",
+              "folded": true,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 2,
+              "stack": "192",
+              "street_contribution": "0",
+              "total_contribution": "8",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Ah"
+              ]
+            },
+            {
+              "id": "103",
+              "seat": 3,
+              "stack": "188",
+              "street_contribution": "4",
+              "total_contribution": "12",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "4",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "8",
+            "max_raise_to": "192"
+          }
+        }
+      },
+      "expected_action": {
+        "kind": "call"
+      }
+    },
+    {
+      "name": "river_heads_up_check_all_in",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "ctx-river-4",
+        "game_id": "42",
+        "hand_id": "10",
+        "player_id": "102",
+        "hand": {
+          "hand_number": "10",
+          "hand_id": "10",
+          "button_player_id": "101",
+          "small_blind": "1",
+          "big_blind": "2",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 1,
+              "stack": "10"
+            },
+            {
+              "player_id": "102",
+              "seat": 2,
+              "stack": "10"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "post_small_blind",
+              "total": "1"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_big_blind",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "2"
+            },
+            {
+              "street": "flop",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "flop",
+              "player_id": "101",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "turn",
+              "player_id": "101",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "river",
+              "player_id": "102",
+              "kind": "check",
+              "total": "0"
+            },
+            {
+              "street": "river",
+              "player_id": "101",
+              "kind": "all_in",
+              "total": "8"
+            }
+          ]
+        },
+        "observation": {
+          "street": "river",
+          "board": [
+            "Ac",
+            "Kc",
+            "Qd",
+            "2h",
+            "3s"
+          ],
+          "pot": "12",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 1,
+              "stack": "0",
+              "street_contribution": "8",
+              "total_contribution": "10",
+              "folded": false,
+              "all_in": true,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 2,
+              "stack": "8",
+              "street_contribution": "0",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "Kd",
+                "Jd"
+              ]
+            }
+          ],
+          "legal_actions": {
+            "to_call": "8",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": null,
+            "max_raise_to": null
+          }
+        }
+      },
+      "expected_action": {
+        "kind": "call"
+      }
+    },
+    {
+      "name": "previous_hands_bounded_max_ten",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "ctx-previous-5",
+        "game_id": "42",
+        "hand_id": "21",
+        "player_id": "103",
+        "hand": {
+          "hand_number": "21",
+          "hand_id": "21",
+          "button_player_id": "101",
+          "small_blind": "1",
+          "big_blind": "2",
+          "starting_stacks": [
+            {
+              "player_id": "101",
+              "seat": 1,
+              "stack": "500"
+            },
+            {
+              "player_id": "102",
+              "seat": 2,
+              "stack": "500"
+            },
+            {
+              "player_id": "103",
+              "seat": 3,
+              "stack": "500"
+            }
+          ],
+          "actions": [
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "post_small_blind",
+              "total": "1"
+            },
+            {
+              "street": "preflop",
+              "player_id": "103",
+              "kind": "post_big_blind",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "101",
+              "kind": "call",
+              "total": "2"
+            },
+            {
+              "street": "preflop",
+              "player_id": "102",
+              "kind": "call",
+              "total": "2"
+            }
+          ]
+        },
+        "previous_hands": [
+          {
+            "hand_number": "11",
+            "hand_id": "11",
+            "button_player_id": "103",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "12",
+            "hand_id": "12",
+            "button_player_id": "101",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "13",
+            "hand_id": "13",
+            "button_player_id": "102",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "14",
+            "hand_id": "14",
+            "button_player_id": "103",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "15",
+            "hand_id": "15",
+            "button_player_id": "101",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "16",
+            "hand_id": "16",
+            "button_player_id": "102",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "17",
+            "hand_id": "17",
+            "button_player_id": "103",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "18",
+            "hand_id": "18",
+            "button_player_id": "101",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "19",
+            "hand_id": "19",
+            "button_player_id": "102",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          },
+          {
+            "hand_number": "20",
+            "hand_id": "20",
+            "button_player_id": "103",
+            "small_blind": "1",
+            "big_blind": "2",
+            "starting_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "500"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "500"
+              }
+            ],
+            "board": [
+              "2c",
+              "7d",
+              "Jh",
+              "Td",
+              "9s"
+            ],
+            "actions": [
+              {
+                "street": "preflop",
+                "player_id": "102",
+                "kind": "post_small_blind",
+                "total": "1"
+              },
+              {
+                "street": "preflop",
+                "player_id": "103",
+                "kind": "post_big_blind",
+                "total": "2"
+              },
+              {
+                "street": "preflop",
+                "player_id": "101",
+                "kind": "fold",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "flop",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "turn",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "102",
+                "kind": "check",
+                "total": "0"
+              },
+              {
+                "street": "river",
+                "player_id": "103",
+                "kind": "check",
+                "total": "0"
+              }
+            ],
+            "awards": [
+              {
+                "amount": "4",
+                "winners": [
+                  "102"
+                ]
+              }
+            ],
+            "final_stacks": [
+              {
+                "player_id": "101",
+                "seat": 1,
+                "stack": "500"
+              },
+              {
+                "player_id": "102",
+                "seat": 2,
+                "stack": "502"
+              },
+              {
+                "player_id": "103",
+                "seat": 3,
+                "stack": "498"
+              }
+            ]
+          }
+        ],
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "6",
+          "actor": "103",
+          "players": [
+            {
+              "id": "101",
+              "seat": 1,
+              "stack": "498",
+              "street_contribution": "2",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 2,
+              "stack": "498",
+              "street_contribution": "2",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "103",
+              "seat": 3,
+              "stack": "498",
+              "street_contribution": "2",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "7s",
+                "7h"
+              ]
+            }
+          ],
+          "legal_actions": {
+            "to_call": "0",
+            "can_fold": true,
+            "can_check": true,
+            "can_call": false,
+            "min_raise_to": "4",
+            "max_raise_to": "500"
+          }
+        }
+      },
+      "expected_action": {
+        "kind": "check"
+      }
+    },
+    {
+      "name": "legacy_without_context_call",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "legacy-call-6",
+        "game_id": "77",
+        "hand_id": "5",
+        "player_id": "101",
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "3",
+          "actor": "101",
+          "players": [
+            {
+              "id": "101",
+              "seat": 1,
+              "stack": "499",
+              "street_contribution": "1",
+              "total_contribution": "1",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "As",
+                "Ks"
+              ]
+            },
+            {
+              "id": "102",
+              "seat": 2,
+              "stack": "498",
+              "street_contribution": "2",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            }
+          ],
+          "legal_actions": {
+            "to_call": "1",
+            "can_fold": true,
+            "can_check": false,
+            "can_call": true,
+            "min_raise_to": "4",
+            "max_raise_to": "500"
+          }
+        }
+      },
+      "expected_action": {
+        "kind": "call"
+      }
+    },
+    {
+      "name": "legacy_without_context_check",
+      "request": {
+        "protocol_version": 1,
+        "type": "decision_request",
+        "request_id": "legacy-check-7",
+        "game_id": "77",
+        "hand_id": "6",
+        "player_id": "102",
+        "observation": {
+          "street": "preflop",
+          "board": [],
+          "pot": "4",
+          "actor": "102",
+          "players": [
+            {
+              "id": "101",
+              "seat": 1,
+              "stack": "498",
+              "street_contribution": "2",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": null
+            },
+            {
+              "id": "102",
+              "seat": 2,
+              "stack": "498",
+              "street_contribution": "2",
+              "total_contribution": "2",
+              "folded": false,
+              "all_in": false,
+              "hole_cards": [
+                "8d",
+                "7d"
+              ]
+            }
+          ],
+          "legal_actions": {
+            "to_call": "0",
+            "can_fold": true,
+            "can_check": true,
+            "can_call": false,
+            "min_raise_to": "4",
+            "max_raise_to": "500"
+          }
+        }
+      },
+      "expected_action": {
+        "kind": "check"
+      }
+    }
+  ]
+}

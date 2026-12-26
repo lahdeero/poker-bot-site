@@ -14,6 +14,16 @@ cargo run
 
 At least two registered bots with distinct `player_id` values are required to create a game. Registering two seats per executable lets the Admin UI show each bot type as one selectable group; the example above exposes both in-repo bots. `ADMIN_BIND` can override the address; keep it on localhost unless an authentication and deployment boundary is added.
 
+Optional bot runtime settings are parsed/validated at startup (invalid or out-of-range values fail the BFF before matches start):
+
+| Variable | Default | Range | Meaning |
+| --- | --- | --- | --- |
+| `ADMIN_BOT_STARTUP_TIMEOUT_MS` | `15000` | `1..=3600000` | Milliseconds allowed for process launch/warm-up through the first decision response. |
+| `ADMIN_BOT_DECISION_TIMEOUT_MS` | `10000` | `1..=3600000` | Milliseconds allowed for each subsequent decision response. |
+| `ADMIN_BOT_PREVIOUS_HANDS` | `0` | `0..=10` | Include the last N completed public hand summaries as `previous_hands`; `0` omits the field entirely. |
+
+On a deadline or startup failure the BFF terminates the bot process and fails the game with a sanitized error; responses are capped at 64 KiB. Bot stderr is drained with bounded reads, control characters are stripped, lines are truncated to 512 bytes, and at most 8 KiB is logged to the BFF server stderr prefixed by bot ID (never stdout or public events/DTOs).
+
 ## WebSocket protocol
 
 Connect to `ws://127.0.0.1:8080/ws`. Every client message has `protocol_version: 1`, a `request_id`, a `type`, and an optional `payload`.
@@ -37,9 +47,11 @@ The server sends correlated `response` or `error` envelopes. Subscribers receive
 
 Bot executables must implement Protocol v1 JSON Lines as described in `../documents/plans/Bot Standard Structure Plan.md`. The BFF keeps one process alive per player for a game, applies every response through Matcher/poker-core, and stops the process when the game ends.
 
+Every `decision_request` includes the additive Protocol v1 `hand` object (hand number/ID, button, blinds, starting stacks, ordered public actions with street-total contributions, including blinds). When `ADMIN_BOT_PREVIOUS_HANDS` is greater than zero it also includes `previous_hands`, the last N completed public hand summaries in chronological order (hand metadata, final board, ordered actions, awards, final stacks), capped at 10. Neither field contains hole cards, private showdown ranks, or engine handles; only the acting player's own `observation.players[].hole_cards` is present. Existing bots safely ignore the optional fields. Exact shapes are in `../documents/protocol/protocol-v1.schema.json` with fixtures in `../documents/protocol/fixtures/context-cases.json`.
+
 ## Current limits
 
 - The service has no authentication and is intended for local use only.
 - Legacy games created before structured hand summaries were added remain listable, but their old debug-only hand rows are omitted from public hand reads.
-- A bot decision can block its worker while waiting on the subprocess; the first version does not configure a per-decision deadline.
+- Bot subprocess I/O is synchronous inside a game worker thread; deadlines bound waiting per decision, but other players' decisions in the same game are sequential.
 - Progress is emitted at each bot decision and after each completed hand. Games are not resumable after a server crash.

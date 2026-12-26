@@ -30,6 +30,15 @@ The protocol fields, action encoding, and examples are documented in the protoco
 
 Matcher may keep a bot process alive across turns. A bot can retain private strategy memory within that process, but each decision must use the fresh observation in its request and must not rely on state omitted from the protocol.
 
+## Optional public context
+
+Protocol v1 `decision_request` messages may include additive context fields. Existing bots that ignore unknown fields keep working; new bots may use them when present and must not require them unless explicitly documented.
+
+- `hand`: public current-hand metadata and ordered public actions. Fields: `hand_number`, `hand_id`, `button_player_id`, `small_blind`, `big_blind`, `starting_stacks` (`[{player_id, seat, stack}]`, sorted by seat), and `actions`. Each action is `{street, player_id, kind, total}` with street in `preflop|flop|turn|river`, kind in `post_small_blind|post_big_blind|fold|check|call|bet|raise_to|all_in`, and `total` as the player's resulting contribution on that street. Street totals reset when the street advances; blind posts are included. A short-stack call that goes all-in stays kind `call` with its actual `total`; the player view shows `all_in`.
+- `previous_hands`: optional bounded array (maximum 10, chronological oldest to newest) of completed public hand summaries with `hand_number`, `hand_id`, `button_player_id`, `small_blind`, `big_blind`, `starting_stacks`, final `board`, ordered `actions` (same shape as above), `awards` (`[{amount, winners}]`), and `final_stacks` (`[{player_id, seat, stack}]`). The BFF omits `previous_hands` by default and includes it only when `ADMIN_BOT_PREVIOUS_HANDS` enables it. Bots must tolerate both its absence and an empty array.
+
+Use these fields to reconstruct the public node/ranges and update cross-hand models even when a bot folded earlier. They never contain opponent hole cards, private showdown ranks, or engine handles. All IDs, hand numbers, blinds, stacks, and amounts are decimal strings; parse them without floating-point intermediates. The exact schema and conformance fixtures live in [`protocol-v1.schema.json`](protocol/protocol-v1.schema.json) and [`fixtures/context-cases.json`](protocol/fixtures/context-cases.json). Bots should test both legacy requests (no `hand`/`previous_hands`) and requests carrying context.
+
 ## Information boundaries
 
 - Use only the observation provided for the acting player. It includes that player's hole cards and public game information; opponents' hole cards must remain unavailable.
