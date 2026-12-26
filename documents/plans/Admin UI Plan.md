@@ -40,7 +40,8 @@ This document is a plan only. It does not add a frontend, API, or matcher behavi
 
 ### Games front page
 
-- Load a recent-first list of games.
+- Load a recent-first list of matches from `matches.list`, showing each match once with its games nested underneath.
+- Count and paginate matches rather than individual child games.
 - Show game ID, status, created/finished time, completed/requested hands, and available stop/failure summary. The list DTO does not include participant count; load it from game detail when needed or omit it from the list row.
 - Support status filtering and a clear empty state.
 - Provide a prominent **New game** action.
@@ -88,6 +89,7 @@ Connect to `/ws` and use version 1 command envelopes:
 | Command | Payload / behavior |
 | --- | --- |
 | `games.list` | Optional `status`, bounded `limit`, numeric `offset`; returns recent-first summaries and `next_offset` |
+| `matches.list` | Optional `status`, bounded `limit`, numeric `offset`; returns matches with their child games and `next_offset` |
 | `games.get` | `game_id` and optional bounded `hand_limit`; returns game, participants, up to the latest hands in chronological order, and `partial` |
 | `bots.list` | Returns server-registered bot IDs, names, and player IDs |
 | `games.create` | `bot_ids`, `hands`, `initial_stack`, `small_blind`, `big_blind`, and optional decimal-string `seed`; accepts promptly and returns queued game ID/status |

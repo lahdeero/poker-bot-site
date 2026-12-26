@@ -25,7 +25,7 @@ Connect to `ws://127.0.0.1:8080/ws`. Every client message has `protocol_version:
 {"protocol_version":1,"request_id":"r4","type":"games.subscribe","payload":{"game_id":"42"}}
 ```
 
-Commands are `games.list`, `games.get`, `bots.list`, `games.create`, `matches.create`, `games.subscribe`, and `games.unsubscribe`. Lists are capped at 100. `games.list` accepts `status`, `limit`, and numeric `offset`. `games.get` accepts `game_id` and `hand_limit`.
+Commands are `games.list`, `matches.list`, `games.get`, `bots.list`, `games.create`, `matches.create`, `games.subscribe`, and `games.unsubscribe`. Lists are capped at 100. `games.list` accepts `status`, `limit`, and numeric `offset`. `matches.list` accepts the same filtering and pagination, and returns each match with its child games grouped in `games` (legacy ungrouped games appear as single-game entries). `games.get` accepts `game_id` and `hand_limit`.
 
 `matches.create` accepts the same game settings as `games.create`, plus `games` (1–100). It
 creates one row in `matches`, reserves the requested game rows with that `match_id`, and returns

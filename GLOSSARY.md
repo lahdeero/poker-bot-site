@@ -13,18 +13,18 @@ This glossary defines terms used across the Poker Bot Site. Use it when writing 
 
 ## Match and game terminology
 
-- **Match (UI)**: The user-facing term for a single persisted multi-hand session in the Admin UI. The UI lists matches, opens a match detail page with its hand history, and labels records with "Match". Backend and protocol records for the same session are still called games (see below).
-- **Game (backend and protocol)**: A single multi-hand session persisted in the `games` table and addressed by `game_id` and `games.*` Admin BFF commands. The Admin UI presents a game as a Match.
-- **Match record (storage)**: A row in the Matcher `matches` table that groups one or more games created together through `matches.create`. Each grouped game points to it through `games.match_id`.
+- **Match (UI)**: The user-facing grouping created when starting a match with one or more games. The Admin UI lists each match once and shows the games belonging to that match underneath it. Backend storage uses a row in the `matches` table for this grouping.
+- **Game (backend, protocol, and UI)**: A single multi-hand session persisted in the `games` table and addressed by `game_id` and `games.*` Admin BFF commands. The Admin UI labels games under their match and opens an individual game's hand history.
+- **Match record (storage)**: A row in the Matcher `matches` table that groups one or more games created together through `matches.create`. Each grouped game points to it through `games.match_id`. Older ungrouped games without a match row are shown as a single-game match entry.
 
 ### UI wording exceptions
 
-The Admin UI keeps the word "games" in these two places when creating a grouped match:
+The Admin UI keeps the word "games" in these places when creating a grouped match:
 
 - **Number of games**: The form label for the count passed to `matches.create`.
 - **Start match with N games**: The submit button showing how many games the match will create.
 
-Use "Match" everywhere else in UI copy, including navigation, headings, detail pages, loading states, empty states, and errors.
+Use "Match" for the operation and match-level UI copy, and "Game" for the individual sessions listed under a match and on game detail pages.
 
 ## Poker terms
 

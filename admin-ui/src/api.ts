@@ -1,5 +1,6 @@
 export type Envelope = { protocol_version: 1; type: string; request_id?: string; [key: string]: unknown };
-export type GameRow = { game_id: string; status: string; requested_hands: number; completed_hands: number; created_at: number; finished_at: number | null; stop_reason: string | null };
+export type GameRow = { game_id: string; match_id: string | null; status: string; requested_hands: number; completed_hands: number; created_at: number; finished_at: number | null; stop_reason: string | null };
+export type MatchRow = { match_id: string | null; status: string; requested_games: number; created_at: number; finished_at: number | null; games: GameRow[] };
 export type Bot = { id: string; name: string; player_id: string; bot_type: string };
 export type Participant = { player_id: string; name: string; seat: number; starting_stack: string; final_stack: string | null; chip_delta: string | null };
 export type HandEvent = { type: string; player_id?: string; action?: string; total?: string | null; paid?: string; amount?: string; big?: boolean; street?: string; cards?: string[]; winners?: string[]; button?: string; };

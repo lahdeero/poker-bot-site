@@ -4,7 +4,7 @@ Local React client for the Admin BFF WebSocket service.
 
 ## Run locally
 
-1. Start the BFF from `admin-bff/` as documented in its README. Configure `ADMIN_BOT_REGISTRY` there to enable game creation.
+1. Start the BFF from `admin-bff/` as documented in its README. Configure `ADMIN_BOT_REGISTRY` there to enable match creation.
 2. From this directory, install dependencies and start Vite:
 
    ```sh

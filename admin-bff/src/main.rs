@@ -53,6 +53,7 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
                     let payload = request.get("payload").cloned().unwrap_or_else(|| json!({}));
                     let result = match kind {
                         "games.list" => list_games(&state.db_path, &payload),
+                        "matches.list" => list_matches(&state.db_path, &payload),
                         "games.get" => get_game(&state.db_path, &payload),
                         "bots.list" => Ok(json!({"bots":state.bots.iter().map(|bot| json!({"id":bot.id,"name":bot.name,"player_id":bot.player_id.to_string(),"bot_type":bot_type(bot)})).collect::<Vec<_>>()})),
                         "games.create" => create_game(&state, &payload),
@@ -102,6 +103,39 @@ fn list_games(path: &str, payload: &Value) -> Result<Value, (&'static str, Strin
     let mut games = Vec::new(); for row in rows { games.push(row.map_err(|_| ("storage_error", "Could not list games.".into()))?); }
     let next_offset=if games.len()==limit as usize {Some(offset+u64::from(limit))}else{None};
     Ok(json!({"games":games,"limit":limit,"next_offset":next_offset}))
+}
+
+fn game_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
+    Ok(json!({"game_id":row.get::<_,i64>(0)?.to_string(),"status":row.get::<_,String>(1)?,"requested_hands":row.get::<_,u32>(2)?,"completed_hands":row.get::<_,u32>(3)?,"created_at":row.get::<_,i64>(4)?,"finished_at":row.get::<_,Option<i64>>(5)?,"stop_reason":row.get::<_,Option<String>>(6)?,"match_id":row.get::<_,Option<i64>>(7)?.map(|value|value.to_string())}))
+}
+
+fn list_matches(path: &str, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let limit = payload.get("limit").and_then(Value::as_u64).unwrap_or(50).clamp(1, MAX_LIMIT as u64) as u32;
+    let offset = payload.get("offset").and_then(Value::as_u64).unwrap_or(0).min(1_000_000);
+    let status = payload.get("status").and_then(Value::as_str);
+    let connection = open(path)?;
+    let entries = {
+        let mut statement = connection.prepare("WITH entries AS (SELECT id,status,requested_games,created_at,finished_at,0 AS legacy FROM matches UNION ALL SELECT id,status,1,created_at,finished_at,1 AS legacy FROM games WHERE match_id IS NULL) SELECT id,status,requested_games,created_at,finished_at,legacy FROM entries WHERE (?1 IS NULL OR status=?1) ORDER BY created_at DESC,id DESC,legacy DESC LIMIT ?2 OFFSET ?3").map_err(|_| ("storage_error","Could not list matches.".into()))?;
+        let rows = statement.query_map(params![status, limit, offset], |row| Ok((row.get::<_,i64>(0)?, row.get::<_,String>(1)?, row.get::<_,i64>(2)?, row.get::<_,i64>(3)?, row.get::<_,Option<i64>>(4)?, row.get::<_,i64>(5)? != 0))).map_err(|_| ("storage_error","Could not list matches.".into()))?;
+        let mut entries = Vec::new();
+        for row in rows { entries.push(row.map_err(|_| ("storage_error","Could not list matches.".into()))?); }
+        entries
+    };
+    let mut matches = Vec::new();
+    for (id, status, requested_games, created_at, finished_at, legacy) in entries {
+        let games = if legacy {
+            connection.query_row("SELECT id,status,requested_hands,completed_hands,created_at,finished_at,stop_reason,match_id FROM games WHERE id=?1", [id], game_row).optional().map_err(|_| ("storage_error","Could not list matches.".into()))?.into_iter().collect::<Vec<_>>()
+        } else {
+            let mut statement = connection.prepare("SELECT id,status,requested_hands,completed_hands,created_at,finished_at,stop_reason,match_id FROM games WHERE match_id=?1 ORDER BY id ASC").map_err(|_| ("storage_error","Could not list matches.".into()))?;
+            let rows = statement.query_map([id], game_row).map_err(|_| ("storage_error","Could not list matches.".into()))?;
+            let mut games = Vec::new();
+            for row in rows { games.push(row.map_err(|_| ("storage_error","Could not list matches.".into()))?); }
+            games
+        };
+        matches.push(json!({"match_id":if legacy {Value::Null} else {json!(id.to_string())},"status":status,"requested_games":requested_games,"created_at":created_at,"finished_at":finished_at,"games":games}));
+    }
+    let next_offset = if matches.len() == limit as usize { Some(offset + u64::from(limit)) } else { None };
+    Ok(json!({"matches":matches,"limit":limit,"next_offset":next_offset}))
 }
 
 fn get_game(path: &str, payload: &Value) -> Result<Value, (&'static str, String)> {

@@ -43,7 +43,7 @@ export default defineConfig({
     },
     {
       name: "admin-ui",
-      command: `npm run dev -- --host 127.0.0.1 --port ${uiPort} --strictPort`,
+      command: `npm run dev -- --host 127.0.0.1 --port ${uiPort} --strictPort --bypass-lock`,
       cwd: path.join(root, "admin-ui"),
       env: { VITE_ADMIN_WS: `ws://127.0.0.1:${bffPort}/ws` },
       url: `http://127.0.0.1:${uiPort}`,
