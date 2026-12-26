@@ -4,7 +4,7 @@ Local React client for the Admin BFF WebSocket service.
 
 ## Run locally
 
-1. Start the BFF from `admin-bff/` as documented in its README. Configure `ADMIN_BOT_REGISTRY` there to enable match creation.
+1. Start the BFF from `admin-bff/` as documented in its README. Configure `ADMIN_BOT_REGISTRY` there to enable match creation. The root `./scripts/dev.sh` command builds and registers both `calling-station` and `aggressive-70` for you.
 2. From this directory, install dependencies and start Vite:
 
    ```sh
@@ -16,7 +16,7 @@ The UI connects to `ws://<current-hostname>:8080/ws`. When Vite is opened on a d
 
 ## End-to-end tests
 
-Playwright drives the real stack (Vite UI, Admin BFF, calling-station bot executable, and an isolated SQLite database). From this directory, install dependencies and Chromium once, then run:
+Playwright drives the real stack (Vite UI, Admin BFF, calling-station and aggressive-70 bot executables, and an isolated SQLite database). From this directory, install dependencies and Chromium once, then run:
 
 ```sh
 npm install

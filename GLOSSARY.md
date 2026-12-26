@@ -13,9 +13,10 @@ This glossary defines terms used across the Poker Bot Site. Use it when writing 
 
 ## Match and game terminology
 
-- **Match (UI)**: The user-facing grouping created when starting a match with one or more games. The Admin UI lists each match once and shows the games belonging to that match underneath it. Backend storage uses a row in the `matches` table for this grouping.
-- **Game (backend, protocol, and UI)**: A single multi-hand session persisted in the `games` table and addressed by `game_id` and `games.*` Admin BFF commands. The Admin UI labels games under their match and opens an individual game's hand history.
-- **Match record (storage)**: A row in the Matcher `matches` table that groups one or more games created together through `matches.create`. Each grouped game points to it through `games.match_id`. Older ungrouped games without a match row are shown as a single-game match entry.
+- **Match (UI)**: The user-facing grouping created when starting a match with one or more games. The Admin UI lists each match once; opening a match shows the games belonging to that match. Backend storage uses a row in the `matches` table for this grouping.
+- **Game (backend, protocol, and UI)**: A single multi-hand session persisted in the `games` table and addressed by `game_id` and `games.*` Admin BFF commands. The Admin UI lists games on the match detail view and opens an individual game's hand history.
+- **Match record (storage)**: A row in the Matcher `matches` table that groups one or more games created together through `matches.create`. Each grouped game points to it through `games.match_id`. `games.create` attaches its game to a single-game match row, and older ungrouped games are attached to single-game match records when the Admin BFF starts, so every game has one parent match.
+- **Winner**: The participant with the highest final stack in a completed or stopped game. The match results overview counts game wins per winning player and each game row shows its winner name.
 
 ### UI wording exceptions
 

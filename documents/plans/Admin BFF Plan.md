@@ -31,7 +31,9 @@ Client commands use `{ "protocol_version": 1, "request_id": "...", "type": "..."
 Supported command types:
 
 - `games.list`: optional status filter, bounded limit, and numeric offset.
-- `matches.list`: optional status filter, bounded limit, and numeric offset; returns match rows with their child games grouped under each match. Ungrouped legacy games are returned as single-game match entries.
+- `matches.list`: optional status filter, bounded limit, and numeric offset; returns match rows with their child games grouped under each match.
+- `matches.get`: match ID; returns the match record with its child games for the match detail view.
+- Match game rows include `winners` with `player_id` and `name` for the highest final stack in completed or stopped games, so the UI can show per-game winners and count game wins per player.
 - `games.get`: game ID and bounded hand limit.
 - `bots.list`: server-registered launchable bots.
 - `games.create`: bot IDs, requested hands, initial stack, blinds, and optional seed.

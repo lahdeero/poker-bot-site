@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build a small React admin interface for running and reviewing local poker bot games. The landing page lists persisted games and their current state. Selecting a game opens its hand history. An operator can start a game by choosing registered bots and setting the match parameters.
+Build a small React admin interface for running and reviewing local poker bot games. The landing page lists persisted matches, and opening a match lists its games. Selecting a game opens its hand history. An operator can start a match by choosing registered bots and setting the match parameters.
 
 This document is a plan only. It does not add a frontend, API, or matcher behavior.
 
@@ -40,7 +40,10 @@ This document is a plan only. It does not add a frontend, API, or matcher behavi
 
 ### Games front page
 
-- Load a recent-first list of matches from `matches.list`, showing each match once with its games nested underneath.
+- Load a recent-first list of matches from `matches.list`, showing each match once without child games.
+- Clicking a match opens `/matches/:matchId`, which loads `matches.get` and lists the games belonging to that match.
+- On the match detail view, show a results overview that counts game wins per winning player and labels how many games are decided.
+- Each game row on the match detail view shows the game's winner name when the game is completed or stopped, with a pending or no-winner label otherwise.
 - Count and paginate matches rather than individual child games.
 - Show game ID, status, created/finished time, completed/requested hands, and available stop/failure summary. The list DTO does not include participant count; load it from game detail when needed or omit it from the list row.
 - Support status filtering and a clear empty state.
@@ -49,7 +52,7 @@ This document is a plan only. It does not add a frontend, API, or matcher behavi
 
 ### Game detail and hand history
 
-- Clicking a game opens `/games/:gameId`.
+- Clicking a game on a match detail page opens `/games/:gameId`.
 - Show game configuration, lifecycle status, participants, seats, and starting/final stacks or chip deltas where known.
 - List hands in hand-number order with board, button, status, and compact outcome.
 - Clicking a hand opens `/games/:gameId/hands/:handNumber` or an equivalent detail panel. Show the public board and persisted event/action summary in sequence.
@@ -72,8 +75,9 @@ Add a dedicated frontend directory (suggested: `admin-ui/`) with its own `packag
 Use React with TypeScript and a lightweight client-side router. Suggested routes:
 
 ```text
-/games                         game list / landing page
-/games/new                     start-game form
+/games                         match list / landing page
+/matches/:matchId              match detail with its games
+/games/new                     start-match form
 /games/:gameId                game summary and hand list
 /games/:gameId/hands/:number  hand detail
 ```
@@ -90,6 +94,7 @@ Connect to `/ws` and use version 1 command envelopes:
 | --- | --- |
 | `games.list` | Optional `status`, bounded `limit`, numeric `offset`; returns recent-first summaries and `next_offset` |
 | `matches.list` | Optional `status`, bounded `limit`, numeric `offset`; returns matches with their child games and `next_offset` |
+| `matches.get` | `match_id`; returns that match record with its child games |
 | `games.get` | `game_id` and optional bounded `hand_limit`; returns game, participants, up to the latest hands in chronological order, and `partial` |
 | `bots.list` | Returns server-registered bot IDs, names, and player IDs |
 | `games.create` | `bot_ids`, `hands`, `initial_stack`, `small_blind`, `big_blind`, and optional decimal-string `seed`; accepts promptly and returns queued game ID/status |

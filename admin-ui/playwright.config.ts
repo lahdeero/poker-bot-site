@@ -6,10 +6,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bffPort = 18080;
 const uiPort = 15173;
 const e2eDb = path.join(root, ".test-tmp", "e2e.sqlite");
-const botBinary = path.join(root, "target", "debug", "calling-station");
+const callingStationBinary = path.join(root, "target", "debug", "calling-station");
+const aggressive70Binary = path.join(root, "target", "debug", "aggressive-70");
 const botRegistry = JSON.stringify([
-  { id: "calling-station-a", name: "Calling Station A", player_id: 101, program: botBinary, args: [] },
-  { id: "calling-station-b", name: "Calling Station B", player_id: 102, program: botBinary, args: [] },
+  { id: "calling-station-a", name: "Calling Station A", player_id: 101, program: callingStationBinary, args: [] },
+  { id: "calling-station-b", name: "Calling Station B", player_id: 102, program: callingStationBinary, args: [] },
+  { id: "aggressive-70-a", name: "Aggressive 70 A", player_id: 201, program: aggressive70Binary, args: [] },
+  { id: "aggressive-70-b", name: "Aggressive 70 B", player_id: 202, program: aggressive70Binary, args: [] },
 ]);
 
 export default defineConfig({

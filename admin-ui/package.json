@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "pretest:e2e": "cargo build -p calling-station -p admin-bff",
+    "pretest:e2e": "cargo build -p calling-station -p aggressive-70 -p admin-bff",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -15,6 +15,7 @@
 
 ## Working guidance
 
+- Add (AI) to commits. For example "Updated README.md (AI)".
 - Keep rules and hand evaluation in `poker-core`; keep multi-hand orchestration and persistence in `matcher`; keep strategy and bot protocol behavior under `bots`; keep transport/DTOs in `admin-bff` and presentation in `admin-ui`.
 - Read a package's README and manifest before changing it.
 - Keep the JSON Lines contract between bots and Matcher compatible unless the task explicitly changes it.

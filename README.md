@@ -36,7 +36,7 @@ Run one command from the repository root:
 ./scripts/dev.sh
 ```
 
-The script builds the example bot, installs admin-ui dependencies when needed, then starts the Admin BFF and Vite dev server together. Open the Vite URL it prints (normally `http://127.0.0.1:5173`). Stop both services with Ctrl+C. See [`admin-ui/README.md`](admin-ui/README.md) for standalone UI commands and [`admin-bff/README.md`](admin-bff/README.md) for service configuration.
+The script builds the in-repo bot executables (`calling-station` and `aggressive-70`), installs admin-ui dependencies when needed, then starts the Admin BFF and Vite dev server together. Both bots are registered in the Admin UI as selectable seats. Open the Vite URL it prints (normally `http://127.0.0.1:5173`). Stop both services with Ctrl+C. See [`admin-ui/README.md`](admin-ui/README.md) for standalone UI commands and [`admin-bff/README.md`](admin-bff/README.md) for service configuration.
 
 To run the browser end-to-end test against the real stack:
 
