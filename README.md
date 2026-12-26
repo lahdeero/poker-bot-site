@@ -11,6 +11,7 @@ See [`GLOSSARY.md`](GLOSSARY.md) for project terminology.
 - [`calling-station`](bots/calling-station/README.md): example check-or-call bot using JSON Lines.
 - [`aggressive-70`](bots/aggressive-70/README.md): loose-aggressive Protocol v1 bot targeting roughly 70% VPIP.
 - [`g5`](bots/g5/README.md): external G5 6-max NLHE bot adapter (Protocol v1; requires .NET 10 SDK and pinned upstream fetch/build).
+- [`sharingan`](bots/sharingan/README.md): external Poker Sharingan bridge to a loopback `sharingan-serve` (Protocol v1; light `B-local-2e10` blueprint, requires pinned fetch + ~28.3 GB local assets).
 - [`admin-bff`](admin-bff/README.md): local WebSocket service for games and bot processes.
 - [`admin-ui`](admin-ui/README.md): React admin UI for the BFF.
 
@@ -29,6 +30,11 @@ cargo run -p admin-bff
 # Optional external G5 adapter (see bots/g5/README.md):
 bots/g5/scripts/build.sh
 bots/g5/scripts/test.sh
+
+# Optional external Poker Sharingan bridge (see bots/sharingan/README.md):
+bots/sharingan/scripts/fetch-upstream.sh
+bots/sharingan/scripts/build.sh
+bots/sharingan/scripts/test.sh
 ```
 
 The BFF needs its local bot registry configuration; see its README. Keep it bound to localhost.

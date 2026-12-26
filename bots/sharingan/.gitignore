@@ -1,0 +1,6 @@
+# Local upstream checkout and build artifacts (weights live outside the repository).
+dist/
+.upstream/
+*.plcp
+*.plcp.part-*
+buckets-200/
