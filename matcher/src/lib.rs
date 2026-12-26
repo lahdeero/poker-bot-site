@@ -1,0 +1,502 @@
+//! Coordinates seeded multi-hand Hold'em games using `poker-core` as the rules authority.
+//! Persistence is provided by [`SqliteRepository`]; agents are supplied at runtime.
+
+use poker_core::{
+    Action, Card, Chips, Event, Game, GameError, HandId, HandResult, HoldemRules, LegalActions,
+    Player, PlayerId, PublicView, Rank, Suit,
+};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde_json::{json, Value};
+use std::{
+    collections::HashSet,
+    fmt,
+    path::Path,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+#[derive(Clone, Debug)]
+pub struct GameConfig {
+    pub hands: u32,
+    pub initial_stack: Chips,
+    pub rules: HoldemRules,
+    pub seed: u64,
+}
+
+pub struct GamePlayer {
+    pub id: PlayerId,
+    pub name: String,
+    pub seat: u16,
+    pub agent: Box<dyn PlayerAgent>,
+}
+
+#[derive(Clone, Debug)]
+pub struct PlayerObservation {
+    pub player_id: PlayerId,
+    pub view: PublicView,
+    pub legal_actions: LegalActions,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AgentError(pub String);
+impl fmt::Display for AgentError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for AgentError {}
+
+pub trait PlayerAgent: Send {
+    fn choose_action(&mut self, observation: &PlayerObservation) -> Result<Action, AgentError>;
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum StopReason {
+    RequestedHandsComplete,
+    FewerThanTwoPlayersWithChips,
+}
+
+#[derive(Clone, Debug)]
+pub struct HandSummary {
+    pub number: u32,
+    pub id: HandId,
+    pub button: PlayerId,
+    pub result: HandResult,
+    pub events: Vec<Event>,
+}
+
+#[derive(Clone, Debug)]
+pub struct GameResult {
+    pub requested_hands: u32,
+    pub completed_hands: u32,
+    pub seed: u64,
+    pub initial_stack: Chips,
+    pub rules: HoldemRules,
+    pub stop_reason: StopReason,
+    pub final_stacks: Vec<(PlayerId, Chips)>,
+    pub hands: Vec<HandSummary>,
+}
+
+#[derive(Debug)]
+pub enum MatchError {
+    InvalidConfig(&'static str),
+    DuplicatePlayer(PlayerId),
+    DuplicateSeat(u16),
+    Agent {
+        hand: u32,
+        player: PlayerId,
+        source: AgentError,
+    },
+    Core {
+        hand: u32,
+        player: Option<PlayerId>,
+        source: GameError,
+    },
+    Persistence(String),
+}
+impl fmt::Display for MatchError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+impl std::error::Error for MatchError {}
+
+/// A small deterministic xorshift stream with Fisher-Yates shuffling. The same seed
+/// always produces the same deck sequence, independent of platform RNG providers.
+#[derive(Clone, Copy)]
+struct DeckRng(u64);
+impl DeckRng {
+    fn next(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.0 = x;
+        x
+    }
+    fn deck(&mut self) -> Vec<Card> {
+        let mut cards = Vec::with_capacity(52);
+        for rank in [
+            Rank::Two,
+            Rank::Three,
+            Rank::Four,
+            Rank::Five,
+            Rank::Six,
+            Rank::Seven,
+            Rank::Eight,
+            Rank::Nine,
+            Rank::Ten,
+            Rank::Jack,
+            Rank::Queen,
+            Rank::King,
+            Rank::Ace,
+        ] {
+            for suit in [Suit::Clubs, Suit::Diamonds, Suit::Hearts, Suit::Spades] {
+                cards.push(Card::new(rank, suit));
+            }
+        }
+        for i in (1..cards.len()).rev() {
+            let j = (self.next() as usize) % (i + 1);
+            cards.swap(i, j);
+        }
+        cards
+    }
+}
+
+pub fn play_game(
+    config: GameConfig,
+    mut players: Vec<GamePlayer>,
+    store: &dyn MatchRepository,
+) -> Result<GameResult, MatchError> {
+    if config.hands == 0 {
+        return Err(MatchError::InvalidConfig("hands must be positive"));
+    }
+    if config.initial_stack.0 == 0 {
+        return Err(MatchError::InvalidConfig("initial stack must be positive"));
+    }
+    if players.len() < 2 {
+        return Err(MatchError::InvalidConfig(
+            "at least two players are required",
+        ));
+    }
+    let mut ids = HashSet::new();
+    let mut seats = HashSet::new();
+    for p in &players {
+        if !ids.insert(p.id) {
+            return Err(MatchError::DuplicatePlayer(p.id));
+        }
+        if !seats.insert(p.seat) {
+            return Err(MatchError::DuplicateSeat(p.seat));
+        }
+        if p.name.trim().is_empty() {
+            return Err(MatchError::InvalidConfig("player names cannot be empty"));
+        }
+    }
+    // Validate blinds through the rules engine instead of duplicating its constraints.
+    let mut game = Game::new(config.rules).map_err(|source| MatchError::Core {
+        hand: 0,
+        player: None,
+        source,
+    })?;
+    players.sort_by_key(|p| p.seat);
+    for p in &players {
+        game.add_player(Player {
+            id: p.id,
+            seat: p.seat,
+            stack: config.initial_stack,
+        })
+        .map_err(|source| MatchError::Core {
+            hand: 0,
+            player: Some(p.id),
+            source,
+        })?;
+    }
+    let game_id = store
+        .begin_game(&config, &players)
+        .map_err(MatchError::Persistence)?;
+    let mut rng = DeckRng(if config.seed == 0 {
+        0x9e3779b97f4a7c15
+    } else {
+        config.seed
+    });
+    let mut hands = Vec::new();
+    let mut stop_reason = StopReason::RequestedHandsComplete;
+    for number in 1..=config.hands {
+        if game.players().iter().filter(|p| p.stack.0 > 0).count() < 2 {
+            stop_reason = StopReason::FewerThanTwoPlayersWithChips;
+            break;
+        }
+        let mut events = game
+            .start_hand(rng.deck())
+            .map_err(|source| MatchError::Core {
+                hand: number,
+                player: None,
+                source,
+            })?;
+        let button = events
+            .iter()
+            .find_map(|e| {
+                if let Event::HandStarted { button, .. } = e {
+                    Some(*button)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        // `poker-core` clears the active hand on settlement, after which current_actor()
+        // reports HandNotRunning; that is the normal end-of-hand signal.
+        while let Ok(Some(actor)) = game.current_actor() {
+            let view = game
+                .public_view(Some(actor))
+                .map_err(|source| MatchError::Core {
+                    hand: number,
+                    player: Some(actor),
+                    source,
+                })?;
+            let legal_actions =
+                game.legal_actions_for_current_player()
+                    .map_err(|source| MatchError::Core {
+                        hand: number,
+                        player: Some(actor),
+                        source,
+                    })?;
+            let idx = players
+                .iter()
+                .position(|p| p.id == actor)
+                .expect("game player has an agent");
+            let action = players[idx]
+                .agent
+                .choose_action(&PlayerObservation {
+                    player_id: actor,
+                    view,
+                    legal_actions,
+                })
+                .map_err(|source| MatchError::Agent {
+                    hand: number,
+                    player: actor,
+                    source,
+                })?;
+            let mut action_events =
+                game.apply_action(actor, action)
+                    .map_err(|source| MatchError::Core {
+                        hand: number,
+                        player: Some(actor),
+                        source,
+                    })?;
+            events.append(&mut action_events);
+        }
+        let result = game
+            .last_result()
+            .expect("settled hand has a result")
+            .clone();
+        let summary = HandSummary {
+            number,
+            id: result.hand_id,
+            button,
+            result,
+            events,
+        };
+        store
+            .record_hand(game_id, &summary, game.players())
+            .map_err(MatchError::Persistence)?;
+        hands.push(summary);
+    }
+    if hands.len() != config.hands as usize
+        && game.players().iter().filter(|p| p.stack.0 > 0).count() < 2
+    {
+        stop_reason = StopReason::FewerThanTwoPlayersWithChips;
+    }
+    let result = GameResult {
+        requested_hands: config.hands,
+        completed_hands: hands.len() as u32,
+        seed: config.seed,
+        initial_stack: config.initial_stack,
+        rules: config.rules,
+        stop_reason,
+        final_stacks: game.players().iter().map(|p| (p.id, p.stack)).collect(),
+        hands,
+    };
+    store
+        .finish_game(game_id, &result)
+        .map_err(MatchError::Persistence)?;
+    Ok(result)
+}
+
+pub trait MatchRepository {
+    fn begin_game(&self, config: &GameConfig, players: &[GamePlayer]) -> Result<i64, String>;
+    fn record_hand(
+        &self,
+        game_id: i64,
+        hand: &HandSummary,
+        players: &[Player],
+    ) -> Result<(), String>;
+    fn finish_game(&self, game_id: i64, result: &GameResult) -> Result<(), String>;
+}
+
+pub struct SqliteRepository {
+    connection: Connection,
+}
+impl SqliteRepository {
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, MatchError> {
+        let connection = Connection::open(path).map_err(db_error)?;
+        let repository = Self { connection };
+        repository.migrate()?;
+        Ok(repository)
+    }
+    pub fn in_memory() -> Result<Self, MatchError> {
+        let connection = Connection::open_in_memory().map_err(db_error)?;
+        let repository = Self { connection };
+        repository.migrate()?;
+        Ok(repository)
+    }
+    fn migrate(&self) -> Result<(), MatchError> {
+        self.connection.execute_batch("PRAGMA foreign_keys=ON;
+            CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS players(id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'agent', created_at INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS matches(id INTEGER PRIMARY KEY, status TEXT NOT NULL DEFAULT 'running', requested_games INTEGER NOT NULL, created_at INTEGER NOT NULL, finished_at INTEGER);
+            CREATE TABLE IF NOT EXISTS games(id INTEGER PRIMARY KEY, status TEXT NOT NULL, variant TEXT NOT NULL,
+              requested_hands INTEGER NOT NULL, completed_hands INTEGER NOT NULL DEFAULT 0, small_blind INTEGER NOT NULL,
+              big_blind INTEGER NOT NULL, initial_stack INTEGER NOT NULL, seed INTEGER NOT NULL, stop_reason TEXT,
+              created_at INTEGER NOT NULL, finished_at INTEGER, match_id INTEGER REFERENCES matches(id));
+            CREATE TABLE IF NOT EXISTS game_players(game_id INTEGER NOT NULL REFERENCES games(id), player_id INTEGER NOT NULL REFERENCES players(id),
+              seat INTEGER NOT NULL, starting_stack INTEGER NOT NULL, final_stack INTEGER, chip_delta INTEGER,
+              PRIMARY KEY(game_id, player_id), UNIQUE(game_id, seat));
+            CREATE TABLE IF NOT EXISTS hands(game_id INTEGER NOT NULL REFERENCES games(id), hand_number INTEGER NOT NULL,
+              core_hand_id INTEGER NOT NULL, button_player_id INTEGER NOT NULL, status TEXT NOT NULL, result_debug TEXT NOT NULL,
+              event_log TEXT NOT NULL, PRIMARY KEY(game_id, hand_number));
+            CREATE INDEX IF NOT EXISTS games_status_created ON games(status, created_at);
+            CREATE INDEX IF NOT EXISTS game_players_player ON game_players(player_id);
+            CREATE INDEX IF NOT EXISTS hands_game_order ON hands(game_id, hand_number);")
+            .map_err(db_error)?;
+        // Version 2 adds stable, privacy-safe JSON summaries for the BFF. Keep
+        // the legacy debug columns for local diagnostics, but never expose them.
+        if !has_column(&self.connection, "hands", "public_json")? {
+            self.connection.execute("ALTER TABLE hands ADD COLUMN public_json TEXT", []).map_err(db_error)?;
+        }
+        if !has_column(&self.connection, "games", "failure_message")? {
+            self.connection.execute("ALTER TABLE games ADD COLUMN failure_message TEXT", []).map_err(db_error)?;
+        }
+        if !has_column(&self.connection, "games", "match_id")? {
+            self.connection.execute("ALTER TABLE games ADD COLUMN match_id INTEGER REFERENCES matches(id)", []).map_err(db_error)?;
+        }
+        self.connection
+            .execute(
+                "INSERT OR IGNORE INTO schema_migrations(version) VALUES (1),(2)",
+                [],
+            )
+            .map_err(db_error)?;
+        Ok(())
+    }
+    /// Register or update a stable player row. Runtime agents and credentials are never stored.
+    pub fn register_player(&self, id: PlayerId, name: &str) -> Result<(), MatchError> {
+        if name.trim().is_empty() {
+            return Err(MatchError::InvalidConfig("player name cannot be empty"));
+        }
+        self.connection
+            .execute(
+                "INSERT INTO players(id,name,created_at) VALUES (?1,?2,?3)
+          ON CONFLICT(id) DO UPDATE SET name=excluded.name",
+                params![id.0 as i64, name, now()],
+            )
+            .map_err(db_error)?;
+        Ok(())
+    }
+    pub fn player_name(&self, id: PlayerId) -> Result<Option<String>, MatchError> {
+        self.connection
+            .query_row("SELECT name FROM players WHERE id=?1", [id.0 as i64], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(db_error)
+    }
+}
+fn has_column(connection: &Connection, table: &str, column: &str) -> Result<bool, MatchError> {
+    let mut statement = connection.prepare(&format!("PRAGMA table_info({table})")).map_err(db_error)?;
+    let names = statement.query_map([], |row| row.get::<_, String>(1)).map_err(db_error)?;
+    for name in names {
+        if name.map_err(db_error)? == column { return Ok(true); }
+    }
+    Ok(false)
+}
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64
+}
+fn db_error(e: rusqlite::Error) -> MatchError {
+    MatchError::Persistence(e.to_string())
+}
+
+impl MatchRepository for SqliteRepository {
+    fn begin_game(&self, config: &GameConfig, players: &[GamePlayer]) -> Result<i64, String> {
+        let tx = self
+            .connection
+            .unchecked_transaction()
+            .map_err(|e| e.to_string())?;
+        tx.execute("INSERT INTO games(status,variant,requested_hands,small_blind,big_blind,initial_stack,seed,created_at)
+          VALUES('running','texas_holdem',?1,?2,?3,?4,?5,?6)", params![config.hands, config.rules.small_blind.0 as i64,
+            config.rules.big_blind.0 as i64, config.initial_stack.0 as i64, config.seed as i64, now()]).map_err(|e| e.to_string())?;
+        let id = tx.last_insert_rowid();
+        for p in players {
+            tx.execute("INSERT INTO players(id,name,created_at) VALUES(?1,?2,?3) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
+                params![p.id.0 as i64, p.name, now()]).map_err(|e| e.to_string())?;
+            tx.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack) VALUES(?1,?2,?3,?4)",
+                params![id, p.id.0 as i64, p.seat, config.initial_stack.0 as i64]).map_err(|e| e.to_string())?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(id)
+    }
+    fn record_hand(
+        &self,
+        game_id: i64,
+        hand: &HandSummary,
+        players: &[Player],
+    ) -> Result<(), String> {
+        let tx = self
+            .connection
+            .unchecked_transaction()
+            .map_err(|e| e.to_string())?;
+        tx.execute("INSERT INTO hands(game_id,hand_number,core_hand_id,button_player_id,status,result_debug,event_log)
+          VALUES(?1,?2,?3,?4,'completed',?5,?6)", params![game_id, hand.number, hand.id.0 as i64,
+            hand.button.0 as i64, format!("{:?}", hand.result), format!("{:?}", hand.events)]).map_err(|e| e.to_string())?;
+        let public_json = public_hand_json(hand, players);
+        tx.execute("UPDATE hands SET public_json=?1 WHERE game_id=?2 AND hand_number=?3",
+            params![public_json.to_string(), game_id, hand.number]).map_err(|e| e.to_string())?;
+        for p in players {
+            tx.execute("UPDATE game_players SET final_stack=?1, chip_delta=?1-starting_stack WHERE game_id=?2 AND player_id=?3",
+                params![p.stack.0 as i64, game_id, p.id.0 as i64]).map_err(|e| e.to_string())?;
+        }
+        tx.execute(
+            "UPDATE games SET completed_hands=?1 WHERE id=?2",
+            params![hand.number, game_id],
+        )
+        .map_err(|e| e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())
+    }
+    fn finish_game(&self, game_id: i64, result: &GameResult) -> Result<(), String> {
+        self.connection.execute("UPDATE games SET status='completed',completed_hands=?1,stop_reason=?2,finished_at=?3 WHERE id=?4",
+            params![result.completed_hands, format!("{:?}", result.stop_reason), now(), game_id]).map_err(|e| e.to_string())?;
+        self.connection.execute("UPDATE matches SET status=CASE WHEN EXISTS(SELECT 1 FROM games WHERE match_id=matches.id AND status='failed') THEN 'failed' ELSE 'completed' END,finished_at=unixepoch() WHERE id=(SELECT match_id FROM games WHERE id=?1) AND (SELECT COUNT(*) FROM games WHERE match_id=matches.id)=requested_games AND NOT EXISTS(SELECT 1 FROM games WHERE match_id=matches.id AND status IN ('queued','running'))", [game_id]).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
+fn card_code(card: Card) -> String {
+    let rank = match card.rank {
+        Rank::Two => "2", Rank::Three => "3", Rank::Four => "4", Rank::Five => "5",
+        Rank::Six => "6", Rank::Seven => "7", Rank::Eight => "8", Rank::Nine => "9",
+        Rank::Ten => "T", Rank::Jack => "J", Rank::Queen => "Q", Rank::King => "K", Rank::Ace => "A",
+    };
+    let suit = match card.suit { Suit::Clubs => "c", Suit::Diamonds => "d", Suit::Hearts => "h", Suit::Spades => "s" };
+    format!("{rank}{suit}")
+}
+
+pub fn public_hand_json(hand: &HandSummary, players: &[Player]) -> Value {
+    let events: Vec<Value> = hand.events.iter().map(|event| match event {
+        Event::HandStarted { hand_id, button } => json!({"type":"hand_started","hand_id":hand_id.0.to_string(),"button":button.0.to_string()}),
+        Event::BlindPosted { player, amount, big } => json!({"type":"blind_posted","player_id":player.0.to_string(),"amount":amount.0.to_string(),"big":big}),
+        Event::CardsDealt { player } => json!({"type":"cards_dealt","player_id":player.0.to_string()}),
+        Event::ActionTaken { player, action, paid } => {
+            let (kind, total) = match action {
+                Action::Fold => ("fold", None), Action::Check => ("check", None), Action::Call => ("call", None),
+                Action::Bet { total } => ("bet", Some(total.0.to_string())),
+                Action::RaiseTo { total } => ("raise_to", Some(total.0.to_string())), Action::AllIn => ("all_in", None),
+            };
+            json!({"type":"action","player_id":player.0.to_string(),"action":kind,"total":total,"paid":paid.0.to_string()})
+        }
+        Event::StreetAdvanced { street } => json!({"type":"street_advanced","street":format!("{street:?}").to_lowercase()}),
+        Event::BoardDealt { cards } => json!({"type":"board_dealt","cards":cards.iter().copied().map(card_code).collect::<Vec<_>>()}),
+        Event::PlayerFolded { player } => json!({"type":"player_folded","player_id":player.0.to_string()}),
+        Event::PlayerAllIn { player } => json!({"type":"player_all_in","player_id":player.0.to_string()}),
+        Event::PotAwarded { amount, winners } => json!({"type":"pot_awarded","amount":amount.0.to_string(),"winners":winners.iter().map(|id| id.0.to_string()).collect::<Vec<_>>()}),
+        Event::HandCompleted { hand_id } => json!({"type":"hand_completed","hand_id":hand_id.0.to_string()}),
+    }).collect();
+    json!({
+        "hand_number": hand.number,
+        "hand_id": hand.id.0.to_string(),
+        "button_player_id": hand.button.0.to_string(),
+        "events": events,
+        "awards": hand.result.awards.iter().map(|award| json!({"amount":award.amount.0.to_string(),"winners":award.winners.iter().map(|id| id.0.to_string()).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+        "stacks": players.iter().map(|player| json!({"player_id":player.id.0.to_string(),"stack":player.stack.0.to_string()})).collect::<Vec<_>>(),
+    })
+}

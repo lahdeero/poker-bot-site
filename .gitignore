@@ -1,0 +1,15 @@
+# Rust output and local Cargo/Rust toolchains
+**/target/
+**/.cargo-home/
+**/.rustup-home/
+
+# Web dependencies and output
+**/node_modules/
+**/dist/
+
+# Local databases and temporary files
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.tmp/
+.test-tmp/

@@ -1,0 +1,16 @@
+[package]
+name = "admin-bff"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Local real-time WebSocket admin boundary for Poker Matcher"
+
+[dependencies]
+axum = { version = "0.7", features = ["ws"] }
+poker-core = { path = "../poker-core" }
+futures-util = "0.3"
+matcher = { path = "../matcher" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }

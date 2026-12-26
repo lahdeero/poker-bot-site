@@ -1,0 +1,11 @@
+[package]
+name = "matcher"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Seeded multi-hand Hold'em match coordinator"
+
+[dependencies]
+poker-core = { path = "../poker-core" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json = "1"

@@ -1,0 +1,12 @@
+[package]
+name = "poker-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Deterministic Texas Hold'em rules engine"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
