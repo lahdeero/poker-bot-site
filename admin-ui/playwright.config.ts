@@ -9,10 +9,10 @@ const e2eDb = path.join(root, ".test-tmp", "e2e.sqlite");
 const callingStationBinary = path.join(root, "target", "debug", "calling-station");
 const aggressive70Binary = path.join(root, "target", "debug", "aggressive-70");
 const botRegistry = JSON.stringify([
-  { id: "calling-station-a", name: "Calling Station A", player_id: 101, program: callingStationBinary, args: [] },
-  { id: "calling-station-b", name: "Calling Station B", player_id: 102, program: callingStationBinary, args: [] },
-  { id: "aggressive-70-a", name: "Aggressive 70 A", player_id: 201, program: aggressive70Binary, args: [] },
-  { id: "aggressive-70-b", name: "Aggressive 70 B", player_id: 202, program: aggressive70Binary, args: [] },
+  { id: "calling-station-a", name: "Calling Station A", player_id: 101, program: callingStationBinary, args: [], description: "Checks or calls with every hand and never raises." },
+  { id: "calling-station-b", name: "Calling Station B", player_id: 102, program: callingStationBinary, args: [], description: "Checks or calls with every hand and never raises." },
+  { id: "aggressive-70-a", name: "Aggressive 70 A", player_id: 201, program: aggressive70Binary, args: [], description: "Loose-aggressive profile targeting about 70% preflop entry with value raises." },
+  { id: "aggressive-70-b", name: "Aggressive 70 B", player_id: 202, program: aggressive70Binary, args: [], description: "Loose-aggressive profile targeting about 70% preflop entry with value raises." },
 ]);
 
 export default defineConfig({

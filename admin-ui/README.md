@@ -1,4 +1,4 @@
-# Poker Admin UI
+# Poker for bots UI
 
 Local React client for the Admin BFF WebSocket service.
 
@@ -14,6 +14,49 @@ Local React client for the Admin BFF WebSocket service.
 
 The UI connects to `ws://<current-hostname>:8080/ws`. When Vite is opened on a different host or port, set `VITE_ADMIN_WS` to the BFF WebSocket URL before starting the dev server, for example `VITE_ADMIN_WS=ws://127.0.0.1:8080/ws npm run dev`.
 
+## Routes
+
+- `/matches`: the match archive; each row includes every player and links to match/game detail and another dedicated `/games/new` match setup.
+- `/bots`: the bot directory; header **Bots** opens player-style cards with each registered bot's avatar and brief description, and clicking a card opens a modal profile with full description, games played, wins, and links to the five most recent matches.
+- `/games/new`: bot-only match setup.
+- `/play`: Play-with-bots setup, with the fixed human hero seat and one to five registered bot opponents.
+- `/play/:gameId`: live play table for the local human seat.
+- `/games/:gameId`: completed-hand viewer/replay.
+- Legacy `/games` links redirect to `/matches`.
+
+## Bots directory
+
+The top bar shows **Bots** next to **Matches**. `/bots` calls `bots.list` and renders every registered bot as a player-style card using the shared deterministic `BotAvatar` and its trimmed `description` (with fallback copy when absent). Clicking a card opens an accessible modal profile that calls `bots.get` for `bot_id`, shows the full description, games played, and wins, and lists up to five recent matches linking to `/matches/:matchId`. The modal closes on the close button, Escape, or backdrop click and exposes loading, error/retry, and no-recent-matches states.
+
+## Play with bots
+
+The **Play** link in the top bar and the **Play with bots** link on the Matches page open `/play`. The setup screen groups registered `bots.list` entries by `bot_type` using the shared `BotPicker`, shows **You** as seat 01, requires 1–5 bot opponents (2–6 players), and defaults to a 100 BB starting stack at 1/2 blinds with a 100-hand limit. Submitting calls `play.create`; the response token is stored in `sessionStorage` under `poker-play-token:<game_id>` and the browser navigates to `/play/:gameId`.
+
+The live play page calls `play.subscribe`, renders the current snapshot with the shared `PokerTable` built through `src/play/liveFrame.ts`, and listens for targeted `play.updated` messages. The hero (**You**) is anchored in the bottom-middle seat, their own hole cards are face-up from `hero.hole_cards`, and opponents render face-down during active hands. On a hand result, opponent cards are revealed only for a showdown or all-in; fold wins keep them hidden. The table shows no street/current-hand summary or live action trail below it, and the legal controls sit directly under the table. Controls mirror `turn.legal_actions` through `src/play/playControls.ts` (`Fold`, `Check`, `Call <to_call>`, `Bet`/`Raise to` with a decimal-string resulting street total, `All-in`), send `play.act` with the current `request_id`, and disable while an action is in flight. Invalid/stale actions show the server error while keeping the pending turn recoverable.
+
+After a hand settles, the result frame appears briefly and the table automatically requests `play.continue` to start the next hand while `pending_next_hand` is true; there is no `Next hand` button. Completed hands are listed read-only with the shared `HandSummaryRow`; full replay remains in the game viewer after leaving or ending the session. `Leave table` calls `play.leave`, which folds a pending turn if needed and stops before the next hand with status `stopped`. Losing the WebSocket shows a reconnecting banner, disables controls without auto-folding, and `connection.reconnected` re-runs `play.subscribe` to restore the table and pending turn. If the token is missing from this browser, `/play/:gameId` shows an explicit missing-session state with links to `/play` and `/games/:gameId`.
+
+Shared code used by both the viewer and Play flow lives in `src/poker/tableModel.ts`, `src/components/PokerTable.tsx`, `ChipStack.tsx`, `ActionTrail.tsx`, `HandSummaryRow.tsx`, `BotPicker.tsx`, and `src/hooks/useAdminSocket.ts`. Replay-only navigation stays in `src/viewer/ReplayControls.tsx`; play-specific state and controls stay under `src/play/`.
+
+## Hand viewer
+
+Opening a game (`/games/:gameId`) shows a table-centered replay viewer with a sticky right-side hand rail. The viewer restores shareable `?hand=<n>&step=<n>` state, opens the first displayable hand at its preflop start frame, and loads hand summaries through bounded `hands.list` pages and per-hand `hands.get` detail reads. The selected hand's database-persisted UUID is shown in the viewer header (and exposed as `data-hand-uuid` on rail rows). Older links such as `/games/:gameId/hands/:handNumber` redirect to the canonical query route.
+
+- `ArrowLeft` / `ArrowRight` (or the Previous/Next step buttons) move through public action and board frames; `Shift+ArrowLeft` / `Shift+ArrowRight` and the street controls jump between street boundaries.
+- `ArrowUp` / `ArrowDown` select the previous/next hand in the right rail (clicking a row works too); `Home`/`End` work when the rail is focused. Arrow keys are ignored inside editable controls and with `Ctrl`/`Alt`/`Meta`.
+- Playing cards use a 4-color deck: black spades, red hearts, blue diamonds, and green clubs, with suit-colored faces in the table, hand rail, and action trail.
+- Board, pot, stacks, bets, folded/all-in markers, awards, and winners are derived from hand events using `BigInt` chip arithmetic in `src/hand/timeline.ts`. Completed hand details include revealed hole cards for every seat, shown face-up throughout replay, including older hands recovered from their stored seed. Seat stacks and the game/participant stack readouts use big-blind units (for example `5 BB`), street bets appear as chip stacks in front of each player with their amount, and when the next street is dealt those pending stacks combine into the pot. Redundant board-frame text such as "Turn dealt", preflop blind narration such as "Preflop start · Aggressive 70 A small blind 1 · G5 A big blind 2", and sentence-style action narration such as "Aggressive 70 A raises to 6" are omitted because the board and seat chip stacks show the street, blinds, and action; action-trail items use compact labels such as "Raise" and "Call". The community board row and callout slot reserve fixed layout space so the board and pot do not shift as actions change, and the top seat sits clear of the board row so staged bets do not cover the cards. Each seat reserves the full first row for the player identity, then shows larger face-up hole cards on the left with the stack amount and markers (dealer, blinds, acting, folded, all-in, winner) beside them in a separate right-hand column at the same height. On the result frame, winning seats show a gold chip stack with their awarded amount instead of a center pot-award info box. The hand rail defaults to sorting by pot size (largest first) and can be switched to hand number. Each match page has a View hands button that opens `/matches/:matchId/hands`, where hands from every game in the match are aggregated, sorted by pot size by default, load older hands on demand, and link back to the game viewer at that hand.
+- Live `hand.completed` events append completed hands without moving the current hand/step; reconnect refreshes the shell and loaded hand pages. Running, completed, stopped, failed, legacy, empty, and error states have explicit copy and retry actions where applicable.
+- Every bot/player gets a deterministic local default avatar from `src/components/BotAvatar.tsx`. The same identity is reused in match setup, matches list rows, match results, game winners, participants, table seats, the hand rail, action/award rows, and historical fallback players. Every matches list row lists all players in that match, including players with zero game wins, ranked by games won with the match winner first; the match results overview shows the same standings on the match detail view.
+
+## Unit tests
+
+The pure timeline builder and navigation helpers are tested with Node's built-in test runner and TypeScript type stripping (Node 22.6+):
+
+```sh
+npm run test:unit
+```
+
 ## End-to-end tests
 
 Playwright drives the real stack (Vite UI, Admin BFF, calling-station and aggressive-70 bot executables, and an isolated SQLite database). From this directory, install dependencies and Chromium once, then run:
@@ -24,7 +67,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The command builds the Rust binaries, starts both servers on dedicated ports (`18080` and `15173`), uses `.test-tmp/e2e.sqlite`, and stops the servers when finished. Failures leave a report in `playwright-report/` and artifacts in `test-results/`.
+The command builds the Rust binaries, starts both servers on dedicated ports (`18080` and `15173`), uses `.test-tmp/e2e.sqlite`, and stops the servers when finished. Browser coverage includes real-stack Bots directory cards and modal profiles, hand selection/navigation and avatars, keyboard and street controls, revealed hole cards at seats, staged chip stacks combining into the pot, removal of redundant "dealt" and action-narration labels, stable board/pot layout across action steps, mocked sessions over 100 hands, live `hand.completed` updates, legacy/failed/retry states, historical fallback avatars, and Play-with-bots setup, bottom-middle hero placement, hero-card privacy, live action controls, automatic next-hand flow, completion, missing-token state, graceful leave, and reconnect/resubscribe restoration. Failures leave a report in `playwright-report/` and artifacts in `test-results/`.
 
 ## Build
 

@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "pretest:e2e": "cargo build -p calling-station -p aggressive-70 -p admin-bff",
+    "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

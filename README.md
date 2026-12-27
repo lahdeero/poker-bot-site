@@ -72,9 +72,10 @@ cd admin-ui
 npm install
 npx playwright install chromium
 npm run test:e2e
+npm run test:unit
 ```
 
-The test starts its own Admin BFF and Vite server on isolated ports with a temporary SQLite database. See [`documents/plans/End-to-End Testing Plan.md`](documents/plans/End-to-End%20Testing%20Plan.md) for the full plan.
+The browser test starts its own Admin BFF and Vite server on isolated ports with a temporary SQLite database; `npm run test:unit` runs the pure hand-timeline tests with Node's built-in runner. See [`documents/plans/End-to-End Testing Plan.md`](documents/plans/End-to-End%20Testing%20Plan.md) for the full plan.
 
 ## Project notes
 

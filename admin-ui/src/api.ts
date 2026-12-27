@@ -1,13 +1,23 @@
 export type Envelope = { protocol_version: 1; type: string; request_id?: string; [key: string]: unknown };
 export type GameWinner = { player_id: string; name: string };
 export type GameRow = { game_id: string; match_id: string | null; status: string; requested_hands: number; completed_hands: number; created_at: number; finished_at: number | null; stop_reason: string | null; winners: GameWinner[] };
-export type MatchRow = { match_id: string; status: string; requested_games: number; created_at: number; finished_at: number | null; games: GameRow[] };
-export type Bot = { id: string; name: string; player_id: string; bot_type: string };
+export type MatchPlayer = { player_id: string; name: string };
+export type MatchRow = { match_id: string; status: string; requested_games: number; created_at: number; finished_at: number | null; games: GameRow[]; players?: MatchPlayer[] };
+export type Bot = { id: string; name: string; player_id: string; bot_type: string; description?: string };
+export type BotStats = { games: number; wins: number };
+export type BotRecentMatch = { match_id: string; status: string; requested_games: number; created_at: number; finished_at: number | null; games: number; wins: number };
+export type BotDetail = { bot: Bot; stats: BotStats; recent_matches: BotRecentMatch[] };
 export type Participant = { player_id: string; name: string; seat: number; starting_stack: string; final_stack: string | null; chip_delta: string | null };
-export type HandEvent = { type: string; player_id?: string; action?: string; total?: string | null; paid?: string; amount?: string; big?: boolean; street?: string; cards?: string[]; winners?: string[]; button?: string; };
-export type Hand = { hand_number: number; hand_id: string; button_player_id: string; events: HandEvent[]; awards: { amount: string; winners: string[] }[]; stacks: { player_id: string; stack: string }[] };
+export type HandEvent = { type: string; player_id?: string; action?: string; total?: string | null; paid?: string; amount?: string; big?: boolean; street?: string; cards?: string[]; winners?: string[]; button?: string; hand_id?: string; hole_cards?: string[] };
+export type HandAward = { amount: string; winners: string[] };
+export type HandStack = { player_id: string; seat: number; stack: string };
+export type HandHoleCards = { player_id: string; cards: string[] };
+export type Hand = { hand_number: number; hand_id: string; uuid: string; button_player_id: string; events: HandEvent[]; awards: HandAward[]; stacks: { player_id: string; stack: string }[] };
+export type HandSummary = { hand_number: number; hand_id: string; uuid: string; button_player_id: string; board: string[]; awards: HandAward[]; pot: string; final_stacks?: HandStack[] };
+export type HandDetail = { hand_number: number; hand_id: string; uuid: string; button_player_id: string; small_blind: string; big_blind: string; starting_stacks: HandStack[]; board: string[]; events: HandEvent[]; awards: HandAward[]; final_stacks: HandStack[]; hole_cards?: HandHoleCards[] };
+export type HandsPage = { hands: HandSummary[]; has_older: boolean; has_newer: boolean };
 export type Game = { game_id: string; match_id: string | null; status: string; variant: string; requested_hands: number; completed_hands: number; small_blind: string; big_blind: string; initial_stack: string; seed: string; stop_reason: string | null; created_at: number; finished_at: number | null; failure: string | null };
-export type GameSnapshot = { game: Game; participants: Participant[]; hands: Hand[]; partial: boolean };
+export type GameSnapshot = { game: Game; participants: Participant[]; hands?: Hand[]; partial: boolean };
 type Pending = { resolve: (value: Envelope) => void; reject: (reason: Error) => void; timer: number };
 
 export class AdminSocket {
@@ -23,6 +33,7 @@ export class AdminSocket {
     const configured = import.meta.env.VITE_ADMIN_WS as string | undefined;
     this.url = configured ?? `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.hostname}:8080/ws`;
     this.opened = this.connect();
+    this.opened.catch(() => undefined);
   }
   private connect() {
     const socket = new WebSocket(this.url);
@@ -53,6 +64,7 @@ export class AdminSocket {
         this.opened = new Promise<void>((resolve, reject) => {
           this.reconnectTimer = window.setTimeout(() => { const next = this.connect(); this.opened = next; next.then(resolve, reject); }, 1000);
         });
+        this.opened.catch(() => undefined);
       }
     });
     return opened;
@@ -70,3 +82,33 @@ export class AdminSocket {
   }
   close() { this.closed = true; window.clearTimeout(this.reconnectTimer); this.socket.close(); }
 }
+
+export type PlayLegalActions = { to_call: string; can_fold: boolean; can_check: boolean; can_call: boolean; min_raise_to: string | null; max_raise_to: string | null };
+export type PlayPlayer = { player_id: string; name: string; seat: number; stack: string; street_contribution: string; total_contribution: string; folded: boolean; all_in: boolean; is_human: boolean };
+export type PlayAction = { street: string; player_id: string; kind: string; total: string };
+export type PlayHandResult = { hand_number: string; hand_id: string; uuid: string; awards: HandAward[]; winners: string[]; board: string[]; hole_cards: HandHoleCards[]; final_stacks: HandStack[] };
+export type PlayTurn = { request_id: string; legal_actions: PlayLegalActions };
+export type PlayState = {
+  game_id: string;
+  match_id: string;
+  status: string;
+  human_player_id: string;
+  hand_number: string;
+  hand_id: string;
+  button_player_id: string;
+  actor_player_id?: string | null;
+  small_blind: string;
+  big_blind: string;
+  street: string;
+  board: string[];
+  pot: string;
+  players: PlayPlayer[];
+  starting_stacks: HandStack[];
+  actions: PlayAction[];
+  hero: { player_id: string; hole_cards: string[] };
+  turn: PlayTurn | null;
+  result: PlayHandResult | null;
+  pending_next_hand: boolean;
+  failure?: string;
+};
+export type PlayCreateResponse = { accepted: true; game_id: string; match_id: string; play_id: string; player_id: string; token: string };

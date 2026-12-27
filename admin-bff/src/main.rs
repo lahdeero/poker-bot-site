@@ -1,12 +1,13 @@
 use axum::{extract::{State, ws::{Message, WebSocket, WebSocketUpgrade}}, response::IntoResponse, routing::get, Router};
-use poker_core::{Action, Card, Chips, HoldemRules, PlayerId, Rank, Suit};
+use poker_core::{Action, Card, Chips, Event, Game, HoldemRules, LegalActions, Player, PlayerId, PublicView, Rank, Suit};
 use futures_util::StreamExt;
-use matcher::{hand_context_json, play_game, previous_hand_json, public_hand_json, AgentError, GameConfig, GamePlayer, HandSummary, MatchRepository, PlayerAgent, PlayerObservation, SqliteRepository, MAX_PREVIOUS_HANDS};
+use matcher::{hand_context_json, play_game, previous_hand_json, public_action_json, public_actions_from_events, public_hand_json, revealed_hole_cards, AgentError, GameConfig, GamePlayer, HandContext, HandControl, HandSummary, MatchRepository, PlayerAgent, PlayerObservation, SqliteRepository, StopReason, MAX_PREVIOUS_HANDS};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::{collections::{hash_map::DefaultHasher, HashSet}, env, hash::{Hash, Hasher}, io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, ChildStderr, ChildStdout, Command, Stdio}, sync::{Arc, atomic::{AtomicU64, Ordering}, mpsc}, thread, time::Duration};
-use tokio::sync::broadcast;
+use std::{collections::{hash_map::{DefaultHasher, HashMap}, HashSet}, env, hash::{Hash, Hasher}, io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, ChildStderr, ChildStdout, Command, Stdio}, sync::{Arc, Condvar, Mutex, atomic::{AtomicU64, Ordering}, mpsc}, thread, time::Duration};
+use tokio::sync::{broadcast, mpsc as tokio_mpsc};
+use uuid::Uuid;
 
 const MAX_LIMIT: u32 = 100;
 const MAX_RESPONSE_BYTES: usize = 65_536;
@@ -16,12 +17,623 @@ const DEFAULT_DECISION_TIMEOUT_MS: u64 = 10_000;
 const DEFAULT_STARTUP_TIMEOUT_MS: u64 = 15_000;
 const MAX_TIMEOUT_MS: u64 = 3_600_000;
 const DEFAULT_PREVIOUS_HANDS: usize = 0;
-#[derive(Clone, Deserialize)]
-struct BotSpec { id: String, name: String, player_id: u64, program: String, #[serde(default)] args: Vec<String> }
+#[derive(Clone, Deserialize, Debug)]
+struct BotSpec { id: String, name: String, player_id: u64, program: String, #[serde(default)] args: Vec<String>, #[serde(default)] description: String }
 #[derive(Clone, Copy, Debug)]
 struct BotRuntimeConfig { decision_timeout: Duration, startup_timeout: Duration, previous_hands: usize }
 #[derive(Clone)]
-struct AppState { db_path: String, bots: Arc<Vec<BotSpec>>, events: broadcast::Sender<Value>, bot_config: BotRuntimeConfig }
+struct AppState { db_path: String, bots: Arc<Vec<BotSpec>>, events: broadcast::Sender<Value>, bot_config: BotRuntimeConfig, play_sessions: Arc<Mutex<HashMap<String, Arc<PlaySession>>>> }
+#[derive(Clone)]
+struct PlayPlayerInfo { player_id: PlayerId, name: String, seat: u16, is_human: bool }
+
+enum HumanOutcome { Act(Action), Leave }
+
+struct PendingTurn { request_id: String, legal_actions: LegalActions, current_bet: Chips, max_total: Chips }
+
+struct PlayShared {
+    latest_state: Value,
+    pending: Option<PendingTurn>,
+    last_request_id: Option<String>,
+    leaving: bool,
+    at_boundary: bool,
+    continue_requested: bool,
+    ended: bool,
+    subscribers: HashMap<u64, tokio_mpsc::UnboundedSender<Value>>,
+    next_subscriber_id: u64,
+}
+
+struct PlaySession {
+    game_id: i64,
+    match_id: i64,
+    token: String,
+    human_player_id: PlayerId,
+    requested_hands: u32,
+    players: Vec<PlayPlayerInfo>,
+    shared: Mutex<PlayShared>,
+    gate: Condvar,
+    action_tx: mpsc::Sender<HumanOutcome>,
+}
+
+impl PlaySession {
+    fn latest_state(&self) -> Value {
+        self.shared.lock().unwrap().latest_state.clone()
+    }
+
+    fn name_of(&self, player_id: PlayerId) -> String {
+        self.players.iter().find(|player| player.player_id == player_id).map(|player| player.name.clone()).unwrap_or_else(|| format!("Player {}", player_id.0))
+    }
+
+    fn broadcast_state(&self, state: &Value) {
+        let message = json!({"protocol_version":1,"type":"play.updated","game_id":self.game_id.to_string(),"state":state});
+        let mut shared = self.shared.lock().unwrap();
+        shared.subscribers.retain(|_, sender| sender.send(message.clone()).is_ok());
+    }
+
+    fn publish_state(&self, state: Value) {
+        { self.shared.lock().unwrap().latest_state = state.clone(); }
+        self.broadcast_state(&state);
+    }
+
+    fn register_subscriber(&self, sender: tokio_mpsc::UnboundedSender<Value>) -> u64 {
+        let mut shared = self.shared.lock().unwrap();
+        shared.next_subscriber_id += 1;
+        let id = shared.next_subscriber_id;
+        shared.subscribers.insert(id, sender);
+        id
+    }
+
+    fn unregister_subscriber(&self, id: u64) {
+        self.shared.lock().unwrap().subscribers.remove(&id);
+    }
+
+    fn is_leaving(&self) -> bool {
+        self.shared.lock().unwrap().leaving
+    }
+
+    fn wait_before_hand(&self) -> HandControl {
+        let mut shared = self.shared.lock().unwrap();
+        loop {
+            if shared.leaving {
+                return HandControl::Leave;
+            }
+            if shared.continue_requested {
+                shared.continue_requested = false;
+                shared.at_boundary = false;
+                return HandControl::Continue;
+            }
+            shared = self.gate.wait(shared).unwrap();
+        }
+    }
+
+    fn finish(&self, status: &str, failure: Option<&str>) {
+        let state = {
+            let mut shared = self.shared.lock().unwrap();
+            shared.ended = true;
+            shared.leaving = true;
+            shared.at_boundary = false;
+            shared.continue_requested = false;
+            shared.pending = None;
+            let mut state = shared.latest_state.clone();
+            state["status"] = json!(status);
+            state["pending_next_hand"] = json!(false);
+            state["turn"] = Value::Null;
+            if let Some(failure) = failure {
+                state["failure"] = json!(failure);
+            } else if let Some(object) = state.as_object_mut() {
+                object.remove("failure");
+            }
+            shared.latest_state = state.clone();
+            self.gate.notify_all();
+            state
+        };
+        self.broadcast_state(&state);
+    }
+}
+
+fn card_list(cards: &[Card]) -> Vec<String> { cards.iter().copied().map(card_code).collect() }
+
+fn starting_stacks_json(players: &[PlayPlayerInfo], stack: &Chips) -> Vec<Value> {
+    let mut sorted = players.to_vec();
+    sorted.sort_by_key(|player| player.seat);
+    sorted.into_iter().map(|player| json!({
+        "player_id": player.player_id.0.to_string(),
+        "seat": player.seat,
+        "stack": stack.0.to_string(),
+    })).collect()
+}
+
+fn play_initial_snapshot(game_id: i64, match_id: i64, human_player_id: PlayerId, players: &[PlayPlayerInfo], config: &GameConfig) -> Value {
+    let mut sorted = players.to_vec();
+    sorted.sort_by_key(|player| player.seat);
+    json!({
+        "game_id": game_id.to_string(),
+        "match_id": match_id.to_string(),
+        "status": "queued",
+        "human_player_id": human_player_id.0.to_string(),
+        "hand_number": "0",
+        "hand_id": "0",
+        "button_player_id": "",
+        "actor_player_id": Value::Null,
+        "small_blind": config.rules.small_blind.0.to_string(),
+        "big_blind": config.rules.big_blind.0.to_string(),
+        "street": "preflop",
+        "board": [],
+        "pot": "0",
+        "players": sorted.iter().map(|player| json!({
+            "player_id": player.player_id.0.to_string(),
+            "name": player.name,
+            "seat": player.seat,
+            "stack": config.initial_stack.0.to_string(),
+            "street_contribution": "0",
+            "total_contribution": "0",
+            "folded": false,
+            "all_in": false,
+            "is_human": player.is_human,
+        })).collect::<Vec<_>>(),
+        "starting_stacks": starting_stacks_json(players, &config.initial_stack),
+        "actions": [],
+        "hero": {
+            "player_id": human_player_id.0.to_string(),
+            "hole_cards": [],
+        },
+        "turn": Value::Null,
+        "result": Value::Null,
+        "pending_next_hand": false,
+    })
+}
+
+fn legal_actions_json(legal: &LegalActions) -> Value {
+    json!({
+        "to_call": legal.to_call.0.to_string(),
+        "can_fold": legal.can_fold,
+        "can_check": legal.can_check,
+        "can_call": legal.can_call,
+        "min_raise_to": legal.min_raise_to.map(|value| value.0.to_string()),
+        "max_raise_to": legal.max_raise_to.map(|value| value.0.to_string()),
+    })
+}
+
+fn play_active_snapshot(session: &PlaySession, hand: &HandContext, view: &PublicView, turn: Option<Value>, status: &str) -> Value {
+    let mut view_players = view.players.clone();
+    view_players.sort_by_key(|player| player.seat);
+    let hero_cards = view_players.iter().find(|player| player.id == session.human_player_id).and_then(|player| player.hole_cards).map(|cards| cards.iter().copied().map(card_code).collect::<Vec<_>>()).unwrap_or_default();
+    let players = view_players.iter().map(|player| json!({
+        "player_id": player.id.0.to_string(),
+        "name": session.name_of(player.id),
+        "seat": player.seat,
+        "stack": player.stack.0.to_string(),
+        "street_contribution": player.street_contribution.0.to_string(),
+        "total_contribution": player.total_contribution.0.to_string(),
+        "folded": player.folded,
+        "all_in": player.all_in,
+        "is_human": player.id == session.human_player_id,
+    })).collect::<Vec<_>>();
+    let actions = hand.actions.iter().map(public_action_json).collect::<Vec<_>>();
+    let starting = hand.starting_stacks.iter().map(|stack| json!({
+        "player_id": stack.player_id.0.to_string(),
+        "seat": stack.seat,
+        "stack": stack.stack.0.to_string(),
+    })).collect::<Vec<_>>();
+    json!({
+        "game_id": session.game_id.to_string(),
+        "match_id": session.match_id.to_string(),
+        "status": status,
+        "human_player_id": session.human_player_id.0.to_string(),
+        "hand_number": hand.hand_number.to_string(),
+        "hand_id": hand.hand_id.0.to_string(),
+        "button_player_id": hand.button_player_id.0.to_string(),
+        "actor_player_id": view.actor.map(|id| id.0.to_string()),
+        "small_blind": hand.small_blind.0.to_string(),
+        "big_blind": hand.big_blind.0.to_string(),
+        "street": format!("{:?}", view.street).to_lowercase(),
+        "board": card_list(&view.board),
+        "pot": view.pot.0.to_string(),
+        "players": players,
+        "starting_stacks": starting,
+        "actions": actions,
+        "hero": {
+            "player_id": session.human_player_id.0.to_string(),
+            "hole_cards": hero_cards,
+        },
+        "turn": turn.unwrap_or(Value::Null),
+        "result": Value::Null,
+        "pending_next_hand": false,
+    })
+}
+
+fn final_board_cards(events: &[Event]) -> Vec<Card> {
+    events.iter().rev().find_map(|event| match event { Event::BoardDealt { cards } => Some(cards.clone()), _ => None }).unwrap_or_default()
+}
+
+fn play_result_snapshot(session: &PlaySession, previous: &Value, hand: &HandSummary, final_players: &[Player], pending_next_hand: bool) -> Value {
+    let mut state = previous.clone();
+    let board = final_board_cards(&hand.events);
+    let folded = hand.events.iter().filter_map(|event| match event {
+        Event::ActionTaken { player, action: Action::Fold, .. } | Event::PlayerFolded { player } => Some(*player),
+        _ => None,
+    }).collect::<HashSet<_>>();
+    let all_in = hand.events.iter().filter_map(|event| match event {
+        Event::ActionTaken { player, action: Action::AllIn, .. } | Event::PlayerAllIn { player } => Some(*player),
+        _ => None,
+    }).collect::<HashSet<_>>();
+    let mut sorted_players = session.players.clone();
+    sorted_players.sort_by_key(|player| player.seat);
+    let players = sorted_players.iter().map(|player| {
+        let stack = final_players.iter().find(|entry| entry.id == player.player_id).map(|entry| entry.stack.0).unwrap_or(0);
+        json!({
+            "player_id": player.player_id.0.to_string(),
+            "name": player.name,
+            "seat": player.seat,
+            "stack": stack.to_string(),
+            "street_contribution": "0",
+            "total_contribution": "0",
+            "folded": folded.contains(&player.player_id),
+            "all_in": all_in.contains(&player.player_id) || (stack == 0 && !folded.contains(&player.player_id)),
+            "is_human": player.is_human,
+        })
+    }).collect::<Vec<_>>();
+    let awards = hand.result.awards.iter().map(|award| json!({
+        "amount": award.amount.0.to_string(),
+        "winners": award.winners.iter().map(|id| id.0.to_string()).collect::<Vec<_>>(),
+    })).collect::<Vec<_>>();
+    let winners = hand.result.awards.iter().flat_map(|award| award.winners.iter().map(|id| id.0.to_string())).collect::<Vec<_>>();
+    let mut unique_winners = Vec::new();
+    for winner in winners { if !unique_winners.contains(&winner) { unique_winners.push(winner); } }
+    let reveal_all = !hand.result.ranks.is_empty() || !all_in.is_empty();
+    let hole_cards = hand.hole_cards.iter().filter(|(player_id, _)| reveal_all || *player_id == session.human_player_id).map(|(player_id, cards)| json!({
+        "player_id": player_id.0.to_string(),
+        "cards": cards.iter().copied().map(card_code).collect::<Vec<_>>(),
+    })).collect::<Vec<_>>();
+    let pot: u64 = hand.result.awards.iter().map(|award| award.amount.0).sum();
+    let result = json!({
+        "hand_number": hand.number.to_string(),
+        "hand_id": hand.id.0.to_string(),
+        "uuid": hand.uuid,
+        "awards": awards,
+        "winners": unique_winners,
+        "board": card_list(&board),
+        "hole_cards": hole_cards,
+        "final_stacks": sorted_players.iter().map(|player| {
+            let stack = final_players.iter().find(|entry| entry.id == player.player_id).map(|entry| entry.stack.0).unwrap_or(0);
+            json!({"player_id": player.player_id.0.to_string(), "seat": player.seat, "stack": stack.to_string()})
+        }).collect::<Vec<_>>(),
+    });
+    let actions = public_actions_from_events(&hand.events).iter().map(public_action_json).collect::<Vec<_>>();
+    state["status"] = json!("running");
+    state["hand_number"] = json!(hand.number.to_string());
+    state["hand_id"] = json!(hand.id.0.to_string());
+    state["button_player_id"] = json!(hand.button.0.to_string());
+    state["actor_player_id"] = Value::Null;
+    state["street"] = json!("result");
+    state["board"] = json!(card_list(&board));
+    state["pot"] = json!(pot.to_string());
+    state["players"] = json!(players);
+    state["actions"] = json!(actions);
+    state["turn"] = Value::Null;
+    state["result"] = result;
+    state["pending_next_hand"] = json!(pending_next_hand);
+    state
+}
+
+fn parse_action_value(action: &Value) -> Result<Action, AgentError> {
+    let kind = action.get("kind").and_then(Value::as_str).ok_or_else(|| AgentError("missing action kind".into()))?;
+    let total = || action.get("total").and_then(Value::as_str).and_then(|value| value.parse::<u64>().ok()).map(Chips).ok_or_else(|| AgentError("action total must be a decimal string".into()));
+    match kind {
+        "fold" => Ok(Action::Fold),
+        "check" => Ok(Action::Check),
+        "call" => Ok(Action::Call),
+        "all_in" => Ok(Action::AllIn),
+        "bet" => Ok(Action::Bet { total: total()? }),
+        "raise_to" => Ok(Action::RaiseTo { total: total()? }),
+        _ => Err(AgentError("unknown action kind".into())),
+    }
+}
+
+fn validate_play_action(action: Action, legal: &LegalActions, current_bet: Chips, max_total: Chips) -> Result<(), String> {
+    match action {
+        Action::Fold => if legal.can_fold { Ok(()) } else { Err("Fold is not legal right now.".into()) },
+        Action::Check => if legal.can_check { Ok(()) } else { Err("Check is not legal right now.".into()) },
+        Action::Call => if legal.can_call { Ok(()) } else { Err("Call is not legal right now.".into()) },
+        Action::AllIn => {
+            if max_total.0 == 0 { return Err("All-in is not legal right now.".into()); }
+            if max_total.0 > current_bet.0 {
+                match legal.max_raise_to { Some(max) if max.0 == max_total.0 => Ok(()), _ => Err("All-in is not legal right now.".into()) }
+            } else if legal.can_call { Ok(()) } else { Err("All-in is not legal right now.".into()) }
+        }
+        Action::Bet { total } => {
+            if current_bet.0 != 0 { return Err("Use raise_to when there is already a bet on this street.".into()); }
+            let min = legal.min_raise_to.ok_or_else(|| "Bet is not legal right now.".to_string())?;
+            let max = legal.max_raise_to.ok_or_else(|| "Bet is not legal right now.".to_string())?;
+            if total.0 < min.0 || total.0 > max.0 { Err(format!("Bet total must be between {} and {}.", min.0, max.0)) } else { Ok(()) }
+        }
+        Action::RaiseTo { total } => {
+            if current_bet.0 == 0 { return Err("Use bet when there is no bet on this street.".into()); }
+            let min = legal.min_raise_to.ok_or_else(|| "Raise is not legal right now.".to_string())?;
+            let max = legal.max_raise_to.ok_or_else(|| "Raise is not legal right now.".to_string())?;
+            if total.0 <= current_bet.0 || total.0 < min.0 || total.0 > max.0 { Err(format!("Raise total must be between {} and {}.", min.0, max.0)) } else { Ok(()) }
+        }
+    }
+}
+
+fn parse_play_action_value(action: &Value, legal: &LegalActions, current_bet: Chips, max_total: Chips) -> Result<Action, String> {
+    let parsed = parse_action_value(action).map_err(|error| error.0)?;
+    validate_play_action(parsed, legal, current_bet, max_total)?;
+    Ok(parsed)
+}
+
+struct HumanAgent {
+    session: Arc<PlaySession>,
+    receiver: mpsc::Receiver<HumanOutcome>,
+    leave_requested: bool,
+    turn: u64,
+}
+
+impl PlayerAgent for HumanAgent {
+    fn choose_action(&mut self, observation: &PlayerObservation) -> Result<Action, AgentError> {
+        self.turn += 1;
+        let request_id = format!("play-{}-hand-{}-turn-{}", self.session.game_id, observation.hand.hand_number, self.turn);
+        let current_bet = observation.view.players.iter().map(|player| player.street_contribution.0).max().unwrap_or(0);
+        let max_total = observation.view.players.iter().find(|player| player.id == observation.player_id).map(|player| player.street_contribution.0 + player.stack.0).unwrap_or(0);
+        let leaving = {
+            let mut shared = self.session.shared.lock().unwrap();
+            if shared.leaving {
+                true
+            } else {
+                shared.pending = Some(PendingTurn {
+                    request_id: request_id.clone(),
+                    legal_actions: observation.legal_actions.clone(),
+                    current_bet: Chips(current_bet),
+                    max_total: Chips(max_total),
+                });
+                false
+            }
+        };
+        if leaving {
+            self.leave_requested = true;
+            return Ok(Action::Fold);
+        }
+        let turn = json!({"request_id": request_id, "legal_actions": legal_actions_json(&observation.legal_actions)});
+        let snapshot = play_active_snapshot(&self.session, &observation.hand, &observation.view, Some(turn), "running");
+        self.session.publish_state(snapshot);
+        match self.receiver.recv() {
+            Ok(HumanOutcome::Act(action)) => Ok(action),
+            Ok(HumanOutcome::Leave) => {
+                self.leave_requested = true;
+                Ok(Action::Fold)
+            }
+            Err(_) => Err(AgentError("play session closed".into())),
+        }
+    }
+
+    fn take_leave_request(&mut self) -> bool {
+        std::mem::take(&mut self.leave_requested)
+    }
+}
+
+#[derive(Clone)]
+struct ReservedPlayer { player_id: u64, name: String }
+
+fn play_session_for_payload(state: &AppState, payload: &Value) -> Result<Arc<PlaySession>, (&'static str, String)> {
+    let game_id = payload.get("game_id").and_then(Value::as_str).ok_or(("invalid_request", "game_id must be a decimal string.".into()))?;
+    if game_id.is_empty() || !game_id.chars().all(|character| character.is_ascii_digit()) {
+        return Err(("invalid_request", "game_id must be a decimal string.".into()));
+    }
+    let token = payload.get("token").and_then(Value::as_str).filter(|value| !value.is_empty()).ok_or(("forbidden", "A valid play session token is required.".into()))?;
+    let session = state.play_sessions.lock().unwrap().get(game_id).cloned().ok_or(("not_found", "Play session not found.".into()))?;
+    if session.token != token { return Err(("forbidden", "Invalid play session token.".into())); }
+    Ok(session)
+}
+
+fn play_subscribe(state: &AppState, payload: &Value, sender: &tokio_mpsc::UnboundedSender<Value>, subscriptions: &mut HashMap<String, u64>) -> Result<Value, (&'static str, String)> {
+    let session = play_session_for_payload(state, payload)?;
+    let game_id = session.game_id.to_string();
+    if let Some(previous) = subscriptions.remove(&game_id) { session.unregister_subscriber(previous); }
+    let id = session.register_subscriber(sender.clone());
+    subscriptions.insert(game_id, id);
+    Ok(json!({"state": session.latest_state()}))
+}
+
+fn play_unsubscribe(state: &AppState, payload: &Value, subscriptions: &mut HashMap<String, u64>) -> Result<Value, (&'static str, String)> {
+    let game_id = payload.get("game_id").and_then(Value::as_str).ok_or(("invalid_request", "game_id must be a decimal string.".into()))?;
+    if let Some(id) = subscriptions.remove(game_id) {
+        if let Some(session) = state.play_sessions.lock().unwrap().get(game_id).cloned() { session.unregister_subscriber(id); }
+    }
+    Ok(json!({"unsubscribed": true}))
+}
+
+fn play_act(state: &AppState, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let session = play_session_for_payload(state, payload)?;
+    let request_id = payload.get("request_id").and_then(Value::as_str).ok_or(("invalid_request", "request_id is required.".into()))?;
+    let action_value = payload.get("action").ok_or(("invalid_request", "action is required.".into()))?;
+    let action = {
+        let mut shared = session.shared.lock().unwrap();
+        if shared.ended { return Err(("session_ended", "Play session has ended.".into())); }
+        if shared.leaving { return Err(("session_ended", "Play session is leaving the table.".into())); }
+        let Some(pending) = shared.pending.as_ref() else {
+            if shared.last_request_id.as_deref() == Some(request_id) { return Err(("stale_turn", "This turn is no longer active.".into())); }
+            return Err(("no_pending_turn", "There is no pending turn for the human player.".into()));
+        };
+        if pending.request_id != request_id { return Err(("stale_turn", "This turn is no longer active.".into())); }
+        let action = parse_play_action_value(action_value, &pending.legal_actions, pending.current_bet, pending.max_total).map_err(|message| ("invalid_action", message))?;
+        let resolved = pending.request_id.clone();
+        shared.pending = None;
+        shared.last_request_id = Some(resolved);
+        action
+    };
+    session.action_tx.send(HumanOutcome::Act(action)).map_err(|_| ("session_ended", "Play session is no longer running.".into()))?;
+    Ok(json!({"accepted": true}))
+}
+
+fn play_continue(state: &AppState, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let session = play_session_for_payload(state, payload)?;
+    let mut shared = session.shared.lock().unwrap();
+    if shared.ended { return Err(("session_ended", "Play session has ended.".into())); }
+    if shared.leaving { return Err(("session_ended", "Play session is leaving the table.".into())); }
+    if !shared.at_boundary { return Err(("not_at_boundary", "No hand is waiting to continue.".into())); }
+    shared.continue_requested = true;
+    session.gate.notify_all();
+    Ok(json!({"accepted": true}))
+}
+
+fn play_leave(state: &AppState, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let session = play_session_for_payload(state, payload)?;
+    let send_leave = {
+        let mut shared = session.shared.lock().unwrap();
+        if shared.ended { return Ok(json!({"accepted": true})); }
+        shared.leaving = true;
+        shared.continue_requested = false;
+        shared.at_boundary = false;
+        let pending = shared.pending.take();
+        if let Some(pending) = &pending { shared.last_request_id = Some(pending.request_id.clone()); }
+        session.gate.notify_all();
+        pending.is_some()
+    };
+    if send_leave { let _ = session.action_tx.send(HumanOutcome::Leave); }
+    Ok(json!({"accepted": true}))
+}
+
+fn resolve_play_config(state: &AppState, payload: &Value) -> Result<(Vec<BotSpec>, GameConfig), (&'static str, String)> {
+    let ids = payload.get("bot_ids").and_then(Value::as_array).ok_or(("invalid_request", "bot_ids must be an array.".into()))?;
+    if ids.is_empty() { return Err(("invalid_request", "Choose at least one bot opponent.".into())); }
+    if ids.len() > 5 { return Err(("invalid_request", "A play table supports one human and up to five bots.".into())); }
+    let mut selected = Vec::new();
+    let mut unique = HashSet::new();
+    for id in ids {
+        let id = id.as_str().ok_or(("invalid_request", "Bot IDs must be strings.".into()))?;
+        if !unique.insert(id) { return Err(("invalid_request", "Bot IDs must be unique.".into())); }
+        selected.push(state.bots.iter().find(|bot| bot.id == id).cloned().ok_or(("unknown_bot", format!("Bot '{id}' is not registered.")))?);
+    }
+    let duplicate_player_id = selected.iter().map(|bot| bot.player_id).collect::<HashSet<_>>().len() != selected.len();
+    if duplicate_player_id { return Err(("invalid_registry", "Registered bot player IDs must be unique.".into())); }
+    let hands = match payload.get("hands") {
+        None | Some(Value::Null) => 100,
+        Some(value) => value.as_u64().filter(|number| *number > 0 && *number <= 100_000).ok_or(("invalid_request", "hands must be between 1 and 100000.".into()))? as u32,
+    };
+    let initial = match payload.get("initial_stack") {
+        None | Some(Value::Null) => 200,
+        Some(_) => decimal(payload, "initial_stack")?,
+    };
+    let small = match payload.get("small_blind") {
+        None | Some(Value::Null) => 1,
+        Some(_) => decimal(payload, "small_blind")?,
+    };
+    let big = match payload.get("big_blind") {
+        None | Some(Value::Null) => 2,
+        Some(_) => decimal(payload, "big_blind")?,
+    };
+    if initial == 0 || small == 0 || big < small {
+        return Err(("invalid_request", "Stack and blinds must be positive, and big blind must be at least the small blind.".into()));
+    }
+    let seed = match payload.get("seed") {
+        None | Some(Value::Null) => (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos() as u64).max(1),
+        Some(Value::String(raw)) => raw.parse::<u64>().map_err(|_| ("invalid_request", "seed must be an unsigned decimal string.".into()))?,
+        Some(_) => return Err(("invalid_request", "seed must be an unsigned decimal string.".into())),
+    };
+    if initial > i64::MAX as u64 || small > i64::MAX as u64 || big > i64::MAX as u64 || seed > i64::MAX as u64 || selected.iter().any(|bot| bot.player_id > i64::MAX as u64) {
+        return Err(("invalid_request", "IDs, seed, blinds, and stack must fit SQLite's signed 64-bit storage.".into()));
+    }
+    let config = GameConfig { hands, initial_stack: Chips(initial), rules: HoldemRules { small_blind: Chips(small), big_blind: Chips(big) }, seed };
+    Ok((selected, config))
+}
+
+fn allocate_human_player_id(path: &str, reserved: &[u64]) -> Result<u64, (&'static str, String)> {
+    let connection = open(path)?;
+    let reserved_set = reserved.iter().copied().collect::<HashSet<_>>();
+    let mut candidate = 1_000_001u64;
+    while candidate <= i64::MAX as u64 {
+        if !reserved_set.contains(&candidate) {
+            let exists: Option<i64> = connection.query_row("SELECT id FROM players WHERE id=?1", [candidate as i64], |row| row.get(0)).optional().map_err(|_| ("storage_error", "Could not allocate a human player.".into()))?;
+            if exists.is_none() { return Ok(candidate); }
+        }
+        candidate += 1;
+    }
+    Err(("storage_error", "Could not allocate a human player.".into()))
+}
+
+fn create_play(state: &AppState, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let (selected, config) = resolve_play_config(state, payload)?;
+    let mut reserved_ids = state.bots.iter().map(|bot| bot.player_id).collect::<Vec<_>>();
+    reserved_ids.extend(selected.iter().map(|bot| bot.player_id));
+    let human_player_id = PlayerId(allocate_human_player_id(&state.db_path, &reserved_ids)?);
+    let match_id = create_single_game_match(&state.db_path)?;
+    let mut reserved_players = vec![ReservedPlayer { player_id: human_player_id.0, name: "You".into() }];
+    let mut players_info = vec![PlayPlayerInfo { player_id: human_player_id, name: "You".into(), seat: 0, is_human: true }];
+    for (index, bot) in selected.iter().enumerate() {
+        let seat = (index + 1) as u16;
+        reserved_players.push(ReservedPlayer { player_id: bot.player_id, name: bot.name.clone() });
+        players_info.push(PlayPlayerInfo { player_id: PlayerId(bot.player_id), name: bot.name.clone(), seat, is_human: false });
+    }
+    let reservation = reserve_game(&state.db_path, &config, &reserved_players, match_id)?;
+    let game_id = reservation.to_string();
+    let play_id = Uuid::new_v4().to_string();
+    let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+    let (action_tx, action_rx) = mpsc::channel();
+    let initial_state = play_initial_snapshot(reservation, match_id, human_player_id, &players_info, &config);
+    let session = Arc::new(PlaySession {
+        game_id: reservation,
+        match_id,
+        token: token.clone(),
+        human_player_id,
+        requested_hands: config.hands,
+        players: players_info,
+        shared: Mutex::new(PlayShared {
+            latest_state: initial_state,
+            pending: None,
+            last_request_id: None,
+            leaving: false,
+            at_boundary: false,
+            continue_requested: false,
+            ended: false,
+            subscribers: HashMap::new(),
+            next_subscriber_id: 0,
+        }),
+        gate: Condvar::new(),
+        action_tx,
+    });
+    state.play_sessions.lock().unwrap().insert(game_id.clone(), session.clone());
+    let id_cell = Arc::new(AtomicU64::new(reservation as u64));
+    let events = state.events.clone();
+    let bot_config = state.bot_config;
+    let mut game_players = vec![GamePlayer { id: human_player_id, name: "You".into(), seat: 0, agent: Box::new(HumanAgent { session: session.clone(), receiver: action_rx, leave_requested: false, turn: 0 }) }];
+    for (index, bot) in selected.into_iter().enumerate() {
+        game_players.push(GamePlayer { id: PlayerId(bot.player_id), name: bot.name.clone(), seat: (index + 1) as u16, agent: Box::new(ProcessAgent::new(bot, id_cell.clone(), events.clone(), bot_config)) });
+    }
+    let db = state.db_path.clone();
+    let worker_game_id = game_id.clone();
+    let worker_session = session.clone();
+    std::thread::spawn(move || {
+        let game_id = worker_game_id;
+        let repository = match SqliteRepository::open(&db) {
+            Ok(repo) => repo,
+            Err(error) => {
+                eprintln!("admin-bff: cannot open matcher store for play game {reservation}: {error}");
+                let failure = "Game storage could not be opened.";
+                if let Ok(connection) = Connection::open(&db) {
+                    let _ = connection.execute("UPDATE games SET status='failed',finished_at=unixepoch(),failure_message=?1 WHERE id=?2", params![failure, reservation]);
+                    let _ = connection.execute("UPDATE matches SET status='failed',finished_at=unixepoch() WHERE id=(SELECT match_id FROM games WHERE id=?1) AND (SELECT COUNT(*) FROM games WHERE match_id=matches.id)=requested_games AND NOT EXISTS(SELECT 1 FROM games WHERE match_id=matches.id AND status IN ('queued','running'))", [reservation]);
+                }
+                worker_session.finish("failed", Some(failure));
+                let _ = events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id,"status":"failed","failure":failure}));
+                let _ = events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id}));
+                return;
+            }
+        };
+        let observer = BroadcastRepository { inner: repository, events: events.clone(), game_id: reservation, db_path: db.clone(), play: Some(worker_session.clone()) };
+        if let Err(error) = play_game(config, game_players, &observer) {
+            eprintln!("admin-bff: play game {reservation} failed: {error}");
+            let failure = "Game execution failed. Check the BFF server log for details.";
+            if let Ok(connection) = Connection::open(&db) {
+                let _ = connection.execute("UPDATE games SET status='failed',finished_at=unixepoch(),failure_message=?1 WHERE id=?2", params![failure, reservation]);
+                let _ = connection.execute("UPDATE matches SET status='failed',finished_at=unixepoch() WHERE id=(SELECT match_id FROM games WHERE id=?1) AND (SELECT COUNT(*) FROM games WHERE match_id=matches.id)=requested_games AND NOT EXISTS(SELECT 1 FROM games WHERE match_id=matches.id AND status IN ('queued','running'))", [reservation]);
+            }
+            worker_session.finish("failed", Some(failure));
+            let _ = events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id,"status":"failed","failure":failure}));
+            let _ = events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id}));
+        }
+    });
+    let _ = state.events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id}));
+    Ok(json!({"accepted":true,"game_id":game_id,"match_id":match_id.to_string(),"play_id":play_id,"player_id":human_player_id.0.to_string(),"token":token}))
+}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -31,7 +643,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bots: Vec<BotSpec> = env::var("ADMIN_BOT_REGISTRY").ok().map(|value| serde_json::from_str(&value)).transpose()?.unwrap_or_default();
     let bot_config = bot_runtime_config_from_env()?;
     let (events, _) = broadcast::channel(256);
-    let state = AppState { db_path, bots: Arc::new(bots), events, bot_config };
+    let state = AppState { db_path, bots: Arc::new(bots), events, bot_config, play_sessions: Arc::new(Mutex::new(HashMap::new())) };
     let app = Router::new().route("/ws", get(ws_handler)).with_state(state);
     let address = env::var("ADMIN_BIND").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let listener = tokio::net::TcpListener::bind(&address).await?;
@@ -47,6 +659,8 @@ async fn ws_handler(ws: WebSocketUpgrade, State(state): State<AppState>) -> impl
 async fn handle_socket(mut socket: WebSocket, state: AppState) {
     let mut subscribed = HashSet::<String>::new();
     let mut receiver = state.events.subscribe();
+    let (play_tx, mut play_rx) = tokio_mpsc::unbounded_channel::<Value>();
+    let mut play_subscriptions = HashMap::<String, u64>::new();
     loop {
         tokio::select! {
             message = socket.next() => match message {
@@ -67,22 +681,45 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
                         "matches.list" => list_matches(&state.db_path, &payload),
                         "matches.get" => get_match(&state.db_path, &payload),
                         "games.get" => get_game(&state.db_path, &payload),
-                        "bots.list" => Ok(json!({"bots":state.bots.iter().map(|bot| json!({"id":bot.id,"name":bot.name,"player_id":bot.player_id.to_string(),"bot_type":bot_type(bot)})).collect::<Vec<_>>()})),
+                        "hands.list" => list_hands(&state.db_path, &payload),
+                        "hands.get" => get_hand(&state.db_path, &payload),
+                        "bots.list" => Ok(list_bots(&state)),
+                        "bots.get" => get_bot(&state, &payload),
                         "games.create" => create_game(&state, &payload),
                         "matches.create" => create_match(&state, &payload),
+                        "play.create" => create_play(&state, &payload),
+                        "play.subscribe" => play_subscribe(&state, &payload, &play_tx, &mut play_subscriptions),
+                        "play.unsubscribe" => play_unsubscribe(&state, &payload, &mut play_subscriptions),
+                        "play.act" => play_act(&state, &payload),
+                        "play.continue" => play_continue(&state, &payload),
+                        "play.leave" => play_leave(&state, &payload),
                         "games.subscribe" => {
                             let id = payload.get("game_id").and_then(Value::as_str).unwrap_or("").to_owned();
                             if id.is_empty() { Err(("invalid_request", "game_id is required".into())) }
-                            else { match get_game(&state.db_path, &json!({"game_id":id,"hand_limit":MAX_LIMIT})) { Ok(snapshot) => { subscribed.insert(id); Ok(json!({"snapshot":snapshot})) }, Err(error) => Err(error) } }
+                            else {
+                                let mut request = json!({"game_id":id,"hand_limit":MAX_LIMIT});
+                                if let Some(include) = payload.get("include_hands") { request["include_hands"] = include.clone(); }
+                                match get_game(&state.db_path, &request) { Ok(snapshot) => { subscribed.insert(id); Ok(json!({"snapshot":snapshot})) }, Err(error) => Err(error) }
+                            }
                         }
                         "games.unsubscribe" => { if let Some(id) = payload.get("game_id").and_then(Value::as_str) { subscribed.remove(id); } Ok(json!({"unsubscribed":true})) }
                         _ => Err(("unknown_command", "Unsupported command type.".into())),
                     };
+                    let is_error = result.is_err();
                     let response = match result { Ok(body) => json!({"protocol_version":1,"type":"response","request_id":request_id,"body":body}), Err((code,message)) => error(request_id,code,&message) };
                     if send(&mut socket, response).await.is_err() { break; }
+                    if is_error && kind == "play.act" {
+                        if let Ok(session) = play_session_for_payload(&state, &payload) {
+                            let update = json!({"protocol_version":1,"type":"play.updated","game_id":session.game_id.to_string(),"state":session.latest_state()});
+                            if send(&mut socket, update).await.is_err() { break; }
+                        }
+                    }
                 }
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
                 _ => {}
+            },
+            play_message = play_rx.recv() => if let Some(play_message) = play_message {
+                if send(&mut socket, play_message).await.is_err() { break; }
             },
             event = receiver.recv() => if let Ok(event) = event {
                 let game_id = event.get("game_id").and_then(Value::as_str).unwrap_or("");
@@ -92,8 +729,12 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
             }
         }
     }
+    for (game_id, subscriber_id) in play_subscriptions {
+        if let Some(session) = state.play_sessions.lock().unwrap().get(&game_id).cloned() {
+            session.unregister_subscriber(subscriber_id);
+        }
+    }
 }
-
 fn error(request_id: Value, code: &str, message: &str) -> Value {
     json!({"protocol_version":1,"type":"error","request_id":request_id,"error":{"code":code,"message":message}})
 }
@@ -157,7 +798,8 @@ fn list_matches(path: &str, payload: &Value) -> Result<Value, (&'static str, Str
     let mut matches = Vec::new();
     for (id, status, requested_games, created_at, finished_at) in entries {
         let games = match_games(&connection, id, "Could not list matches.")?;
-        matches.push(json!({"match_id":id.to_string(),"status":status,"requested_games":requested_games,"created_at":created_at,"finished_at":finished_at,"games":games}));
+        let players = match_players(&connection, id, "Could not list matches.")?;
+        matches.push(json!({"match_id":id.to_string(),"status":status,"requested_games":requested_games,"created_at":created_at,"finished_at":finished_at,"games":games,"players":players}));
     }
     let next_offset = if matches.len() == limit as usize { Some(offset + u64::from(limit)) } else { None };
     Ok(json!({"matches":matches,"limit":limit,"next_offset":next_offset}))
@@ -168,7 +810,16 @@ fn get_match(path: &str, payload: &Value) -> Result<Value, (&'static str, String
     let connection = open(path)?;
     let (status, requested_games, created_at, finished_at) = connection.query_row("SELECT status,requested_games,created_at,finished_at FROM matches WHERE id=?1", [id], |row| Ok((row.get::<_,String>(0)?, row.get::<_,i64>(1)?, row.get::<_,i64>(2)?, row.get::<_,Option<i64>>(3)?))).optional().map_err(|_| ("storage_error","Could not read match.".into()))?.ok_or(("not_found","Match not found.".into()))?;
     let games = match_games(&connection, id, "Could not read match games.")?;
-    Ok(json!({"match":{"match_id":id.to_string(),"status":status,"requested_games":requested_games,"created_at":created_at,"finished_at":finished_at,"games":games}}))
+    let players = match_players(&connection, id, "Could not read match players.")?;
+    Ok(json!({"match":{"match_id":id.to_string(),"status":status,"requested_games":requested_games,"created_at":created_at,"finished_at":finished_at,"games":games,"players":players}}))
+}
+
+fn match_players(connection: &Connection, match_id: i64, message: &'static str) -> Result<Vec<Value>, (&'static str, String)> {
+    let mut statement = connection.prepare("SELECT gp.player_id,p.name,MIN(gp.seat) AS first_seat FROM game_players gp JOIN games g ON g.id=gp.game_id JOIN players p ON p.id=gp.player_id WHERE g.match_id=?1 GROUP BY gp.player_id,p.name ORDER BY first_seat ASC,gp.player_id ASC").map_err(|_| ("storage_error", message.into()))?;
+    let rows = statement.query_map([match_id], |row| Ok(json!({"player_id":row.get::<_,i64>(0)?.to_string(),"name":row.get::<_,String>(1)?}))).map_err(|_| ("storage_error", message.into()))?;
+    let mut players = Vec::new();
+    for row in rows { players.push(row.map_err(|_| ("storage_error", message.into()))?); }
+    Ok(players)
 }
 
 fn match_games(connection: &Connection, match_id: i64, message: &'static str) -> Result<Vec<Value>, (&'static str, String)> {
@@ -199,16 +850,373 @@ fn game_winners(connection: &Connection, game_id: i64, status: &str, message: &'
 fn get_game(path: &str, payload: &Value) -> Result<Value, (&'static str, String)> {
     let id = payload.get("game_id").and_then(Value::as_str).and_then(|id| id.parse::<i64>().ok()).ok_or(("invalid_request","game_id must be a decimal string".into()))?;
     let limit = payload.get("hand_limit").and_then(Value::as_u64).unwrap_or(50).clamp(1, MAX_LIMIT as u64) as u32;
+    let include_hands = include_hands_option(payload)?;
     let connection = open(path)?;
-    let game = connection.query_row("SELECT id,status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,stop_reason,created_at,finished_at,failure_message,match_id FROM games WHERE id=?1",[id],|row|{let stored_reason=row.get::<_,Option<String>>(9)?;let stop_reason=stored_reason.map(|value|match value.as_str(){"RequestedHandsComplete"=>"requested_hands_complete","FewerThanTwoPlayersWithChips"=>"fewer_than_two_players_with_chips",_=>"other"});Ok(json!({"game_id":row.get::<_,i64>(0)?.to_string(),"status":row.get::<_,String>(1)?,"variant":row.get::<_,String>(2)?,"requested_hands":row.get::<_,u32>(3)?,"completed_hands":row.get::<_,u32>(4)?,"small_blind":row.get::<_,i64>(5)?.to_string(),"big_blind":row.get::<_,i64>(6)?.to_string(),"initial_stack":row.get::<_,i64>(7)?.to_string(),"seed":row.get::<_,i64>(8)?.to_string(),"stop_reason":stop_reason,"created_at":row.get::<_,i64>(10)?,"finished_at":row.get::<_,Option<i64>>(11)?,"failure":row.get::<_,Option<String>>(12)?,"match_id":row.get::<_,Option<i64>>(13)?.map(|value|value.to_string())}))}).optional().map_err(|_| ("storage_error","Could not read game.".into()))?.ok_or(("not_found","Game not found.".into()))?;
+    let game = connection.query_row("SELECT id,status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,stop_reason,created_at,finished_at,failure_message,match_id FROM games WHERE id=?1",[id],|row|{let stored_reason=row.get::<_,Option<String>>(9)?;let stop_reason=stored_reason.map(|value|match value.as_str(){"RequestedHandsComplete"=>"requested_hands_complete","FewerThanTwoPlayersWithChips"=>"fewer_than_two_players_with_chips","PlayerLeft"=>"player_left",_=>"other"});Ok(json!({"game_id":row.get::<_,i64>(0)?.to_string(),"status":row.get::<_,String>(1)?,"variant":row.get::<_,String>(2)?,"requested_hands":row.get::<_,u32>(3)?,"completed_hands":row.get::<_,u32>(4)?,"small_blind":row.get::<_,i64>(5)?.to_string(),"big_blind":row.get::<_,i64>(6)?.to_string(),"initial_stack":row.get::<_,i64>(7)?.to_string(),"seed":row.get::<_,i64>(8)?.to_string(),"stop_reason":stop_reason,"created_at":row.get::<_,i64>(10)?,"finished_at":row.get::<_,Option<i64>>(11)?,"failure":row.get::<_,Option<String>>(12)?,"match_id":row.get::<_,Option<i64>>(13)?.map(|value|value.to_string())}))}).optional().map_err(|_| ("storage_error","Could not read game.".into()))?.ok_or(("not_found","Game not found.".into()))?;
     let mut participants_statement = connection.prepare("SELECT player_id,name,seat,starting_stack,final_stack,chip_delta FROM game_players JOIN players ON players.id=game_players.player_id WHERE game_id=?1 ORDER BY seat").map_err(|_| ("storage_error","Could not read participants.".into()))?;
     let participants_iter = participants_statement.query_map([id], |row|Ok(json!({"player_id":row.get::<_,i64>(0)?.to_string(),"name":row.get::<_,String>(1)?,"seat":row.get::<_,u16>(2)?,"starting_stack":row.get::<_,i64>(3)?.to_string(),"final_stack":row.get::<_,Option<i64>>(4)?.map(|value|value.to_string()),"chip_delta":row.get::<_,Option<i64>>(5)?.map(|value|value.to_string())}))).map_err(|_| ("storage_error","Could not read participants.".into()))?;
     let mut participants = Vec::new(); for row in participants_iter { participants.push(row.map_err(|_| ("storage_error","Could not read participants.".into()))?); }
-    let mut hands_statement = connection.prepare("SELECT public_json FROM hands WHERE game_id=?1 ORDER BY hand_number DESC LIMIT ?2").map_err(|_| ("storage_error","Could not read hands.".into()))?;
-    let hand_iter = hands_statement.query_map(params![id,limit], |row| row.get::<_,Option<String>>(0)).map_err(|_| ("storage_error","Could not read hands.".into()))?;
-    let mut hands = Vec::new(); for row in hand_iter { if let Some(data) = row.map_err(|_| ("storage_error","Could not read hands.".into()))? { if let Ok(value)=serde_json::from_str::<Value>(&data) { hands.push(value); } } }
+    let partial = game["status"] == "running" || game["status"] == "queued";
+    if !include_hands {
+        return Ok(json!({"game":game,"participants":participants,"partial":partial}));
+    }
+    let mut hands_statement = connection.prepare("SELECT public_json, uuid FROM hands WHERE game_id=?1 ORDER BY hand_number DESC LIMIT ?2").map_err(|_| ("storage_error","Could not read hands.".into()))?;
+    let hand_iter = hands_statement.query_map(params![id,limit], |row| Ok((row.get::<_,Option<String>>(0)?, row.get::<_,Option<String>>(1)?))).map_err(|_| ("storage_error","Could not read hands.".into()))?;
+    let mut hands = Vec::new();
+    for row in hand_iter {
+        let (data, row_uuid) = row.map_err(|_| ("storage_error","Could not read hands.".into()))?;
+        if let Some(data) = data {
+            if let Ok(mut value) = serde_json::from_str::<Value>(&data) {
+                if let Some(uuid) = row_uuid.filter(|uuid| !uuid.is_empty()) { value["uuid"] = json!(uuid); }
+                else if value.get("uuid").and_then(Value::as_str).is_none_or(str::is_empty) {
+                    if let Some(hand_id) = value.get("hand_id").and_then(Value::as_str) { value["uuid"] = json!(hand_id); }
+                }
+                hands.push(value);
+            }
+        }
+    }
     hands.reverse();
-    Ok(json!({"game":game,"participants":participants,"hands":hands,"partial":game["status"]=="running" || game["status"]=="queued"}))
+    Ok(json!({"game":game,"participants":participants,"hands":hands,"partial":partial}))
+}
+
+fn include_hands_option(payload: &Value) -> Result<bool, (&'static str, String)> {
+    match payload.get("include_hands") {
+        None => Ok(true),
+        Some(Value::Bool(value)) => Ok(*value),
+        _ => Err(("invalid_request", "include_hands must be a boolean.".into())),
+    }
+}
+
+fn parse_hand_number_value(value: &Value) -> Option<i64> {
+    match value {
+        Value::Number(number) => number.as_u64().and_then(|raw| i64::try_from(raw).ok()),
+        Value::String(raw) if !raw.is_empty() && raw.chars().all(|character| character.is_ascii_digit()) => raw.parse::<i64>().ok(),
+        _ => None,
+    }
+}
+
+fn parse_hand_game_id(payload: &Value) -> Result<i64, (&'static str, String)> {
+    let raw = payload.get("game_id").and_then(Value::as_str).ok_or(("invalid_request", "game_id must be a decimal string.".into()))?;
+    if raw.is_empty() || !raw.chars().all(|character| character.is_ascii_digit()) {
+        return Err(("invalid_request", "game_id must be a decimal string.".into()));
+    }
+    raw.parse::<i64>().map_err(|_| ("invalid_request", "game_id is out of range.".into()))
+}
+
+fn hand_list_limit(payload: &Value) -> Result<i64, (&'static str, String)> {
+    match payload.get("limit") {
+        None | Some(Value::Null) => Ok(50),
+        Some(value) => {
+            let raw = parse_hand_number_value(value).ok_or(("invalid_request", "limit must be a non-negative whole number.".into()))?;
+            Ok(raw.clamp(1, i64::from(MAX_LIMIT)))
+        }
+    }
+}
+
+fn optional_hand_cursor(payload: &Value, key: &str) -> Result<Option<i64>, (&'static str, String)> {
+    match payload.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => parse_hand_number_value(value).map(Some).ok_or(("invalid_request", format!("{key} must be a non-negative whole number."))),
+    }
+}
+
+fn ensure_game_exists(connection: &Connection, game_id: i64) -> Result<(), (&'static str, String)> {
+    let exists: Option<i64> = connection.query_row("SELECT id FROM games WHERE id=?1", [game_id], |row| row.get(0)).optional().map_err(|_| ("storage_error", "Could not read game.".into()))?;
+    exists.map(|_| ()).ok_or(("not_found", "Game not found.".into()))
+}
+
+fn game_seats(connection: &Connection, game_id: i64) -> Result<std::collections::HashMap<i64, u16>, (&'static str, String)> {
+    let mut statement = connection.prepare("SELECT player_id, seat FROM game_players WHERE game_id=?1 ORDER BY seat ASC").map_err(|_| ("storage_error", "Could not read game seats.".into()))?;
+    let rows = statement.query_map([game_id], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, u16>(1)?))).map_err(|_| ("storage_error", "Could not read game seats.".into()))?;
+    let mut seats = std::collections::HashMap::new();
+    for row in rows { let (player_id, seat) = row.map_err(|_| ("storage_error", "Could not read game seats.".into()))?; seats.insert(player_id, seat); }
+    Ok(seats)
+}
+
+fn sanitize_string_array(value: Option<&Value>) -> Vec<String> {
+    value.and_then(Value::as_array).map(|items| items.iter().filter_map(|item| item.as_str().map(str::to_owned)).collect()).unwrap_or_default()
+}
+
+fn sanitize_event(event: &Value) -> Option<Value> {
+    let object = event.as_object()?;
+    let kind = object.get("type").and_then(Value::as_str)?;
+    let mut output = serde_json::Map::new();
+    output.insert("type".into(), json!(kind));
+    let copy_string = |output: &mut serde_json::Map<String, Value>, key: &str| {
+        if let Some(value) = object.get(key) {
+            if let Some(text) = value.as_str() { output.insert(key.into(), json!(text)); }
+            else if value.is_null() && key == "total" { output.insert(key.into(), Value::Null); }
+        }
+    };
+    match kind {
+        "hand_started" => { copy_string(&mut output, "hand_id"); copy_string(&mut output, "button"); }
+        "blind_posted" => { copy_string(&mut output, "player_id"); copy_string(&mut output, "amount"); if let Some(big) = object.get("big").and_then(Value::as_bool) { output.insert("big".into(), json!(big)); } }
+        "cards_dealt" => { copy_string(&mut output, "player_id"); }
+        "action" => { copy_string(&mut output, "player_id"); copy_string(&mut output, "action"); copy_string(&mut output, "total"); copy_string(&mut output, "paid"); }
+        "street_advanced" => { copy_string(&mut output, "street"); }
+        "board_dealt" => { output.insert("cards".into(), json!(sanitize_string_array(object.get("cards")))); }
+        "player_folded" | "player_all_in" => { copy_string(&mut output, "player_id"); }
+        "pot_awarded" => { copy_string(&mut output, "amount"); output.insert("winners".into(), json!(sanitize_string_array(object.get("winners")))); }
+        "hand_completed" => { copy_string(&mut output, "hand_id"); }
+        _ => {}
+    }
+    Some(Value::Object(output))
+}
+
+fn sanitize_events(hand: &Value) -> Vec<Value> {
+    hand.get("events").and_then(Value::as_array).map(|events| events.iter().filter_map(sanitize_event).collect()).unwrap_or_default()
+}
+
+fn board_from_events(events: &[Value]) -> Vec<String> {
+    events.iter().rev().find_map(|event| {
+        if event.get("type").and_then(Value::as_str) == Some("board_dealt") {
+            Some(sanitize_string_array(event.get("cards")).into_iter().take(5).collect())
+        } else { None }
+    }).unwrap_or_default()
+}
+
+fn sanitize_awards(hand: &Value) -> Vec<Value> {
+    hand.get("awards").and_then(Value::as_array).map(|awards| awards.iter().filter_map(|award| {
+        let object = award.as_object()?;
+        let amount = match object.get("amount")? {
+            Value::String(text) => text.clone(),
+            Value::Number(number) => number.as_u64()?.to_string(),
+            _ => return None,
+        };
+        let winners = sanitize_string_array(object.get("winners"));
+        Some(json!({"amount": amount, "winners": winners}))
+    }).collect()).unwrap_or_default()
+}
+
+fn sanitize_player_hole_cards(hand: &Value) -> Vec<Value> {
+    hand.get("hole_cards").and_then(Value::as_array).map(|entries| entries.iter().filter_map(|entry| {
+        let object = entry.as_object()?;
+        let player_id = object.get("player_id")?.as_str()?;
+        let cards = sanitize_string_array(object.get("cards")).into_iter().take(2).collect::<Vec<_>>();
+        if cards.is_empty() { return None; }
+        Some(json!({"player_id": player_id, "cards": cards}))
+    }).collect()).unwrap_or_default()
+}
+
+fn parse_decimal(raw: &str) -> Option<i128> {
+    if raw.is_empty() || !raw.chars().all(|character| character.is_ascii_digit()) { return None; }
+    raw.parse::<i128>().ok()
+}
+
+fn decimal_value(value: Option<&Value>) -> Option<i128> {
+    match value? {
+        Value::String(text) => parse_decimal(text),
+        Value::Number(number) => number.as_u64().map(i128::from),
+        _ => None,
+    }
+}
+
+fn awards_total(awards: &[Value]) -> i128 {
+    awards.iter().filter_map(|award| decimal_value(award.get("amount"))).sum()
+}
+
+fn sanitized_stacks(hand: &Value, seats: &std::collections::HashMap<i64, u16>) -> Vec<(String, u16, i128)> {
+    let mut stacks = Vec::new();
+    if let Some(items) = hand.get("stacks").or_else(|| hand.get("final_stacks")).and_then(Value::as_array) {
+        for (index, item) in items.iter().enumerate() {
+            let Some(player_id) = item.get("player_id").and_then(Value::as_str) else { continue };
+            let Some(amount) = decimal_value(item.get("stack")) else { continue };
+            let parsed_id = player_id.parse::<i64>().ok();
+            let seat = item.get("seat").and_then(Value::as_u64).and_then(|value| u16::try_from(value).ok())
+                .or_else(|| parsed_id.and_then(|id| seats.get(&id).copied()))
+                .unwrap_or(index as u16);
+            stacks.push((player_id.to_owned(), seat, amount));
+        }
+    }
+    stacks.sort_by_key(|(_, seat, _)| *seat);
+    stacks
+}
+
+fn stacks_json(stacks: &[(String, u16, i128)]) -> Vec<Value> {
+    stacks.iter().map(|(player_id, seat, stack)| json!({"player_id": player_id, "seat": seat, "stack": stack.to_string()})).collect()
+}
+
+fn starting_stacks(hand: &Value, final_stacks: &[(String, u16, i128)]) -> Vec<(String, u16, i128)> {
+    let mut contributions: std::collections::HashMap<String, i128> = std::collections::HashMap::new();
+    if let Some(events) = hand.get("events").and_then(Value::as_array) {
+        for event in events {
+            let kind = event.get("type").and_then(Value::as_str).unwrap_or("");
+            let player = event.get("player_id").and_then(Value::as_str);
+            let amount = match kind {
+                "blind_posted" => decimal_value(event.get("amount")).unwrap_or(0),
+                "action" => decimal_value(event.get("paid")).unwrap_or(0),
+                _ => continue,
+            };
+            if let Some(player) = player {
+                *contributions.entry(player.to_owned()).or_insert(0) += amount;
+            }
+        }
+    }
+    let mut won: std::collections::HashMap<String, i128> = std::collections::HashMap::new();
+    if let Some(awards) = hand.get("awards").and_then(Value::as_array) {
+        for award in awards {
+            let Some(amount) = decimal_value(award.get("amount")) else { continue };
+            let winners = sanitize_string_array(award.get("winners"));
+            if winners.is_empty() { continue; }
+            let count = winners.len() as i128;
+            let share = amount / count;
+            let remainder = amount % count;
+            for (index, winner) in winners.iter().enumerate() {
+                let extra_chip = if (index as i128) < remainder { 1 } else { 0 };
+                *won.entry(winner.clone()).or_insert(0) += share + extra_chip;
+            }
+        }
+    }
+    final_stacks.iter().map(|(player_id, seat, stack)| {
+        let contributed = contributions.get(player_id).copied().unwrap_or(0);
+        let awarded = won.get(player_id).copied().unwrap_or(0);
+        (player_id.clone(), *seat, (stack + contributed - awarded).max(0))
+    }).collect()
+}
+
+fn hand_payload_value(hand: &Value, hand_number: i64, hand_id: &str, uuid: &str, button_player_id: &str, small_blind: &str, big_blind: &str, seed: u64, seats: &std::collections::HashMap<i64, u16>) -> Value {
+    let events = sanitize_events(hand);
+    let awards = sanitize_awards(hand);
+    let final_stacks = sanitized_stacks(hand, seats);
+    let initial_stacks = starting_stacks(hand, &final_stacks);
+    let mut hole_cards = sanitize_player_hole_cards(hand);
+    if hole_cards.is_empty() {
+        let button = button_player_id.parse::<u64>().ok();
+        let hand_index = u32::try_from(hand_number).ok().filter(|number| *number > 0);
+        if let (Some(button), Some(hand_index)) = (button, hand_index) {
+            let stacks = initial_stacks.iter().filter_map(|(player_id, seat, stack)| {
+                let player_id = player_id.parse::<u64>().ok()?;
+                let stack = u64::try_from(*stack).ok()?;
+                Some((player_id, *seat, stack))
+            }).collect::<Vec<_>>();
+            hole_cards = revealed_hole_cards(seed, hand_index, button, &stacks).into_iter().filter_map(|(player_id, cards)| {
+                let cards = cards.iter().copied().map(card_code).collect::<Vec<_>>();
+                (cards.len() == 2).then(|| json!({"player_id": player_id.to_string(), "cards": cards}))
+            }).collect();
+        }
+    }
+    let mut payload = json!({
+        "hand_number": hand_number,
+        "hand_id": hand_id,
+        "uuid": uuid,
+        "button_player_id": button_player_id,
+        "small_blind": small_blind,
+        "big_blind": big_blind,
+        "starting_stacks": stacks_json(&initial_stacks),
+        "board": board_from_events(&events),
+        "events": events,
+        "awards": awards,
+        "final_stacks": stacks_json(&final_stacks),
+    });
+    if !hole_cards.is_empty() { payload["hole_cards"] = json!(hole_cards); }
+    payload
+}
+
+fn summary_value(hand: &Value, hand_number: i64, hand_id: &str, uuid: &str, button_player_id: &str, seats: &std::collections::HashMap<i64, u16>) -> Value {
+    let events = sanitize_events(hand);
+    let awards = sanitize_awards(hand);
+    let final_stacks = sanitized_stacks(hand, seats);
+    json!({
+        "hand_number": hand_number,
+        "hand_id": hand_id,
+        "uuid": uuid,
+        "button_player_id": button_player_id,
+        "board": board_from_events(&events),
+        "awards": awards,
+        "pot": awards_total(&awards).to_string(),
+        "final_stacks": stacks_json(&final_stacks),
+    })
+}
+
+fn hand_stored_fields(hand: &Value, row_hand_id: i64, row_button: i64) -> (String, String) {
+    let hand_id = hand.get("hand_id").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(|| row_hand_id.to_string());
+    let button = hand.get("button_player_id").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(|| row_button.to_string());
+    (hand_id, button)
+}
+
+fn hand_uuid(hand: &Value, row_uuid: Option<&str>, hand_id: &str) -> String {
+    row_uuid
+        .filter(|uuid| !uuid.is_empty())
+        .map(str::to_owned)
+        .or_else(|| hand.get("uuid").and_then(Value::as_str).filter(|uuid| !uuid.is_empty()).map(str::to_owned))
+        .unwrap_or_else(|| hand_id.to_owned())
+}
+
+fn hand_rows_beyond(connection: &Connection, game_id: i64, comparison: &str, threshold: i64) -> Result<bool, (&'static str, String)> {
+    let sql = format!("SELECT EXISTS(SELECT 1 FROM hands WHERE game_id=?1 AND hand_number {comparison} ?2 AND public_json IS NOT NULL AND public_json<>'')");
+    let exists: i64 = connection.query_row(&sql, params![game_id, threshold], |row| row.get(0)).map_err(|_| ("storage_error", "Could not read hands.".into()))?;
+    Ok(exists != 0)
+}
+
+fn list_hands(path: &str, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let game_id = parse_hand_game_id(payload)?;
+    let limit = hand_list_limit(payload)?;
+    let before = optional_hand_cursor(payload, "before_hand_number")?;
+    let after = optional_hand_cursor(payload, "after_hand_number")?;
+    if before.is_some() && after.is_some() {
+        return Err(("invalid_request", "Use either before_hand_number or after_hand_number, not both.".into()));
+    }
+    let connection = open(path)?;
+    ensure_game_exists(&connection, game_id)?;
+    let seats = game_seats(&connection, game_id)?;
+    let fetch_limit = limit.saturating_add(1);
+    let (mut rows, has_older, has_newer, ascending): (Vec<(i64, String, i64, i64, Option<String>)>, bool, bool, bool) = if let Some(cursor) = before {
+        let mut statement = connection.prepare("SELECT hand_number, public_json, core_hand_id, button_player_id, uuid FROM hands WHERE game_id=?1 AND hand_number<?2 AND public_json IS NOT NULL AND public_json<>'' ORDER BY hand_number DESC LIMIT ?3").map_err(|_| ("storage_error", "Could not list hands.".into()))?;
+        let mapped = statement.query_map(params![game_id, cursor, fetch_limit], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, i64>(2)?, row.get::<_, i64>(3)?, row.get::<_, Option<String>>(4)?))).map_err(|_| ("storage_error", "Could not list hands.".into()))?;
+        let mut rows = Vec::new(); for row in mapped { rows.push(row.map_err(|_| ("storage_error", "Could not list hands.".into()))?); }
+        let extra = rows.len() as i64 > limit;
+        if extra { rows.truncate(limit as usize); }
+        let newest = rows.first().map(|row| row.0);
+        let newer_exists = match newest {
+            Some(hand_number) => hand_rows_beyond(&connection, game_id, ">", hand_number)?,
+            None => hand_rows_beyond(&connection, game_id, ">=", cursor)?,
+        };
+        (rows, extra, newer_exists, true)
+    } else if let Some(cursor) = after {
+        let mut statement = connection.prepare("SELECT hand_number, public_json, core_hand_id, button_player_id, uuid FROM hands WHERE game_id=?1 AND hand_number>?2 AND public_json IS NOT NULL AND public_json<>'' ORDER BY hand_number ASC LIMIT ?3").map_err(|_| ("storage_error", "Could not list hands.".into()))?;
+        let mapped = statement.query_map(params![game_id, cursor, fetch_limit], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, i64>(2)?, row.get::<_, i64>(3)?, row.get::<_, Option<String>>(4)?))).map_err(|_| ("storage_error", "Could not list hands.".into()))?;
+        let mut rows = Vec::new(); for row in mapped { rows.push(row.map_err(|_| ("storage_error", "Could not list hands.".into()))?); }
+        let extra = rows.len() as i64 > limit;
+        if extra { rows.truncate(limit as usize); }
+        let oldest = rows.first().map(|row| row.0);
+        let older_exists = match oldest {
+            Some(hand_number) => hand_rows_beyond(&connection, game_id, "<", hand_number)?,
+            None => hand_rows_beyond(&connection, game_id, "<=", cursor)?,
+        };
+        (rows, older_exists, extra, false)
+    } else {
+        let mut statement = connection.prepare("SELECT hand_number, public_json, core_hand_id, button_player_id, uuid FROM hands WHERE game_id=?1 AND public_json IS NOT NULL AND public_json<>'' ORDER BY hand_number DESC LIMIT ?2").map_err(|_| ("storage_error", "Could not list hands.".into()))?;
+        let mapped = statement.query_map(params![game_id, fetch_limit], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, i64>(2)?, row.get::<_, i64>(3)?, row.get::<_, Option<String>>(4)?))).map_err(|_| ("storage_error", "Could not list hands.".into()))?;
+        let mut rows = Vec::new(); for row in mapped { rows.push(row.map_err(|_| ("storage_error", "Could not list hands.".into()))?); }
+        let extra = rows.len() as i64 > limit;
+        if extra { rows.truncate(limit as usize); }
+        (rows, extra, false, true)
+    };
+    if ascending { rows.reverse(); }
+    let mut summaries = Vec::new();
+    for (hand_number, data, row_hand_id, row_button, row_uuid) in rows {
+        let Ok(hand) = serde_json::from_str::<Value>(&data) else { continue };
+        let (hand_id, button) = hand_stored_fields(&hand, row_hand_id, row_button);
+        let uuid = hand_uuid(&hand, row_uuid.as_deref(), &hand_id);
+        summaries.push(summary_value(&hand, hand_number, &hand_id, &uuid, &button, &seats));
+    }
+    Ok(json!({"hands": summaries, "has_older": has_older, "has_newer": has_newer}))
+}
+
+fn get_hand(path: &str, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let game_id = parse_hand_game_id(payload)?;
+    let hand_number = payload.get("hand_number").and_then(parse_hand_number_value).ok_or(("invalid_request", "hand_number must be a non-negative whole number.".into()))?;
+    let connection = open(path)?;
+    let (small_blind, big_blind, seed): (String, String, i64) = connection.query_row("SELECT small_blind, big_blind, seed FROM games WHERE id=?1", [game_id], |row| Ok((row.get::<_, i64>(0)?.to_string(), row.get::<_, i64>(1)?.to_string(), row.get::<_, i64>(2)?))).optional().map_err(|_| ("storage_error", "Could not read game.".into()))?.ok_or(("not_found", "Game not found.".into()))?;
+    let seats = game_seats(&connection, game_id)?;
+    let stored = connection.query_row("SELECT public_json, core_hand_id, button_player_id, uuid FROM hands WHERE game_id=?1 AND hand_number=?2", params![game_id, hand_number], |row| Ok((row.get::<_, Option<String>>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?, row.get::<_, Option<String>>(3)?))).optional().map_err(|_| ("storage_error", "Could not read hand.".into()))?.ok_or(("not_found", "Hand not found.".into()))?;
+    let Some(data) = stored.0 else { return Err(("not_found", "Hand not found.".into())); };
+    if data.trim().is_empty() { return Err(("not_found", "Hand not found.".into())); }
+    let hand: Value = serde_json::from_str(&data).map_err(|_| ("storage_error", "Could not parse stored hand.".into()))?;
+    let (hand_id, button) = hand_stored_fields(&hand, stored.1, stored.2);
+    let uuid = hand_uuid(&hand, stored.3.as_deref(), &hand_id);
+    let detail = hand_payload_value(&hand, hand_number, &hand_id, &uuid, &button, &small_blind, &big_blind, seed as u64, &seats);
+    Ok(json!({"hand": detail}))
 }
 
 fn create_game(state: &AppState, payload: &Value) -> Result<Value, (&'static str, String)> {
@@ -234,7 +1242,8 @@ fn create_game(state: &AppState, payload: &Value) -> Result<Value, (&'static str
         Some(raw) => raw.parse::<i64>().map_err(|_| ("invalid_request","match_id must be a decimal string.".into()))?,
         None => create_single_game_match(&state.db_path)?,
     };
-    let reservation = reserve_game(&state.db_path, &config, &selected, match_id)?;
+    let reserved_players = selected.iter().map(|bot| ReservedPlayer { player_id: bot.player_id, name: bot.name.clone() }).collect::<Vec<_>>();
+    let reservation = reserve_game(&state.db_path, &config, &reserved_players, match_id)?;
     let game_id = reservation.to_string();
     let id_cell=Arc::new(AtomicU64::new(reservation as u64));
     let events=state.events.clone();
@@ -245,7 +1254,7 @@ fn create_game(state: &AppState, payload: &Value) -> Result<Value, (&'static str
     std::thread::spawn(move || {
         let game_id=worker_game_id;
         let repository = match SqliteRepository::open(&db) { Ok(repo)=>repo, Err(error)=>{ eprintln!("admin-bff: cannot open matcher store for game {reservation}: {error}"); if let Ok(connection)=Connection::open(&db) { let _=connection.execute("UPDATE games SET status='failed',finished_at=unixepoch(),failure_message='Game storage could not be opened.' WHERE id=?1",[reservation]); let _=connection.execute("UPDATE matches SET status='failed',finished_at=unixepoch() WHERE id=(SELECT match_id FROM games WHERE id=?1) AND (SELECT COUNT(*) FROM games WHERE match_id=matches.id)=requested_games AND NOT EXISTS(SELECT 1 FROM games WHERE match_id=matches.id AND status IN ('queued','running'))",[reservation]); } let _=events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id,"status":"failed","failure":"Game storage could not be opened."})); let _=events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id})); return; } };
-        let observer=BroadcastRepository{inner:repository,events:events.clone(),game_id:reservation,db_path:db.clone()};
+        let observer=BroadcastRepository{inner:repository,events:events.clone(),game_id:reservation,db_path:db.clone(),play:None};
         let result=play_game(config,players,&observer);
         if let Err(error)=result {
             eprintln!("admin-bff: game {reservation} failed: {error}");
@@ -292,8 +1301,23 @@ fn create_match(state: &AppState, payload: &Value) -> Result<Value, (&'static st
 fn decimal(payload:&Value,key:&str)->Result<u64,(&'static str,String)>{ payload.get(key).and_then(Value::as_str).and_then(|value|value.parse().ok()).ok_or(("invalid_request",format!("{key} must be an unsigned decimal string."))) }
 
 fn bot_type(bot:&BotSpec)->String{let mut hasher=DefaultHasher::new();bot.program.hash(&mut hasher);bot.args.hash(&mut hasher);format!("type-{:016x}",hasher.finish())}
+fn bot_json(bot:&BotSpec)->Value{json!({"id":bot.id,"name":bot.name,"player_id":bot.player_id.to_string(),"bot_type":bot_type(bot),"description":bot.description.trim()})}
+fn list_bots(state:&AppState)->Value{json!({"bots":state.bots.iter().map(bot_json).collect::<Vec<_>>()})}
+fn get_bot(state:&AppState,payload:&Value)->Result<Value,(&'static str,String)>{
+    let bot_id=payload.get("bot_id").and_then(Value::as_str).filter(|value|!value.is_empty()).ok_or(("invalid_request","bot_id must be a non-empty string.".into()))?;
+    let bot=state.bots.iter().find(|bot|bot.id==bot_id).ok_or(("unknown_bot",format!("Bot '{bot_id}' is not registered.")))?;
+    let connection=open(&state.db_path)?;
+    let player_id=i64::try_from(bot.player_id).map_err(|_|("storage_error","Registered bot player ID is out of range.".into()))?;
+    let games:i64=connection.query_row("SELECT COUNT(DISTINCT gp.game_id) FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.player_id=?1",[player_id],|row|row.get(0)).map_err(|_|("storage_error","Could not read bot statistics.".into()))?;
+    let wins:i64=connection.query_row("SELECT COUNT(DISTINCT gp.game_id) FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.player_id=?1 AND g.status IN ('completed','stopped') AND gp.final_stack IS NOT NULL AND gp.final_stack=(SELECT MAX(final_stack) FROM game_players WHERE game_id=gp.game_id)",[player_id],|row|row.get(0)).map_err(|_|("storage_error","Could not read bot statistics.".into()))?;
+    let mut statement=connection.prepare("SELECT m.id,m.status,m.requested_games,m.created_at,m.finished_at,(SELECT COUNT(DISTINCT gp.game_id) FROM games g JOIN game_players gp ON gp.game_id=g.id WHERE g.match_id=m.id AND gp.player_id=?1),(SELECT COUNT(DISTINCT gp.game_id) FROM games g JOIN game_players gp ON gp.game_id=g.id WHERE g.match_id=m.id AND gp.player_id=?1 AND g.status IN ('completed','stopped') AND gp.final_stack IS NOT NULL AND gp.final_stack=(SELECT MAX(final_stack) FROM game_players WHERE game_id=g.id)) FROM matches m WHERE EXISTS (SELECT 1 FROM games g JOIN game_players gp ON gp.game_id=g.id WHERE g.match_id=m.id AND gp.player_id=?1) ORDER BY m.created_at DESC,m.id DESC LIMIT 5").map_err(|_|("storage_error","Could not read bot matches.".into()))?;
+    let rows=statement.query_map([player_id],|row|Ok(json!({"match_id":row.get::<_,i64>(0)?.to_string(),"status":row.get::<_,String>(1)?,"requested_games":row.get::<_,i64>(2)?,"created_at":row.get::<_,i64>(3)?,"finished_at":row.get::<_,Option<i64>>(4)?,"games":row.get::<_,i64>(5)?,"wins":row.get::<_,i64>(6)?}))).map_err(|_|("storage_error","Could not read bot matches.".into()))?;
+    let mut recent_matches=Vec::new();
+    for row in rows{recent_matches.push(row.map_err(|_|("storage_error","Could not read bot matches.".into()))?);}
+    Ok(json!({"bot":bot_json(bot),"stats":{"games":games,"wins":wins},"recent_matches":recent_matches}))
+}
 
-fn reserve_game(path:&str,config:&GameConfig,players:&[BotSpec],match_id:i64)->Result<i64,(&'static str,String)>{
+fn reserve_game(path:&str,config:&GameConfig,players:&[ReservedPlayer],match_id:i64)->Result<i64,(&'static str,String)>{
     let _repository=SqliteRepository::open(path).map_err(|_|("storage_error","Could not initialize game storage.".into()))?;
     let mut connection=open(path)?;
     let tx=connection.transaction().map_err(|_|("storage_error","Could not reserve game.".into()))?;
@@ -304,11 +1328,45 @@ fn reserve_game(path:&str,config:&GameConfig,players:&[BotSpec],match_id:i64)->R
     Ok(id)
 }
 
-struct BroadcastRepository { inner: SqliteRepository, events: broadcast::Sender<Value>, game_id: i64, db_path:String }
+struct BroadcastRepository { inner: SqliteRepository, events: broadcast::Sender<Value>, game_id: i64, db_path:String, play: Option<Arc<PlaySession>> }
 impl MatchRepository for BroadcastRepository {
     fn begin_game(&self,_config:&GameConfig,_players:&[GamePlayer])->Result<i64,String>{let connection=Connection::open(&self.db_path).map_err(|e|e.to_string())?;connection.execute("UPDATE games SET status='running' WHERE id=?1",[self.game_id]).map_err(|e|e.to_string())?;let id=self.game_id.to_string();let _=self.events.send(json!({"protocol_version":1,"type":"game.updated","game_id":id,"status":"running","completed_hands":0}));Ok(self.game_id)}
-    fn record_hand(&self,game_id:i64,hand:&HandSummary,players:&[poker_core::Player])->Result<(),String>{self.inner.record_hand(game_id,hand,players)?;let mut summary=public_hand_json(hand,players);summary["protocol_version"]=json!(1);summary["type"]=json!("hand.completed");summary["game_id"]=json!(game_id.to_string());let _=self.events.send(summary);let _=self.events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id.to_string(),"status":"running","completed_hands":hand.number}));Ok(())}
-    fn finish_game(&self,game_id:i64,result:&matcher::GameResult)->Result<(),String>{self.inner.finish_game(game_id,result)?;let _=self.events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id.to_string(),"status":"completed","completed_hands":result.completed_hands}));let _=self.events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id.to_string()}));Ok(())}
+    fn record_hand(&self,game_id:i64,hand:&HandSummary,players:&[poker_core::Player])->Result<(),String>{
+        self.inner.record_hand(game_id,hand,players)?;
+        let mut summary=public_hand_json(hand,players);
+        summary["protocol_version"]=json!(1);summary["type"]=json!("hand.completed");summary["game_id"]=json!(game_id.to_string());
+        let _=self.events.send(summary);
+        let _=self.events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id.to_string(),"status":"running","completed_hands":hand.number}));
+        if let Some(session)=&self.play {
+            let previous=session.latest_state();
+            let live_players=players.iter().filter(|player| player.stack.0>0).count();
+            let pending_next_hand=!session.is_leaving() && hand.number < session.requested_hands && live_players>=2;
+            { session.shared.lock().unwrap().at_boundary=pending_next_hand; }
+            let state=play_result_snapshot(session,&previous,hand,players,pending_next_hand);
+            session.publish_state(state);
+        }
+        Ok(())
+    }
+    fn finish_game(&self,game_id:i64,result:&matcher::GameResult)->Result<(),String>{
+        self.inner.finish_game(game_id,result)?;
+        let status=if result.stop_reason==StopReason::PlayerLeft{"stopped"}else{"completed"};
+        let _=self.events.send(json!({"protocol_version":1,"type":"game.updated","game_id":game_id.to_string(),"status":status,"completed_hands":result.completed_hands}));
+        let _=self.events.send(json!({"protocol_version":1,"type":"games.changed","game_id":game_id.to_string()}));
+        if let Some(session)=&self.play { session.finish(status,None); }
+        Ok(())
+    }
+    fn before_hand(&self,_game_id:i64,_next_hand_number:u32)->Result<HandControl,String>{
+        match &self.play { Some(session)=>Ok(session.wait_before_hand()), None=>Ok(HandControl::Continue) }
+    }
+    fn on_hand_state(&self,_game_id:i64,hand:&HandContext,game:&Game,_events:&[Event])->Result<(),String>{
+        if let Some(session)=&self.play {
+            let view=game.public_view(Some(session.human_player_id)).map_err(|error|format!("{error:?}"))?;
+            { let mut shared=session.shared.lock().unwrap(); shared.at_boundary=false; }
+            let state=play_active_snapshot(session,hand,&view,None,"running");
+            session.publish_state(state);
+        }
+        Ok(())
+    }
 }
 
 fn bot_runtime_config_from_env() -> Result<BotRuntimeConfig, Box<dyn std::error::Error>> {
@@ -519,17 +1577,7 @@ fn parse_decision_response(response: &Value, request_id: &str) -> Result<Action,
         return Err(AgentError("bot response envelope mismatch".into()));
     }
     let action = response.get("action").ok_or_else(|| AgentError("missing action".into()))?;
-    let kind = action.get("kind").and_then(Value::as_str).ok_or_else(|| AgentError("missing action kind".into()))?;
-    let total = || action.get("total").and_then(Value::as_str).and_then(|value| value.parse::<u64>().ok()).map(Chips).ok_or_else(|| AgentError("action total must be a decimal string".into()));
-    match kind {
-        "fold" => Ok(Action::Fold),
-        "check" => Ok(Action::Check),
-        "call" => Ok(Action::Call),
-        "all_in" => Ok(Action::AllIn),
-        "bet" => Ok(Action::Bet { total: total()? }),
-        "raise_to" => Ok(Action::RaiseTo { total: total()? }),
-        _ => Err(AgentError("unknown action kind".into())),
-    }
+    parse_action_value(action)
 }
 
 struct ProcessAgent {
@@ -725,6 +1773,104 @@ mod tests {
         assert_eq!(games[2]["winners"], json!([]));
         let fetched = get_match(&path_str, &json!({"match_id":listed["matches"][0]["match_id"]})).unwrap();
         assert_eq!(fetched["match"]["games"], listed["matches"][0]["games"]);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn bots_directory_lists_descriptions_and_reports_bot_records() {
+        let path = temp_store("bots-directory");
+        let (events, _) = broadcast::channel(16);
+        let state = AppState {
+            db_path: path.clone(),
+            bots: Arc::new(vec![
+                BotSpec { id: "bot-a".into(), name: "Bot A".into(), player_id: 101, program: "/bin/bot".into(), args: vec![], description: "  Checks and calls.  ".into() },
+                BotSpec { id: "bot-b".into(), name: "Bot B".into(), player_id: 102, program: "/bin/bot".into(), args: vec![], description: String::new() },
+            ]),
+            events,
+            bot_config: BotRuntimeConfig { decision_timeout: Duration::from_millis(1000), startup_timeout: Duration::from_millis(1000), previous_hands: 0 },
+            play_sessions: Arc::new(Mutex::new(HashMap::new())),
+        };
+        {
+            let connection = Connection::open(&path).unwrap();
+            connection.execute("INSERT INTO players(id,name,created_at) VALUES(101,'Bot A',1),(102,'Bot B',1),(103,'Bot C',1)", []).unwrap();
+            let scenarios = [
+                (1, "completed", 100, Some((150, 50))),
+                (2, "stopped", 200, Some((100, 100))),
+                (3, "running", 300, None),
+                (4, "completed", 400, Some((40, 160))),
+                (5, "failed", 500, None),
+                (6, "completed", 600, Some((170, 30))),
+            ];
+            for (match_id, status, created_at, finals) in scenarios {
+                let finished_at = (status == "completed" || status == "stopped").then_some(created_at + 50);
+                connection.execute("INSERT INTO matches(id,status,requested_games,created_at,finished_at) VALUES(?1,?2,1,?3,?4)", params![match_id, status, created_at, finished_at]).unwrap();
+                connection.execute("INSERT INTO games(status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,created_at,finished_at,match_id) VALUES(?1,'texas_holdem',1,0,1,2,100,42,?2,?3,?4)", params![status, created_at, finished_at, match_id]).unwrap();
+                let game_id = connection.last_insert_rowid();
+                match finals {
+                    Some((a, b)) => connection.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack,final_stack,chip_delta) VALUES(?1,101,0,100,?2,?2-100),(?1,102,1,100,?3,?3-100)", params![game_id, a, b]).unwrap(),
+                    None => connection.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack) VALUES(?1,101,0,100),(?1,102,1,100)", [game_id]).unwrap(),
+                };
+            }
+            connection.execute("INSERT INTO matches(id,status,requested_games,created_at,finished_at) VALUES(7,'completed',1,700,750)", []).unwrap();
+            connection.execute("INSERT INTO games(status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,created_at,finished_at,match_id) VALUES('completed','texas_holdem',1,1,1,2,100,42,700,750,7)", []).unwrap();
+            let game_id = connection.last_insert_rowid();
+            connection.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack,final_stack,chip_delta) VALUES(?1,102,0,100,150,50),(?1,103,1,100,50,-50)", [game_id]).unwrap();
+        }
+
+        let listed = list_bots(&state);
+        assert_eq!(listed["bots"][0]["description"], json!("Checks and calls."));
+        assert_eq!(listed["bots"][1]["description"], json!(""));
+        assert!(listed["bots"][0]["bot_type"].as_str().is_some());
+
+        let detail = get_bot(&state, &json!({"bot_id":"bot-a"})).unwrap();
+        assert_eq!(detail["bot"], listed["bots"][0]);
+        assert_eq!(detail["stats"], json!({"games":6,"wins":3}));
+        let recent = detail["recent_matches"].as_array().unwrap();
+        assert_eq!(recent.len(), 5);
+        let ids: Vec<&str> = recent.iter().map(|entry| entry["match_id"].as_str().unwrap()).collect();
+        assert_eq!(ids, vec!["6", "5", "4", "3", "2"]);
+        assert_eq!(recent[0]["games"], json!(1));
+        assert_eq!(recent[0]["wins"], json!(1));
+        assert_eq!(recent[1]["wins"], json!(0));
+        assert_eq!(recent[3]["status"], json!("running"));
+        assert_eq!(recent[4]["status"], json!("stopped"));
+        assert_eq!(recent[4]["wins"], json!(1));
+
+        let other = get_bot(&state, &json!({"bot_id":"bot-b"})).unwrap();
+        assert_eq!(other["stats"], json!({"games":7,"wins":3}));
+        assert_eq!(other["recent_matches"][0]["match_id"], json!("7"));
+        assert_eq!(get_bot(&state, &json!({"bot_id":"missing"})).unwrap_err().0, "unknown_bot");
+        assert_eq!(get_bot(&state, &json!({})).unwrap_err().0, "invalid_request");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn match_rows_list_every_player_in_the_match_once() {
+        let path = std::env::temp_dir().join(format!("admin-bff-match-players-{}-{}.sqlite", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let path_str = path.to_string_lossy().into_owned();
+        let _repository = SqliteRepository::open(&path_str).unwrap();
+        {
+            let connection = Connection::open(&path_str).unwrap();
+            connection.execute("INSERT INTO players(id,name,created_at) VALUES(101,'Calling Station A',1),(102,'Calling Station B',1),(103,'Calling Station C',1)", []).unwrap();
+            connection.execute("INSERT INTO matches(status,requested_games,created_at,finished_at) VALUES('running',2,1000,NULL)", []).unwrap();
+            let match_id = connection.last_insert_rowid();
+            connection.execute("INSERT INTO games(status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,created_at,finished_at,match_id) VALUES('completed','texas_holdem',1,1,1,2,100,42,1000,2000,?1)", [match_id]).unwrap();
+            let completed_game = connection.last_insert_rowid();
+            connection.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack,final_stack,chip_delta) VALUES(?1,101,0,100,150,50),(?1,102,1,100,50,-50)", [completed_game]).unwrap();
+            connection.execute("INSERT INTO games(status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,created_at,finished_at,match_id) VALUES('running','texas_holdem',1,0,1,2,100,43,1000,NULL,?1)", [match_id]).unwrap();
+            let running_game = connection.last_insert_rowid();
+            connection.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack) VALUES(?1,101,0,100),(?1,103,2,100)", [running_game]).unwrap();
+        }
+        let expected_players = json!([
+            {"player_id":"101","name":"Calling Station A"},
+            {"player_id":"102","name":"Calling Station B"},
+            {"player_id":"103","name":"Calling Station C"},
+        ]);
+        let listed = list_matches(&path_str, &json!({})).unwrap();
+        assert_eq!(listed["matches"][0]["players"], expected_players);
+        let match_id = listed["matches"][0]["match_id"].as_str().unwrap();
+        let fetched = get_match(&path_str, &json!({"match_id":match_id})).unwrap();
+        assert_eq!(fetched["match"]["players"], expected_players);
         let _ = std::fs::remove_file(&path);
     }
 
@@ -1019,6 +2165,7 @@ mod tests {
             player_id: 7,
             program: "/bin/sleep".into(),
             args: vec!["5".into()],
+            description: String::new(),
         };
         let config = BotRuntimeConfig {
             decision_timeout: Duration::from_millis(40),
@@ -1050,6 +2197,7 @@ mod tests {
             player_id: 8,
             program: "/nonexistent/bot/binary".into(),
             args: Vec::new(),
+            description: String::new(),
         };
         let config = BotRuntimeConfig {
             decision_timeout: Duration::from_millis(100),
@@ -1096,5 +2244,533 @@ mod tests {
             MAX_PREVIOUS_HANDS as u64
         )
         .is_err());
+    }
+
+    fn temp_store(prefix: &str) -> String {
+        let path = std::env::temp_dir().join(format!("admin-bff-{prefix}-{}-{}.sqlite", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let path_str = path.to_string_lossy().into_owned();
+        SqliteRepository::open(&path_str).unwrap();
+        path_str
+    }
+
+    fn insert_game_and_players(connection: &Connection, game_id: i64) {
+        connection.execute("INSERT INTO players(id,name,created_at) VALUES(101,'Calling Station A',1),(102,'Calling Station B',1),(201,'Aggressive 70 A',1)", []).unwrap();
+        connection.execute("INSERT INTO matches(status,requested_games,created_at,finished_at) VALUES('completed',1,1000,2000)", []).unwrap();
+        let match_id = connection.last_insert_rowid();
+        connection.execute("INSERT INTO games(id,status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,created_at,finished_at,match_id) VALUES(?1,'completed','texas_holdem',10,10,1,2,100,42,1000,2000,?2)", params![game_id, match_id]).unwrap();
+        connection.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack) VALUES(?1,101,0,100),(?1,102,1,100),(?1,201,2,100)", [game_id]).unwrap();
+    }
+
+    fn test_hand_uuid(game_id: i64, number: i64) -> String {
+        format!("00000000-0000-4000-8000-{game_id:06}{number:06}")
+    }
+
+    fn sample_public_hand(number: u32, board: &[&str], award_winner: &str) -> String {
+        let events = json!([
+            {"type":"hand_started","hand_id":number.to_string(),"button":"101"},
+            {"type":"blind_posted","player_id":"101","amount":"1","big":false},
+            {"type":"blind_posted","player_id":"102","amount":"2","big":true},
+            {"type":"cards_dealt","player_id":"101"},
+            {"type":"cards_dealt","player_id":"102"},
+            {"type":"action","player_id":"101","action":"call","paid":"1","total":null},
+            {"type":"action","player_id":"102","action":"check","paid":"0","total":null},
+            {"type":"street_advanced","street":"flop"},
+            {"type":"board_dealt","cards":board},
+            {"type":"pot_awarded","amount":"4","winners":[award_winner]},
+            {"type":"hand_completed","hand_id":number.to_string()}
+        ]);
+        json!({
+            "hand_number": number,
+            "hand_id": number.to_string(),
+            "uuid": test_hand_uuid(1, i64::from(number)),
+            "button_player_id": "101",
+            "events": events,
+            "awards": [{"amount":"4","winners":[award_winner]}],
+            "stacks": [{"player_id":"101","stack":"100"},{"player_id":"102","stack":"100"},{"player_id":"201","stack":"100"}]
+        }).to_string()
+    }
+
+    fn insert_public_hand(connection: &Connection, game_id: i64, number: i64, public_json: Option<&str>) {
+        connection.execute(
+            "INSERT INTO hands(game_id,hand_number,core_hand_id,button_player_id,status,result_debug,event_log,public_json,uuid) VALUES(?1,?2,?2,101,'completed','legacy-debug','legacy-event-log',?3,?4)",
+            params![game_id, number, public_json, test_hand_uuid(game_id, number)],
+        ).unwrap();
+    }
+
+    #[test]
+    fn hands_list_paginates_orders_and_omits_legacy_rows() {
+        let path = temp_store("hands-list");
+        let connection = Connection::open(&path).unwrap();
+        insert_game_and_players(&connection, 1);
+        for number in 1..=7 {
+            let summary = if number == 3 { None } else { Some(sample_public_hand(number as u32, &["As","Kd","Qc"], "102")) };
+            insert_public_hand(&connection, 1, number, summary.as_deref());
+        }
+        drop(connection);
+
+        let all = list_hands(&path, &json!({"game_id":"1"})).unwrap();
+        let numbers: Vec<i64> = all["hands"].as_array().unwrap().iter().map(|hand| hand["hand_number"].as_i64().unwrap()).collect();
+        assert_eq!(numbers, vec![1, 2, 4, 5, 6, 7]);
+        assert_eq!(all["has_older"], json!(false));
+        assert_eq!(all["has_newer"], json!(false));
+        assert_eq!(all["hands"][0]["hand_id"], json!("1"));
+        assert_eq!(all["hands"][0]["uuid"], json!(test_hand_uuid(1, 1)));
+        assert_eq!(all["hands"][2]["uuid"], json!(test_hand_uuid(1, 4)));
+        assert_eq!(all["hands"][0]["button_player_id"], json!("101"));
+        assert_eq!(all["hands"][0]["board"], json!(["As","Kd","Qc"]));
+        assert_eq!(all["hands"][0]["pot"], json!("4"));
+        assert_eq!(all["hands"][0]["awards"], json!([{"amount":"4","winners":["102"]}]));
+        assert_eq!(all["hands"][0]["final_stacks"][0], json!({"player_id":"101","seat":0,"stack":"100"}));
+
+        let latest = list_hands(&path, &json!({"game_id":"1","limit":2})).unwrap();
+        let numbers: Vec<i64> = latest["hands"].as_array().unwrap().iter().map(|hand| hand["hand_number"].as_i64().unwrap()).collect();
+        assert_eq!(numbers, vec![6, 7]);
+        assert_eq!(latest["has_older"], json!(true));
+        assert_eq!(latest["has_newer"], json!(false));
+
+        let older = list_hands(&path, &json!({"game_id":"1","limit":2,"before_hand_number":6})).unwrap();
+        let numbers: Vec<i64> = older["hands"].as_array().unwrap().iter().map(|hand| hand["hand_number"].as_i64().unwrap()).collect();
+        assert_eq!(numbers, vec![4, 5]);
+        assert_eq!(older["has_older"], json!(true));
+        assert_eq!(older["has_newer"], json!(true));
+
+        let oldest = list_hands(&path, &json!({"game_id":"1","limit":2,"before_hand_number":4})).unwrap();
+        let numbers: Vec<i64> = oldest["hands"].as_array().unwrap().iter().map(|hand| hand["hand_number"].as_i64().unwrap()).collect();
+        assert_eq!(numbers, vec![1, 2]);
+        assert_eq!(oldest["has_older"], json!(false));
+        assert_eq!(oldest["has_newer"], json!(true));
+
+        let newer = list_hands(&path, &json!({"game_id":"1","limit":2,"after_hand_number":4})).unwrap();
+        let numbers: Vec<i64> = newer["hands"].as_array().unwrap().iter().map(|hand| hand["hand_number"].as_i64().unwrap()).collect();
+        assert_eq!(numbers, vec![5, 6]);
+        assert_eq!(newer["has_older"], json!(true));
+        assert_eq!(newer["has_newer"], json!(true));
+
+        let clamped = list_hands(&path, &json!({"game_id":"1","limit":0})).unwrap();
+        assert_eq!(clamped["hands"].as_array().unwrap().len(), 1);
+        assert_eq!(clamped["hands"][0]["hand_number"], json!(7));
+
+        insert_public_hand(&Connection::open(&path).unwrap(), 1, 8, Some(&sample_public_hand(8, &["2s","3d","4c"], "101")));
+        let newer_stable = list_hands(&path, &json!({"game_id":"1","limit":2,"after_hand_number":4})).unwrap();
+        let numbers: Vec<i64> = newer_stable["hands"].as_array().unwrap().iter().map(|hand| hand["hand_number"].as_i64().unwrap()).collect();
+        assert_eq!(numbers, vec![5, 6]);
+
+        assert_eq!(list_hands(&path, &json!({"game_id":"1","limit":2,"before_hand_number":-1})).unwrap_err().0, "invalid_request");
+        assert_eq!(list_hands(&path, &json!({"game_id":"1","before_hand_number":1,"after_hand_number":2})).unwrap_err().0, "invalid_request");
+        assert_eq!(list_hands(&path, &json!({"game_id":"1","limit":-1})).unwrap_err().0, "invalid_request");
+        assert_eq!(list_hands(&path, &json!({"game_id":"1","before_hand_number":"nope"})).unwrap_err().0, "invalid_request");
+        assert_eq!(list_hands(&path, &json!({})).unwrap_err().0, "invalid_request");
+        assert_eq!(list_hands(&path, &json!({"game_id":"abc"})).unwrap_err().0, "invalid_request");
+        assert_eq!(list_hands(&path, &json!({"game_id":"999"})).unwrap_err().0, "not_found");
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn hands_get_derives_starting_stacks_and_strips_private_fields() {
+        let path = temp_store("hands-get");
+        let connection = Connection::open(&path).unwrap();
+        insert_game_and_players(&connection, 1);
+        let public = json!({
+            "hand_number": 4,
+            "hand_id": "44",
+            "uuid": "public-json-uuid",
+            "button_player_id": "102",
+            "private_debug": "secret-debug",
+            "events": [
+                {"type":"hand_started","hand_id":"44","button":"102"},
+                {"type":"blind_posted","player_id":"101","amount":"1","big":false},
+                {"type":"blind_posted","player_id":"102","amount":"2","big":true},
+                {"type":"cards_dealt","player_id":"101","hole_cards":["As","Ah"],"secret":"hidden"},
+                {"type":"action","player_id":"101","action":"call","paid":"10","total":null,"hole_cards":["Ks"]},
+                {"type":"action","player_id":"102","action":"call","paid":"9","total":null},
+                {"type":"action","player_id":"201","action":"call","paid":"11","total":null},
+                {"type":"player_folded","player_id":"201","private":"secret"},
+                {"type":"street_advanced","street":"flop"},
+                {"type":"board_dealt","cards":["As","Kd","Qc"],"hole_cards":["2s"]},
+                {"type":"unknown_future_event","private_payload":{"hole_cards":["Ah"]}},
+                {"type":"player_all_in","player_id":"201"},
+                {"type":"pot_awarded","amount":"33","winners":["102","201"]},
+                {"type":"hand_completed","hand_id":"44"}
+            ],
+            "awards": [{"amount":"33","winners":["102","201"]}],
+            "stacks": [
+                {"player_id":"201","stack":"105"},
+                {"player_id":"101","stack":"89"},
+                {"player_id":"102","stack":"106"}
+            ],
+            "hole_cards": [
+                {"player_id":"101","cards":["As","Ah"],"secret":"hidden-cards"},
+                {"player_id":"102","cards":["Qs","Qh","extra"]},
+                {"player_id":"201","cards":"not-an-array"},
+                {"player_id":"999"}
+            ]
+        }).to_string();
+        insert_public_hand(&connection, 1, 4, Some(&public));
+        insert_public_hand(&connection, 1, 5, None);
+        drop(connection);
+
+        let fetched = get_hand(&path, &json!({"game_id":"1","hand_number":4})).unwrap();
+        let hand = &fetched["hand"];
+        assert_eq!(hand["hand_number"], json!(4));
+        assert_eq!(hand["hand_id"], json!("44"));
+        assert_eq!(hand["uuid"], json!(test_hand_uuid(1, 4)));
+        assert_eq!(hand["button_player_id"], json!("102"));
+        assert_eq!(hand["small_blind"], json!("1"));
+        assert_eq!(hand["big_blind"], json!("2"));
+        assert_eq!(hand["board"], json!(["As","Kd","Qc"]));
+        assert_eq!(hand["starting_stacks"], json!([
+            {"player_id":"101","seat":0,"stack":"100"},
+            {"player_id":"102","seat":1,"stack":"100"},
+            {"player_id":"201","seat":2,"stack":"100"}
+        ]));
+        assert_eq!(hand["final_stacks"], json!([
+            {"player_id":"101","seat":0,"stack":"89"},
+            {"player_id":"102","seat":1,"stack":"106"},
+            {"player_id":"201","seat":2,"stack":"105"}
+        ]));
+        assert_eq!(hand["awards"], json!([{"amount":"33","winners":["102","201"]}]));
+        assert_eq!(hand["hole_cards"], json!([
+            {"player_id":"101","cards":["As","Ah"]},
+            {"player_id":"102","cards":["Qs","Qh"]}
+        ]));
+        assert!(!hand["events"].to_string().contains("hole_cards"));
+        let text = fetched.to_string();
+        assert!(text.contains("hole_cards"));
+        assert!(!text.contains("hidden-cards"));
+        assert!(!text.contains("secret"));
+        assert!(!text.contains("private_debug"));
+        assert!(!text.contains("legacy-debug"));
+        assert!(!text.contains("legacy-event-log"));
+        let types: Vec<&str> = hand["events"].as_array().unwrap().iter().map(|event| event["type"].as_str().unwrap()).collect();
+        assert!(types.contains(&"unknown_future_event"));
+        assert_eq!(hand["events"].as_array().unwrap().iter().find(|event| event["type"] == "unknown_future_event").unwrap(), &json!({"type":"unknown_future_event"}));
+
+        assert_eq!(get_hand(&path, &json!({"game_id":"1","hand_number":5})).unwrap_err().0, "not_found");
+        assert_eq!(get_hand(&path, &json!({"game_id":"1","hand_number":999})).unwrap_err().0, "not_found");
+        assert_eq!(get_hand(&path, &json!({"game_id":"999","hand_number":4})).unwrap_err().0, "not_found");
+        assert_eq!(get_hand(&path, &json!({"game_id":"1"})).unwrap_err().0, "invalid_request");
+        assert_eq!(get_hand(&path, &json!({"game_id":"1","hand_number":"abc"})).unwrap_err().0, "invalid_request");
+        assert_eq!(get_hand(&path, &json!({"game_id":1,"hand_number":4})).unwrap_err().0, "invalid_request");
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn hands_get_recovers_hole_cards_for_legacy_rows_without_them() {
+        let path = temp_store("hands-recover");
+        let connection = Connection::open(&path).unwrap();
+        insert_game_and_players(&connection, 1);
+        insert_public_hand(&connection, 1, 4, Some(&sample_public_hand(4, &["As", "Kd", "Qc"], "102")));
+        drop(connection);
+
+        let fetched = get_hand(&path, &json!({"game_id":"1","hand_number":4})).unwrap();
+        let hand = &fetched["hand"];
+        let starting: Vec<(u64, u16, u64)> = hand["starting_stacks"].as_array().unwrap().iter().map(|entry| {
+            (entry["player_id"].as_str().unwrap().parse::<u64>().unwrap(), entry["seat"].as_u64().unwrap() as u16, entry["stack"].as_str().unwrap().parse::<u64>().unwrap())
+        }).collect();
+        let expected: Vec<Value> = revealed_hole_cards(42, 4, 101, &starting).into_iter().map(|(player_id, cards)| {
+            json!({"player_id": player_id.to_string(), "cards": cards.iter().copied().map(card_code).collect::<Vec<_>>()})
+        }).collect();
+        assert_eq!(expected.len(), 3);
+        assert_eq!(hand["hole_cards"], json!(expected));
+        assert!(!hand["events"].to_string().contains("hole_cards"));
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn games_get_can_omit_hands_and_preserves_shell_fields() {
+        let path = temp_store("games-include-hands");
+        let connection = Connection::open(&path).unwrap();
+        insert_game_and_players(&connection, 1);
+        insert_public_hand(&connection, 1, 1, Some(&sample_public_hand(1, &[], "101")));
+        drop(connection);
+
+        let with_hands = get_game(&path, &json!({"game_id":"1"})).unwrap();
+        assert_eq!(with_hands["hands"].as_array().unwrap().len(), 1);
+        assert_eq!(with_hands["hands"][0]["uuid"], json!(test_hand_uuid(1, 1)));
+        assert_eq!(with_hands["participants"].as_array().unwrap().len(), 3);
+        assert_eq!(with_hands["partial"], json!(false));
+        assert_eq!(with_hands["game"]["status"], json!("completed"));
+
+        let without_hands = get_game(&path, &json!({"game_id":"1","include_hands":false})).unwrap();
+        assert!(without_hands.get("hands").is_none());
+        assert_eq!(without_hands["participants"], with_hands["participants"]);
+        assert_eq!(without_hands["partial"], json!(false));
+        assert_eq!(without_hands["game"], with_hands["game"]);
+        assert_eq!(get_game(&path, &json!({"game_id":"1","include_hands":"no"})).unwrap_err().0, "invalid_request");
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    fn shell_bot_spec(id: &str, name: &str, player_id: u64, script: &str) -> BotSpec {
+        BotSpec {
+            id: id.into(),
+            name: name.into(),
+            player_id,
+            program: "/bin/sh".into(),
+            args: vec!["-c".into(), script.into()],
+            description: String::new(),
+        }
+    }
+
+    fn fold_bot_spec(id: &str, name: &str, player_id: u64) -> BotSpec {
+        shell_bot_spec(
+            id,
+            name,
+            player_id,
+            r#"while IFS= read -r line; do id=$(printf '%s\n' "$line" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p'); printf '{"protocol_version":1,"type":"decision","request_id":"%s","action":{"kind":"fold"}}\n' "$id"; done"#,
+        )
+    }
+
+    fn responsive_bot_spec(id: &str, name: &str, player_id: u64) -> BotSpec {
+        shell_bot_spec(
+            id,
+            name,
+            player_id,
+            r#"while IFS= read -r line; do
+  id=$(printf '%s\n' "$line" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
+  if printf '%s' "$line" | grep -q '"can_check":true'; then action=check
+  elif printf '%s' "$line" | grep -q '"can_call":true'; then action=call
+  else action=fold; fi
+  printf '{"protocol_version":1,"type":"decision","request_id":"%s","action":{"kind":"%s"}}\n' "$id" "$action"
+done"#,
+        )
+    }
+    fn play_test_state(bots: Vec<BotSpec>) -> AppState {
+        let path = temp_store("play-test");
+        let (events, _) = broadcast::channel(64);
+        AppState {
+            db_path: path,
+            bots: Arc::new(bots),
+            events,
+            bot_config: BotRuntimeConfig { decision_timeout: Duration::from_millis(2000), startup_timeout: Duration::from_millis(2000), previous_hands: 0 },
+            play_sessions: Arc::new(Mutex::new(HashMap::new())),
+        }
+    }
+
+    fn wait_until(timeout_ms: u64, mut predicate: impl FnMut() -> bool) -> bool {
+        let started = std::time::Instant::now();
+        while started.elapsed() < Duration::from_millis(timeout_ms) {
+            if predicate() { return true; }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        predicate()
+    }
+
+    fn play_session(state: &AppState, game_id: &str) -> Arc<PlaySession> {
+        state.play_sessions.lock().unwrap().get(game_id).cloned().unwrap()
+    }
+
+    fn assert_active_snapshot_private(state: &Value, token: &str) {
+        let text = state.to_string();
+        assert!(!text.contains(token), "snapshot leaked session token");
+        if state["result"].is_null() {
+            for player in state["players"].as_array().unwrap() {
+                assert!(player.get("hole_cards").is_none(), "active snapshot leaked a player's hole cards");
+            }
+        }
+    }
+
+    #[test]
+    fn play_config_validation_allocates_human_and_bounds_actions() {
+        let state = play_test_state(vec![
+            fold_bot_spec("fold-a", "Fold A", 101),
+            BotSpec { id: "fold-b".into(), name: "Fold B".into(), player_id: 101, program: "/bin/sh".into(), args: vec!["-c".into(), "exit 1".into()], description: String::new() },
+            fold_bot_spec("fold-c", "Fold C", 102),
+            fold_bot_spec("fold-d", "Fold D", 103),
+            fold_bot_spec("fold-e", "Fold E", 104),
+            fold_bot_spec("fold-f", "Fold F", 105),
+        ]);
+        assert_eq!(resolve_play_config(&state, &json!({})).unwrap_err().0, "invalid_request");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["missing"]})).unwrap_err().0, "unknown_bot");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a", "fold-a"]})).unwrap_err().0, "invalid_request");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a", "fold-b"]})).unwrap_err().0, "invalid_registry");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a", "fold-c", "fold-d", "fold-e", "fold-f", "fold-a"]})).unwrap_err().0, "invalid_request");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a", "fold-c"], "hands": 0})).unwrap_err().0, "invalid_request");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a"], "hands": 100001})).unwrap_err().0, "invalid_request");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a"], "initial_stack": "0"})).unwrap_err().0, "invalid_request");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a"], "small_blind": "3", "big_blind": "2"})).unwrap_err().0, "invalid_request");
+        assert_eq!(resolve_play_config(&state, &json!({"bot_ids": ["fold-a"], "seed": 42})).unwrap_err().0, "invalid_request");
+        let (selected, config) = resolve_play_config(&state, &json!({"bot_ids": ["fold-a"], "hands": 5, "seed": "42"})).unwrap();
+        assert_eq!(selected.len(), 1);
+        assert_eq!(config.hands, 5);
+        assert_eq!(config.initial_stack, Chips(200));
+        assert_eq!(config.rules.small_blind, Chips(1));
+        assert_eq!(config.rules.big_blind, Chips(2));
+        assert_eq!(config.seed, 42);
+
+        let connection = Connection::open(&state.db_path).unwrap();
+        connection.execute("INSERT INTO players(id,name,created_at) VALUES(1000001,'Existing Human',1)", []).unwrap();
+        let allocated = allocate_human_player_id(&state.db_path, &[101, 1000002]).unwrap();
+        assert_eq!(allocated, 1000003);
+        assert_ne!(allocated, 1000001);
+        assert_ne!(allocated, 101);
+        assert_ne!(allocated, 1000002);
+
+        let legal = LegalActions { to_call: Chips(4), can_fold: true, can_check: false, can_call: true, min_raise_to: Some(Chips(8)), max_raise_to: Some(Chips(100)) };
+        assert!(parse_play_action_value(&json!({"kind": "fold"}), &legal, Chips(4), Chips(100)).is_ok());
+        assert!(parse_play_action_value(&json!({"kind": "check"}), &legal, Chips(4), Chips(100)).is_err());
+        assert!(parse_play_action_value(&json!({"kind": "call"}), &legal, Chips(4), Chips(100)).is_ok());
+        assert!(parse_play_action_value(&json!({"kind": "raise_to", "total": "8"}), &legal, Chips(4), Chips(100)).is_ok());
+        assert!(parse_play_action_value(&json!({"kind": "raise_to", "total": 8}), &legal, Chips(4), Chips(100)).is_err());
+        assert!(parse_play_action_value(&json!({"kind": "raise_to", "total": "7"}), &legal, Chips(4), Chips(100)).is_err());
+        assert!(parse_play_action_value(&json!({"kind": "raise_to", "total": "101"}), &legal, Chips(4), Chips(100)).is_err());
+        assert!(parse_play_action_value(&json!({"kind": "bet", "total": "8"}), &legal, Chips(4), Chips(100)).is_err());
+        assert!(parse_play_action_value(&json!({"kind": "all_in"}), &legal, Chips(4), Chips(100)).is_ok());
+        assert!(parse_play_action_value(&json!({"kind": "all_in"}), &legal, Chips(4), Chips(101)).is_err());
+        let no_raise = LegalActions { min_raise_to: None, max_raise_to: None, ..legal.clone() };
+        assert!(parse_play_action_value(&json!({"kind": "all_in"}), &no_raise, Chips(4), Chips(100)).is_err());
+        let opening = LegalActions { to_call: Chips(0), can_check: true, can_call: false, min_raise_to: Some(Chips(2)), max_raise_to: Some(Chips(50)), ..legal.clone() };
+        assert!(parse_play_action_value(&json!({"kind": "bet", "total": "2"}), &opening, Chips(0), Chips(50)).is_ok());
+        assert!(parse_play_action_value(&json!({"kind": "raise_to", "total": "2"}), &opening, Chips(0), Chips(50)).is_err());
+        assert!(parse_play_action_value(&json!({"kind": "bet", "total": "abc"}), &opening, Chips(0), Chips(50)).is_err());
+        let _ = std::fs::remove_file(&state.db_path);
+    }
+
+    #[test]
+    fn play_session_flow_handles_turns_results_continue_leave_and_privacy() {
+        let state = play_test_state(vec![responsive_bot_spec("call-a", "Call A", 101)]);
+        let connection = Connection::open(&state.db_path).unwrap();
+        connection.execute("INSERT INTO players(id,name,created_at) VALUES(1000001,'Existing',1)", []).unwrap();
+        drop(connection);
+        let created = create_play(&state, &json!({"bot_ids": ["call-a"], "hands": 2, "initial_stack": "200", "small_blind": "1", "big_blind": "2", "seed": "42"})).unwrap();
+        let game_id = created["game_id"].as_str().unwrap().to_owned();
+        let token = created["token"].as_str().unwrap().to_owned();
+        assert_eq!(created["accepted"], json!(true));
+        assert_eq!(created["player_id"], json!("1000002"));
+        assert_eq!(token.len(), 64);
+        assert!(created["match_id"].is_string());
+        assert!(created["play_id"].is_string());
+        let session = play_session(&state, &game_id);
+        assert_eq!(session.human_player_id, PlayerId(1000002));
+
+        assert_eq!(play_subscribe(&state, &json!({"game_id": game_id, "token": "wrong"}), &tokio_mpsc::unbounded_channel().0, &mut HashMap::new()).unwrap_err().0, "forbidden");
+        assert_eq!(play_subscribe(&state, &json!({"game_id": "999", "token": token}), &tokio_mpsc::unbounded_channel().0, &mut HashMap::new()).unwrap_err().0, "not_found");
+        let (sender, mut receiver) = tokio_mpsc::unbounded_channel();
+        let mut subscriptions = HashMap::new();
+        let subscribed = play_subscribe(&state, &json!({"game_id": game_id, "token": token}), &sender, &mut subscriptions).unwrap();
+        assert!(subscribed["state"].is_object());
+
+        assert!(wait_until(5000, || {
+            let snapshot = session.latest_state();
+            snapshot["hand_number"] == json!("1") && !snapshot["turn"].is_null()
+        }), "first human turn was not published");
+        let first = session.latest_state();
+        assert_active_snapshot_private(&first, &token);
+        assert_eq!(first["hero"]["hole_cards"].as_array().unwrap().len(), 2);
+        assert_eq!(first["players"].as_array().unwrap().len(), 2);
+        assert_eq!(first["small_blind"], json!("1"));
+        assert_eq!(first["big_blind"], json!("2"));
+        assert_eq!(first["actions"].as_array().unwrap().len(), 2);
+        let request_id = first["turn"]["request_id"].as_str().unwrap().to_owned();
+        assert!(first["turn"]["legal_actions"]["can_call"].as_bool().unwrap());
+        assert_eq!(first["turn"]["legal_actions"]["to_call"], json!("1"));
+        assert!(!first["turn"]["legal_actions"]["can_check"].as_bool().unwrap());
+
+        assert_eq!(play_continue(&state, &json!({"game_id": game_id, "token": token})).unwrap_err().0, "not_at_boundary");
+        let invalid = play_act(&state, &json!({"game_id": game_id, "token": token, "request_id": request_id, "action": {"kind": "check"}})).unwrap_err();
+        assert_eq!(invalid.0, "invalid_action");
+        assert_eq!(session.latest_state()["turn"]["request_id"], json!(request_id));
+        assert_eq!(play_act(&state, &json!({"game_id": game_id, "token": token, "request_id": "stale", "action": {"kind": "call"}})).unwrap_err().0, "stale_turn");
+        assert_eq!(play_act(&state, &json!({"game_id": game_id, "token": token, "request_id": request_id, "action": {"kind": "call"}})).unwrap(), json!({"accepted": true}));
+        let duplicate = play_act(&state, &json!({"game_id": game_id, "token": token, "request_id": request_id, "action": {"kind": "call"}})).unwrap_err();
+        assert!(duplicate.0 == "stale_turn" || duplicate.0 == "no_pending_turn");
+
+        let mut last_request = request_id.clone();
+        for _ in 0..40 {
+            assert!(wait_until(5000, || {
+                let snapshot = session.latest_state();
+                !snapshot["result"].is_null() || (!snapshot["turn"].is_null() && snapshot["turn"]["request_id"] != json!(last_request))
+            }), "next play state was not published");
+            let snapshot = session.latest_state();
+            if !snapshot["result"].is_null() { break; }
+            let turn = snapshot["turn"].clone();
+            last_request = turn["request_id"].as_str().unwrap().to_owned();
+            let action = if turn["legal_actions"]["can_check"].as_bool().unwrap() { json!({"kind": "check"}) } else { json!({"kind": "call"}) };
+            assert_eq!(play_act(&state, &json!({"game_id": game_id, "token": token, "request_id": last_request, "action": action})).unwrap(), json!({"accepted": true}));
+        }
+        assert!(wait_until(5000, || {
+            let snapshot = session.latest_state();
+            !snapshot["result"].is_null() && snapshot["pending_next_hand"] == json!(true)
+        }), "hand result was not published");
+        let result_state = session.latest_state();
+        assert_eq!(result_state["result"]["hand_number"], json!("1"));
+        assert!(!result_state["result"]["winners"].as_array().unwrap().is_empty());
+        assert!(!result_state["result"]["awards"].as_array().unwrap().is_empty());
+        assert_eq!(result_state["result"]["hole_cards"].as_array().unwrap().len(), 2);
+        assert!(result_state["result"]["uuid"].is_string());
+        assert!(result_state["result"]["board"].is_array());
+
+        assert_eq!(play_continue(&state, &json!({"game_id": game_id, "token": token})).unwrap(), json!({"accepted": true}));
+        assert!(wait_until(5000, || {
+            let snapshot = session.latest_state();
+            snapshot["hand_number"] == json!("2") && !snapshot["turn"].is_null()
+        }), "second hand did not start");
+        let second = session.latest_state();
+        assert_active_snapshot_private(&second, &token);
+        assert_eq!(second["hand_number"], json!("2"));
+        assert_ne!(second["turn"]["request_id"], json!(request_id));
+        assert_eq!(second["hero"]["hole_cards"].as_array().unwrap().len(), 2);
+
+        assert_eq!(play_leave(&state, &json!({"game_id": game_id, "token": token})).unwrap(), json!({"accepted": true}));
+        assert!(wait_until(5000, || session.latest_state()["status"] == json!("stopped")), "leaving did not stop the game");
+        assert_eq!(play_leave(&state, &json!({"game_id": game_id, "token": token})).unwrap(), json!({"accepted": true}));
+        let final_state = session.latest_state();
+        assert_eq!(final_state["pending_next_hand"], json!(false));
+        assert!(final_state["turn"].is_null());
+        assert_active_snapshot_private(&final_state, &token);
+
+        while let Ok(message) = receiver.try_recv() {
+            assert_eq!(message["type"], json!("play.updated"));
+            assert_eq!(message["game_id"], json!(game_id));
+            assert_active_snapshot_private(&message["state"], &token);
+        }
+
+        let game = get_game(&state.db_path, &json!({"game_id": game_id})).unwrap();
+        assert_eq!(game["game"]["status"], json!("stopped"));
+        assert_eq!(game["game"]["stop_reason"], json!("player_left"));
+        assert_eq!(game["game"]["failure"], Value::Null);
+        assert_eq!(game["game"]["completed_hands"], json!(2));
+        let listed_hands = list_hands(&state.db_path, &json!({"game_id": game_id})).unwrap();
+        assert_eq!(listed_hands["hands"].as_array().unwrap().len(), 2);
+        let match_record = get_match(&state.db_path, &json!({"match_id": game["game"]["match_id"]})).unwrap();
+        assert_eq!(match_record["match"]["status"], json!("stopped"));
+        let names: Vec<String> = match_record["match"]["players"].as_array().unwrap().iter().map(|player| player["name"].as_str().unwrap().to_owned()).collect();
+        assert!(names.contains(&"You".to_owned()));
+        assert!(names.contains(&"Call A".to_owned()));
+        let _ = std::fs::remove_file(&state.db_path);
+    }
+
+    #[test]
+    fn play_leave_at_between_hands_gate_stops_before_next_hand() {
+        let state = play_test_state(vec![fold_bot_spec("fold-a", "Fold A", 101)]);
+        let created = create_play(&state, &json!({"bot_ids": ["fold-a"], "hands": 3, "initial_stack": "200", "small_blind": "1", "big_blind": "2", "seed": "42"})).unwrap();
+        let game_id = created["game_id"].as_str().unwrap().to_owned();
+        let token = created["token"].as_str().unwrap().to_owned();
+        let session = play_session(&state, &game_id);
+        assert!(wait_until(5000, || {
+            let snapshot = session.latest_state();
+            snapshot["hand_number"] == json!("1") && !snapshot["turn"].is_null()
+        }));
+        let request_id = session.latest_state()["turn"]["request_id"].as_str().unwrap().to_owned();
+        play_act(&state, &json!({"game_id": game_id, "token": token, "request_id": request_id, "action": {"kind": "call"}})).unwrap();
+        assert!(wait_until(5000, || {
+            let snapshot = session.latest_state();
+            !snapshot["result"].is_null() && snapshot["pending_next_hand"] == json!(true)
+        }));
+        let result_state = session.latest_state();
+        let revealed = result_state["result"]["hole_cards"].as_array().unwrap();
+        assert_eq!(revealed.len(), 1, "fold-won hands must not reveal opponent hole cards");
+        assert_eq!(revealed[0]["player_id"], json!(session.human_player_id.0.to_string()));
+        assert_eq!(play_leave(&state, &json!({"game_id": game_id, "token": token})).unwrap(), json!({"accepted": true}));
+        assert!(wait_until(5000, || session.latest_state()["status"] == json!("stopped")));
+        let game = get_game(&state.db_path, &json!({"game_id": game_id})).unwrap();
+        assert_eq!(game["game"]["status"], json!("stopped"));
+        assert_eq!(game["game"]["stop_reason"], json!("player_left"));
+        assert_eq!(game["game"]["completed_hands"], json!(1));
+        assert_eq!(list_hands(&state.db_path, &json!({"game_id": game_id})).unwrap()["hands"].as_array().unwrap().len(), 1);
+        let _ = std::fs::remove_file(&state.db_path);
     }
 }

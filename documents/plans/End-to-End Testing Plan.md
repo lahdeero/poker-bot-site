@@ -29,7 +29,7 @@ Verify the local Poker Bot Site from the browser boundary: a user opens the Admi
   4. start the match and confirm navigation to the new game,
   5. wait for the game to reach `completed`,
   6. confirm the hand history contains completed hands and selecting a hand shows the public board, action log, and pot awards,
-  7. return to `/games` and confirm the completed game appears in the list.
+  7. return to `/matches` and confirm the completed game appears in the list.
 - Document how to install the browser and run the E2E command.
 
 ### Out of scope for now

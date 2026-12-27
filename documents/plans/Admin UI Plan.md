@@ -41,8 +41,9 @@ This document is a plan only. It does not add a frontend, API, or matcher behavi
 ### Games front page
 
 - Load a recent-first list of matches from `matches.list`, showing each match once without child games.
+- Show every player in each match row, ranked by games won with the match winner at the top, and zero-win players still listed.
 - Clicking a match opens `/matches/:matchId`, which loads `matches.get` and lists the games belonging to that match.
-- On the match detail view, show a results overview that counts game wins per winning player and labels how many games are decided.
+- On the match detail view, show a results overview that lists every player in the match with their game wins (zero included, winners ranked first) and labels how many games are decided.
 - Each game row on the match detail view shows the game's winner name when the game is completed or stopped, with a pending or no-winner label otherwise.
 - Count and paginate matches rather than individual child games.
 - Show game ID, status, created/finished time, completed/requested hands, and available stop/failure summary. The list DTO does not include participant count; load it from game detail when needed or omit it from the list row.
@@ -57,7 +58,7 @@ This document is a plan only. It does not add a frontend, API, or matcher behavi
 - List hands in hand-number order with board, button, status, and compact outcome.
 - Clicking a hand opens `/games/:gameId/hands/:handNumber` or an equivalent detail panel. Show the public board and persisted event/action summary in sequence.
 - If a game has no completed hands, show an explicit in-progress, stopped, or failed state rather than an empty unexplained table.
-- General UI/API reads must not return hole cards. Any future privileged debug view needs a separate explicit authorization design.
+- General live UI/API reads must not return hole cards. Completed-hand review in the local hand viewer may show revealed hole cards persisted at settlement (POK-43); in-progress hands, bot observations, and summaries remain hole-card-free.
 
 ### Start game
 
@@ -75,7 +76,7 @@ Add a dedicated frontend directory (suggested: `admin-ui/`) with its own `packag
 Use React with TypeScript and a lightweight client-side router. Suggested routes:
 
 ```text
-/games                         match list / landing page
+/matches                       match list / landing page
 /matches/:matchId              match detail with its games
 /games/new                     start-match form
 /games/:gameId                game summary and hand list

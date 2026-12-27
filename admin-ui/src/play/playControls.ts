@@ -1,0 +1,73 @@
+import type { PlayLegalActions } from "../api";
+import { parseChips } from "../hand/timeline.ts";
+
+export type PlayMoveKind = "fold" | "check" | "call" | "bet" | "raise_to" | "all_in";
+
+export type LegalControlState = {
+  canFold: boolean;
+  canCheck: boolean;
+  canCall: boolean;
+  canBet: boolean;
+  canRaise: boolean;
+  canAllIn: boolean;
+  toCall: string;
+  minRaiseTo: string | null;
+  maxRaiseTo: string | null;
+  raiseKind: "bet" | "raise_to" | null;
+  raiseLabel: string;
+  defaultTotal: string;
+};
+
+export function deriveLegalControls(
+  legal: PlayLegalActions,
+  options: { currentBet?: string; heroStack?: string; heroStreetContribution?: string } = {},
+): LegalControlState {
+  const toCall = parseChips(legal.to_call);
+  const currentBet = options.currentBet !== undefined ? parseChips(options.currentBet) : toCall > 0n ? 1n : 0n;
+  const hasRaise = legal.min_raise_to !== null && legal.max_raise_to !== null;
+  const canBet = hasRaise && currentBet === 0n;
+  const canRaise = hasRaise && currentBet > 0n;
+  let canAllIn: boolean;
+  if (options.heroStack !== undefined && options.heroStreetContribution !== undefined) {
+    const maxTotal = parseChips(options.heroStreetContribution) + parseChips(options.heroStack);
+    if (maxTotal === 0n) canAllIn = false;
+    else if (maxTotal > currentBet) canAllIn = legal.max_raise_to !== null;
+    else canAllIn = legal.can_call;
+  } else {
+    canAllIn = legal.can_call || legal.max_raise_to !== null;
+  }
+  return {
+    canFold: legal.can_fold,
+    canCheck: legal.can_check,
+    canCall: legal.can_call,
+    canBet,
+    canRaise,
+    canAllIn,
+    toCall: legal.to_call,
+    minRaiseTo: legal.min_raise_to,
+    maxRaiseTo: legal.max_raise_to,
+    raiseKind: canBet ? "bet" : canRaise ? "raise_to" : null,
+    raiseLabel: canBet ? "Bet" : "Raise to",
+    defaultTotal: legal.min_raise_to ?? "",
+  };
+}
+
+export type TotalValidation = { ok: true; total: string } | { ok: false; error: string };
+
+export function validateActionTotal(raw: string, kind: "bet" | "raise_to", legal: PlayLegalActions, currentBet: bigint): TotalValidation {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return { ok: false, error: "Enter a whole-number total." };
+  const total = BigInt(trimmed);
+  if (kind === "bet" && currentBet !== 0n) return { ok: false, error: "Use Raise to when there is already a bet." };
+  if (kind === "raise_to" && currentBet === 0n) return { ok: false, error: "Use Bet when there is no bet yet." };
+  if (legal.min_raise_to === null || legal.max_raise_to === null) return { ok: false, error: "That action is not legal right now." };
+  const min = parseChips(legal.min_raise_to);
+  const max = parseChips(legal.max_raise_to);
+  if (total < min || total > max) return { ok: false, error: `Total must be between ${min.toString()} and ${max.toString()}.` };
+  return { ok: true, total: total.toString() };
+}
+
+export function actionPayload(kind: PlayMoveKind, total?: string): { kind: PlayMoveKind; total?: string } {
+  if (kind === "bet" || kind === "raise_to") return { kind, total: total ?? "" };
+  return { kind };
+}

@@ -81,22 +81,22 @@ trap 'exit 143' TERM
 if [[ -z "${ADMIN_BOT_REGISTRY:-}" ]]; then
   registry="["
   add_bot() {
-    local id="$1" name="$2" player_id="$3" program="$4"
+    local id="$1" name="$2" player_id="$3" program="$4" description="$5"
     if [[ "$registry" != "[" ]]; then
       registry+=","
     fi
-    registry+="{\"id\":\"$id\",\"name\":\"$name\",\"player_id\":$player_id,\"program\":\"$program\",\"args\":[]}"
+    registry+="{\"id\":\"$id\",\"name\":\"$name\",\"player_id\":$player_id,\"program\":\"$program\",\"args\":[],\"description\":\"$description\"}"
   }
 
-  add_bot calling-station-a "Calling Station A" 101 "$repo_dir/target/debug/calling-station"
-  add_bot calling-station-b "Calling Station B" 102 "$repo_dir/target/debug/calling-station"
-  add_bot aggressive-70-a "Aggressive 70 A" 201 "$repo_dir/target/debug/aggressive-70"
-  add_bot aggressive-70-b "Aggressive 70 B" 202 "$repo_dir/target/debug/aggressive-70"
+  add_bot calling-station-a "Calling Station A" 101 "$repo_dir/target/debug/calling-station" "Checks or calls with every hand and never raises."
+  add_bot calling-station-b "Calling Station B" 102 "$repo_dir/target/debug/calling-station" "Checks or calls with every hand and never raises."
+  add_bot aggressive-70-a "Aggressive 70 A" 201 "$repo_dir/target/debug/aggressive-70" "Loose-aggressive profile targeting about 70% preflop entry with value raises."
+  add_bot aggressive-70-b "Aggressive 70 B" 202 "$repo_dir/target/debug/aggressive-70" "Loose-aggressive profile targeting about 70% preflop entry with value raises."
 
   g5_data="${G5_DATA_DIR:-$repo_dir/bots/g5/dist}"
   g5_data="${g5_data/#\~/$HOME}"
   if [[ -x "$repo_dir/bots/g5/run.sh" && -x "$repo_dir/bots/g5/dist/G5.ProtocolAdapter" && -f "$g5_data/full_stats_list_6max.bin" && -f "$g5_data/full_stats_list_hu.bin" ]]; then
-    add_bot g5-a "G5 A" 301 "$repo_dir/bots/g5/run.sh"
+    add_bot g5-a "G5 A" 301 "$repo_dir/bots/g5/run.sh" "G5 6-max bot using Bayesian opponent modeling and expectiminimax search."
   fi
 
   sharingan_ready=0
@@ -143,7 +143,7 @@ if [[ -z "${ADMIN_BOT_REGISTRY:-}" ]]; then
     fi
   fi
   if [[ "$sharingan_ready" == "1" && -x "$repo_dir/bots/sharingan/run.sh" && -x "$repo_dir/bots/sharingan/dist/sharingan-bridge" ]]; then
-    add_bot sharingan-a "Poker Sharingan A" 303 "$repo_dir/bots/sharingan/run.sh"
+    add_bot sharingan-a "Poker Sharingan A" 303 "$repo_dir/bots/sharingan/run.sh" "Poker Sharingan blueprint bridge with optional bounded search."
   fi
 
   cfr_upstream="${CFR_UPSTREAM_DIR:-$HOME/poker-external/CFR-NLHE-6max}"
@@ -164,7 +164,7 @@ if [[ -z "${ADMIN_BOT_REGISTRY:-}" ]]; then
     fi
   fi
   if [[ "$cfr_ready" == "1" ]]; then
-    add_bot cfr-a "CFR NLHE 6max A" 302 "$repo_dir/bots/cfr-nlhe-6max/run.sh"
+    add_bot cfr-a "CFR NLHE 6max A" 302 "$repo_dir/bots/cfr-nlhe-6max/run.sh" "CFR-NLHE-6max research policy adapter for heads-up play."
   fi
 
   noregrets_assets="${NOREGRETS_ASSETS_DIR:-$HOME/poker-external/noregrets-assets}"
@@ -178,7 +178,7 @@ if [[ -z "${ADMIN_BOT_REGISTRY:-}" ]]; then
     noregrets_blueprint="$noregrets_assets/blueprint_30m.bin"
   fi
   if [[ -x "$repo_dir/bots/noregrets/run.sh" && -x "$repo_dir/bots/noregrets/dist/pluribus" && -f "$noregrets_blueprint" ]]; then
-    add_bot noregrets-a "NoRegrets A" 304 "$repo_dir/bots/noregrets/run.sh"
+    add_bot noregrets-a "NoRegrets A" 304 "$repo_dir/bots/noregrets/run.sh" "NoRegrets Pluribus-style blueprint bot for 2-6 player tables."
   fi
 
   registry+="]"
@@ -197,5 +197,5 @@ if ! wait_for_port "Admin UI" "$ui_host" "$ui_port" "$web_pid"; then
   exit 1
 fi
 
-printf 'Poker Admin UI: http://%s:%s\nAdmin BFF WebSocket: %s\n' "$ui_host" "$ui_port" "$VITE_ADMIN_WS"
+printf 'Poker for bots UI: http://%s:%s\nAdmin BFF WebSocket: %s\n' "$ui_host" "$ui_port" "$VITE_ADMIN_WS"
 wait -n "$bff_pid" "$web_pid"

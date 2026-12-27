@@ -21,7 +21,7 @@ Provide a local administration boundary for browsing persisted poker games, crea
 - Return versioned JSON responses with decimal strings for IDs and chip quantities. Bound list sizes and validate all game parameters and bot IDs on the server.
 - Source bot registrations from server-owned startup configuration (`ADMIN_BOT_REGISTRY` JSON). Clients send registered bot IDs only; they never send executable paths or arguments.
 - Accept game creation promptly, persist the game before execution, and run it in a background worker. Push list invalidations and game progress to subscribed clients as lifecycle and hand records change.
-- Publish public game/hand DTOs only. Do not expose hole cards, agent protocol payloads, executable configuration, or raw database debug text as the permanent public contract.
+- Publish public game/hand DTOs only. Do not expose private in-progress hole cards, agent protocol payloads, executable configuration, or raw database debug text; completed-hand detail may expose revealed `hole_cards` for local hand review.
 - Bind to localhost by default. Authentication and non-local deployment are out of scope until an explicit deployment boundary is defined.
 
 ## WebSocket v1 messages
@@ -32,7 +32,7 @@ Supported command types:
 
 - `games.list`: optional status filter, bounded limit, and numeric offset.
 - `matches.list`: optional status filter, bounded limit, and numeric offset; returns match rows with their child games grouped under each match.
-- `matches.get`: match ID; returns the match record with its child games for the match detail view.
+- `matches.get`: match ID; returns the match record with its child games for the match detail view, plus a deduplicated `players` list of every participant across the match's games.
 - Match game rows include `winners` with `player_id` and `name` for the highest final stack in completed or stopped games, so the UI can show per-game winners and count game wins per player.
 - `games.get`: game ID and bounded hand limit.
 - `bots.list`: server-registered launchable bots.

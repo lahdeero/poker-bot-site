@@ -16,10 +16,13 @@ context using decimal strings. An agent error or rejected action stops the match
 context. If fewer than two stacks remain positive, the match stops early.
 
 `SqliteRepository::open` initializes schema migrations and stores registrations, game
-participants, settled hands, event summaries, and final stacks. Agents and credentials remain
-runtime-only. The seed is stored in the game row for deterministic replay. Legacy event/result
-debug summaries remain for diagnostics. Settled hands also store a versioned public JSON summary
-for Admin BFF reads, with board/action/award information and no hole cards.
+participants, settled hands, event summaries, and final stacks. Every stored hand row has a
+unique `uuid` (UUID v4) backed by an index; existing rows are backfilled during migration, and
+the same `uuid` is included in the stored and live public hand JSON for Admin UI display. Agents
+and credentials remain runtime-only. The seed is stored in the game row for deterministic
+replay. Legacy event/result debug summaries remain for diagnostics. Settled hands also store a
+versioned public JSON summary for Admin BFF reads, with board/action/award information and no
+hole cards.
 
 Run the example from this directory with `cargo run --example play_game`. The example uses an
 in-memory database; replace it with `SqliteRepository::open("matches.sqlite")` for local storage.
@@ -43,3 +46,7 @@ G5). The report includes the hero bot's legal-action rate, first-response/warm
 latency, VPIP/PFR/three-bet context, and chip EV with confidence intervals. The example
 is development tooling only; `matcher`'s runtime library does not depend on
 `aggressive-70`.
+
+## Live play control hooks
+
+`MatchRepository` provides default no-op hooks used by the Admin BFF Play-with-bots flow without changing bot-only games: `before_hand` can return `HandControl::Leave` at a between-hands boundary, and `on_hand_state` observes each decision point with the public hand context and game view. `PlayerAgent::take_leave_request` lets an agent request stopping after the current hand settles; when set (or when `before_hand` returns `Leave`), `play_game` records the completed hand and returns `StopReason::PlayerLeft`. SQLite persistence stores that stop reason with game status `stopped`, preserving completed hands for review.
