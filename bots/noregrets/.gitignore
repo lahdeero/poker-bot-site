@@ -1,0 +1,9 @@
+# Local upstream checkout, build output, and large trained artifacts.
+dist/
+.upstream/
+__pycache__/
+*.pyc
+*.bin
+*.plcp
+*.sha256
+*.meta.txt

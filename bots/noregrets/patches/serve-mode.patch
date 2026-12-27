@@ -1,0 +1,1397 @@
+diff --git a/src/main.rs b/src/main.rs
+index 3c163ca..58873d7 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -17,6 +17,7 @@ mod play;
+ mod portfolio;
+ mod river;
+ mod search;
++mod serve;
+ mod slumbot;
+ mod table;
+ mod turn;
+@@ -216,6 +217,35 @@ enum Cmd {
+         #[arg(long, default_value_t = 42)]
+         seed: u64,
+     },
++    /// Run a Protocol v1 JSON Lines decision server on stdin/stdout.
++    Serve {
++        #[arg(long, default_value = "blueprint.bin")]
++        blueprint: String,
++        /// Bots play the raw blueprint (no online resolving).
++        #[arg(long)]
++        no_search: bool,
++        /// Time budget per searched decision, in milliseconds.
++        #[arg(long, default_value_t = 2_000)]
++        search_ms: u64,
++        /// Model opponents as lambda-rational (logit QRE) during search:
++        /// 0 = uniform random, higher = more rational; omit for equilibrium.
++        #[arg(long)]
++        qre_lambda: Option<f64>,
++        /// Belief-state value net enabling ReBeL-style flop solving.
++        #[arg(long)]
++        value_net: Option<String>,
++        /// Safe (gadget) river resolving with rollout-estimated safety values.
++        #[arg(long)]
++        safe_resolve: bool,
++        /// Metareasoning: probe-solve first and exit early on already-pure decisions.
++        #[arg(long)]
++        adaptive_search: bool,
++        /// Sample from the mixed strategy instead of deterministic argmax.
++        #[arg(long)]
++        sample: bool,
++        #[arg(long, default_value_t = 42)]
++        seed: u64,
++    },
+     /// Measure blueprint winrate against baseline opponents (mbb/hand).
+     Eval {
+         #[arg(long, default_value = "blueprint.bin")]
+@@ -800,6 +830,35 @@ fn main() {
+             play::play(&policy, &opts);
+         }
+ 
++        Cmd::Serve {
++            blueprint,
++            no_search,
++            search_ms,
++            qre_lambda,
++            value_net,
++            safe_resolve,
++            adaptive_search,
++            sample,
++            seed,
++        } => {
++            let opts = serve::ServeOpts {
++                blueprint,
++                search: (!no_search).then_some(SearchParams {
++                    time_ms: search_ms,
++                    qre_lambda,
++                    safe_resolve,
++                    adaptive: adaptive_search,
++                    ..SearchParams::default()
++                }),
++                value_net,
++                seed,
++                sample,
++            };
++            std::process::exit(match serve::serve(opts) {
++                std::process::ExitCode::SUCCESS => 0,
++                _ => 1,
++            });
++        }
+         Cmd::Eval {
+             blueprint,
+             hands,
+diff --git a/src/serve.rs b/src/serve.rs
+new file mode 100644
+index 0000000..752aef2
+--- /dev/null
++++ b/src/serve.rs
+@@ -0,0 +1,1307 @@
++//! Protocol v1 JSON Lines decision server for NoRegrets.
++//!
++//! Reads one Protocol v1 `decision_request` per stdin line, reconstructs the
++//! public hand state (button, blinds, starting stacks, board, ordered
++//! actions, own hole cards) into NoRegrets' `Table`/`RangeTracker`, asks the
++//! blueprint or online search for a decision, maps it through the
++//! authoritative `legal_actions`, and writes exactly one JSON response line
++//! to stdout. Diagnostics go to stderr only; stdout is protocol-only.
++
++use crate::abstraction::{AbsAction, Abstraction};
++use crate::bot::{Policy, SearchParams, SearchSession};
++use crate::cards::{parse_card, Card};
++use crate::cfr::{sample_index, Blueprint, TrainConfig};
++use crate::engine::{Hand, HandConfig, PlayerAction, Street};
++use crate::search::RangeTracker;
++use crate::table::{RoundRoot, Table};
++use crate::valuenet::ValueNet;
++use rand::rngs::SmallRng;
++use rand::SeedableRng;
++use serde_json::{json, Map, Value};
++use std::collections::{HashMap, HashSet};
++use std::hash::{Hash, Hasher};
++use std::io::{self, BufRead, BufWriter, Write};
++use std::process::ExitCode;
++use std::sync::Arc;
++use std::time::Instant;
++
++const MAX_CHIPS: u64 = u32::MAX as u64;
++
++pub struct ServeOpts {
++    pub blueprint: String,
++    pub search: Option<SearchParams>,
++    pub value_net: Option<String>,
++    pub seed: u64,
++    pub sample: bool,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++struct LegalActions {
++    to_call: u64,
++    can_fold: bool,
++    can_check: bool,
++    can_call: bool,
++    min_raise_to: Option<u64>,
++    max_raise_to: Option<u64>,
++}
++
++#[derive(Clone, Debug)]
++struct StackEntry {
++    player_id: String,
++    seat: u16,
++    stack: u64,
++}
++
++#[derive(Clone, Debug)]
++struct HistoryAction {
++    street: String,
++    player_id: String,
++    kind: String,
++    total: u64,
++}
++
++#[derive(Clone, Debug)]
++struct HandContext {
++    button_player_id: String,
++    small_blind: u64,
++    big_blind: u64,
++    starting_stacks: Vec<StackEntry>,
++    actions: Vec<HistoryAction>,
++}
++
++#[derive(Clone, Debug)]
++struct ObservedPlayer {
++    id: String,
++    seat: u16,
++    stack: u64,
++    street_contribution: u64,
++    total_contribution: u64,
++    folded: bool,
++    all_in: bool,
++}
++
++#[derive(Clone, Debug)]
++struct Observation {
++    street: String,
++    board: Vec<Card>,
++    pot: u64,
++    players: Vec<ObservedPlayer>,
++    legal: LegalActions,
++}
++
++#[derive(Clone, Debug)]
++struct ParsedRequest {
++    request_id: String,
++    hand_id: String,
++    player_id: String,
++    hand: HandContext,
++    observation: Observation,
++    own_cards: [Card; 2],
++}
++
++struct PreparedRequest {
++    request_id: String,
++    hand_id: String,
++    legal: LegalActions,
++    current_bet: u64,
++    table: Table,
++    tracker: RangeTracker,
++    cfg: HandConfig,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++struct ProtocolAction {
++    kind: &'static str,
++    total: Option<u64>,
++}
++
++impl ProtocolAction {
++    fn to_response_json(&self, request_id: &str) -> Value {
++        let mut action = Map::new();
++        action.insert("kind".to_string(), Value::String(self.kind.to_string()));
++        if let Some(total) = self.total {
++            action.insert("total".to_string(), Value::String(total.to_string()));
++        }
++        json!({
++            "protocol_version": 1,
++            "type": "decision",
++            "request_id": request_id,
++            "action": Value::Object(action),
++        })
++    }
++}
++
++fn debug_enabled() -> bool {
++    matches!(
++        std::env::var("NOREGRETS_ADAPTER_DEBUG")
++            .unwrap_or_default()
++            .to_ascii_lowercase()
++            .as_str(),
++        "1" | "true" | "yes" | "on"
++    )
++}
++
++fn as_object<'a>(value: &'a Value, path: &str) -> Result<&'a Map<String, Value>, String> {
++    value
++        .as_object()
++        .ok_or_else(|| format!("{path} must be an object"))
++}
++
++fn required<'a>(object: &'a Map<String, Value>, key: &str, path: &str) -> Result<&'a Value, String> {
++    object
++        .get(key)
++        .ok_or_else(|| format!("{path}.{key} is required"))
++}
++
++fn required_str<'a>(
++    object: &'a Map<String, Value>,
++    key: &str,
++    path: &str,
++) -> Result<&'a str, String> {
++    required(object, key, path)?
++        .as_str()
++        .ok_or_else(|| format!("{path}.{key} must be a string"))
++}
++
++fn required_bool(object: &Map<String, Value>, key: &str, path: &str) -> Result<bool, String> {
++    required(object, key, path)?
++        .as_bool()
++        .ok_or_else(|| format!("{path}.{key} must be a boolean"))
++}
++
++fn decimal_value(value: &Value, path: &str, minimum: u64) -> Result<u64, String> {
++    let text = value
++        .as_str()
++        .ok_or_else(|| format!("{path} must be a decimal string"))?;
++    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
++        return Err(format!("{path} must be an unsigned decimal string"));
++    }
++    let parsed: u64 = text
++        .parse()
++        .map_err(|_| format!("{path} exceeds the supported unsigned 64-bit chip range"))?;
++    if parsed < minimum {
++        return Err(format!("{path} must be at least {minimum}"));
++    }
++    Ok(parsed)
++}
++
++fn decimal_field(
++    object: &Map<String, Value>,
++    key: &str,
++    path: &str,
++    minimum: u64,
++) -> Result<u64, String> {
++    decimal_value(
++        required(object, key, path)?,
++        &format!("{path}.{key}"),
++        minimum,
++    )
++}
++
++fn decimal_player_id(object: &Map<String, Value>, key: &str, path: &str) -> Result<String, String> {
++    let value = required_str(object, key, path)?;
++    if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
++        return Err(format!("{path}.{key} must be an unsigned decimal string"));
++    }
++    value
++        .parse::<u64>()
++        .map_err(|_| format!("{path}.{key} exceeds the supported unsigned 64-bit range"))?;
++    Ok(value.to_string())
++}
++
++fn seat_value(value: &Value, path: &str) -> Result<u16, String> {
++    let seat = value
++        .as_u64()
++        .ok_or_else(|| format!("{path} must be a nonnegative integer"))?;
++    if seat > u16::MAX as u64 {
++        return Err(format!("{path} exceeds the supported seat range"));
++    }
++    Ok(seat as u16)
++}
++
++fn required_seat(object: &Map<String, Value>, key: &str, path: &str) -> Result<u16, String> {
++    seat_value(required(object, key, path)?, &format!("{path}.{key}"))
++}
++
++fn valid_street(street: &str) -> bool {
++    matches!(street, "preflop" | "flop" | "turn" | "river")
++}
++
++fn expected_board_len(street: &str) -> Option<usize> {
++    match street {
++        "preflop" => Some(0),
++        "flop" => Some(3),
++        "turn" => Some(4),
++        "river" => Some(5),
++        _ => None,
++    }
++}
++
++fn street_label(street: Street) -> &'static str {
++    match street {
++        Street::Preflop => "preflop",
++        Street::Flop => "flop",
++        Street::Turn => "turn",
++        Street::River => "river",
++    }
++}
++
++fn engine_street(street: &str) -> Result<Street, String> {
++    match street {
++        "preflop" => Ok(Street::Preflop),
++        "flop" => Ok(Street::Flop),
++        "turn" => Ok(Street::Turn),
++        "river" => Ok(Street::River),
++        _ => Err(format!("unsupported street {street:?}")),
++    }
++}
++
++fn valid_history_kind(kind: &str) -> bool {
++    matches!(
++        kind,
++        "post_small_blind"
++            | "post_big_blind"
++            | "fold"
++            | "check"
++            | "call"
++            | "bet"
++            | "raise_to"
++            | "all_in"
++    )
++}
++
++fn parse_card_code(value: &Value, path: &str) -> Result<Card, String> {
++    let text = value
++        .as_str()
++        .ok_or_else(|| format!("{path} must be a card string"))?;
++    if text.len() != 2 {
++        return Err(format!("{path} is not a valid card code"));
++    }
++    parse_card(text).ok_or_else(|| format!("{path} is not a valid card code"))
++}
++
++fn parse_stacks(value: &Value, path: &str) -> Result<Vec<StackEntry>, String> {
++    let array = value
++        .as_array()
++        .ok_or_else(|| format!("{path} must be an array"))?;
++    if array.is_empty() {
++        return Err(format!("{path} must not be empty"));
++    }
++    let mut ids = HashSet::new();
++    let mut seats = HashSet::new();
++    let mut stacks = Vec::with_capacity(array.len());
++    for (index, item) in array.iter().enumerate() {
++        let item_path = format!("{path}[{index}]");
++        let object = as_object(item, &item_path)?;
++        let player_id = decimal_player_id(object, "player_id", &item_path)?;
++        let seat = required_seat(object, "seat", &item_path)?;
++        let stack = decimal_field(object, "stack", &item_path, 0)?;
++        if !ids.insert(player_id.clone()) {
++            return Err(format!(
++                "{item_path}.player_id duplicates another starting stack"
++            ));
++        }
++        if !seats.insert(seat) {
++            return Err(format!("{item_path}.seat duplicates another starting stack"));
++        }
++        stacks.push(StackEntry {
++            player_id,
++            seat,
++            stack,
++        });
++    }
++    Ok(stacks)
++}
++
++fn parse_history_actions(value: &Value, path: &str) -> Result<Vec<HistoryAction>, String> {
++    let array = value
++        .as_array()
++        .ok_or_else(|| format!("{path} must be an array"))?;
++    let mut actions = Vec::with_capacity(array.len());
++    for (index, item) in array.iter().enumerate() {
++        let item_path = format!("{path}[{index}]");
++        let object = as_object(item, &item_path)?;
++        let street = required_str(object, "street", &item_path)?.to_string();
++        if !valid_street(&street) {
++            return Err(format!("{item_path}.street is not a supported street"));
++        }
++        let player_id = decimal_player_id(object, "player_id", &item_path)?;
++        let kind = required_str(object, "kind", &item_path)?.to_string();
++        if !valid_history_kind(&kind) {
++            return Err(format!(
++                "{item_path}.kind is not a supported public action kind"
++            ));
++        }
++        let total = decimal_field(object, "total", &item_path, 0)?;
++        actions.push(HistoryAction {
++            street,
++            player_id,
++            kind,
++            total,
++        });
++    }
++    Ok(actions)
++}
++
++fn parse_hand_context(
++    value: &Value,
++    envelope_hand_id: &str,
++    path: &str,
++) -> Result<HandContext, String> {
++    let object = as_object(value, path)?;
++    decimal_field(object, "hand_number", path, 0)?;
++    let hand_id = required_str(object, "hand_id", path)?;
++    if hand_id.is_empty() || !hand_id.bytes().all(|byte| byte.is_ascii_digit()) {
++        return Err(format!("{path}.hand_id must be an unsigned decimal string"));
++    }
++    hand_id
++        .parse::<u64>()
++        .map_err(|_| format!("{path}.hand_id exceeds the supported unsigned 64-bit range"))?;
++    if hand_id != envelope_hand_id {
++        return Err(format!("{path}.hand_id does not match request.hand_id"));
++    }
++    let button_player_id = decimal_player_id(object, "button_player_id", path)?;
++    let small_blind = decimal_field(object, "small_blind", path, 1)?;
++    let big_blind = decimal_field(object, "big_blind", path, 1)?;
++    if small_blind > big_blind {
++        return Err(format!("{path}.small_blind must not exceed {path}.big_blind"));
++    }
++    let starting_stacks = parse_stacks(
++        required(object, "starting_stacks", path)?,
++        &format!("{path}.starting_stacks"),
++    )?;
++    let actions = parse_history_actions(
++        required(object, "actions", path)?,
++        &format!("{path}.actions"),
++    )?;
++    Ok(HandContext {
++        button_player_id,
++        small_blind,
++        big_blind,
++        starting_stacks,
++        actions,
++    })
++}
++
++fn parse_board(value: &Value, street: &str, path: &str) -> Result<Vec<Card>, String> {
++    let array = value
++        .as_array()
++        .ok_or_else(|| format!("{path} must be an array"))?;
++    let expected =
++        expected_board_len(street).ok_or_else(|| "request.observation.street is not a supported street".to_string())?;
++    if array.len() != expected {
++        return Err(format!(
++            "{path} must contain {expected} cards for {street}, got {}",
++            array.len()
++        ));
++    }
++    let mut cards = Vec::with_capacity(array.len());
++    let mut seen = HashSet::new();
++    for (index, item) in array.iter().enumerate() {
++        let item_path = format!("{path}[{index}]");
++        let card = parse_card_code(item, &item_path)?;
++        if !seen.insert(card) {
++            return Err(format!("{path} contains a duplicate card"));
++        }
++        cards.push(card);
++    }
++    Ok(cards)
++}
++
++fn parse_own_cards(value: &Value, path: &str) -> Result<[Card; 2], String> {
++    let array = value
++        .as_array()
++        .ok_or_else(|| format!("{path} must be an array"))?;
++    if array.len() != 2 {
++        return Err(format!("{path} must contain exactly two cards"));
++    }
++    let first = parse_card_code(&array[0], &format!("{path}[0]"))?;
++    let second = parse_card_code(&array[1], &format!("{path}[1]"))?;
++    if first == second {
++        return Err(format!("{path} must contain two distinct cards"));
++    }
++    Ok([first, second])
++}
++
++fn parse_observation(
++    value: &Value,
++    player_id: &str,
++    path: &str,
++) -> Result<(Observation, [Card; 2]), String> {
++    let object = as_object(value, path)?;
++    let street = required_str(object, "street", path)?.to_string();
++    if !valid_street(&street) {
++        return Err(format!("{path}.street is not a supported street"));
++    }
++    let board = parse_board(
++        required(object, "board", path)?,
++        &street,
++        &format!("{path}.board"),
++    )?;
++    let pot = decimal_field(object, "pot", path, 0)?;
++    let actor = decimal_player_id(object, "actor", path)?;
++    if actor != player_id {
++        return Err(format!("{path}.actor must match request.player_id"));
++    }
++    let players_value = required(object, "players", path)?
++        .as_array()
++        .ok_or_else(|| format!("{path}.players must be an array"))?;
++    if players_value.len() < 2 {
++        return Err(format!("{path}.players must contain at least two players"));
++    }
++    let mut ids = HashSet::new();
++    let mut seats = HashSet::new();
++    let mut players = Vec::with_capacity(players_value.len());
++    let mut own_cards = None;
++    for (index, item) in players_value.iter().enumerate() {
++        let item_path = format!("{path}.players[{index}]");
++        let player = as_object(item, &item_path)?;
++        let id = decimal_player_id(player, "id", &item_path)?;
++        let seat = required_seat(player, "seat", &item_path)?;
++        let stack = decimal_field(player, "stack", &item_path, 0)?;
++        let street_contribution = decimal_field(player, "street_contribution", &item_path, 0)?;
++        let total_contribution = decimal_field(player, "total_contribution", &item_path, 0)?;
++        let folded = required_bool(player, "folded", &item_path)?;
++        let all_in = required_bool(player, "all_in", &item_path)?;
++        if !ids.insert(id.clone()) {
++            return Err(format!("{item_path}.id duplicates another observed player"));
++        }
++        if !seats.insert(seat) {
++            return Err(format!("{item_path}.seat duplicates another observed player"));
++        }
++        if id == player_id {
++            let cards = parse_own_cards(
++                required(player, "hole_cards", &item_path)?,
++                &format!("{item_path}.hole_cards"),
++            )?;
++            own_cards = Some(cards);
++        }
++        // Opponent hole_cards are deliberately never read, validated, or retained.
++        players.push(ObservedPlayer {
++            id,
++            seat,
++            stack,
++            street_contribution,
++            total_contribution,
++            folded,
++            all_in,
++        });
++    }
++    let own_cards = own_cards
++        .ok_or_else(|| format!("{path}.players does not contain acting player_id {player_id}"))?;
++    for card in &own_cards {
++        if board.contains(card) {
++            return Err(format!("{path} own hole cards overlap with the board"));
++        }
++    }
++    let legal = parse_legal_actions(
++        required(object, "legal_actions", path)?,
++        &format!("{path}.legal_actions"),
++    )?;
++    Ok((
++        Observation {
++            street,
++            board,
++            pot,
++            players,
++            legal,
++        },
++        own_cards,
++    ))
++}
++
++fn parse_legal_actions(value: &Value, path: &str) -> Result<LegalActions, String> {
++    let object = as_object(value, path)?;
++    let to_call = decimal_field(object, "to_call", path, 0)?;
++    let can_fold = required_bool(object, "can_fold", path)?;
++    let can_check = required_bool(object, "can_check", path)?;
++    let can_call = required_bool(object, "can_call", path)?;
++    let parse_bound = |key: &str| -> Result<Option<u64>, String> {
++        match object.get(key) {
++            None => Ok(None),
++            Some(Value::Null) => Ok(None),
++            Some(value) => Ok(Some(decimal_value(
++                value,
++                &format!("{path}.{key}"),
++                1,
++            )?)),
++        }
++    };
++    let min_raise_to = parse_bound("min_raise_to")?;
++    let max_raise_to = parse_bound("max_raise_to")?;
++    if min_raise_to.is_some() != max_raise_to.is_some() {
++        return Err(format!(
++            "{path}.min_raise_to and {path}.max_raise_to must both be present or both be null"
++        ));
++    }
++    if let (Some(min), Some(max)) = (min_raise_to, max_raise_to) {
++        if min > max {
++            return Err(format!("{path}.min_raise_to must not exceed max_raise_to"));
++        }
++    }
++    if can_check == can_call {
++        return Err(format!(
++            "{path}.can_check and {path}.can_call must describe exactly one check-or-call option"
++        ));
++    }
++    if can_check != (to_call == 0) {
++        return Err(format!(
++            "{path}.can_check must be true exactly when to_call is zero"
++        ));
++    }
++    if can_call != (to_call > 0) {
++        return Err(format!(
++            "{path}.can_call must be true exactly when to_call is positive"
++        ));
++    }
++    Ok(LegalActions {
++        to_call,
++        can_fold,
++        can_check,
++        can_call,
++        min_raise_to,
++        max_raise_to,
++    })
++}
++
++fn validate_context_consistency(
++    hand: &HandContext,
++    observation: &Observation,
++) -> Result<(), String> {
++    let mut starting = HashMap::new();
++    for entry in &hand.starting_stacks {
++        starting.insert(entry.player_id.as_str(), entry.seat);
++    }
++    if starting.len() != observation.players.len() {
++        return Err(
++            "request.hand.starting_stacks and request.observation.players must describe the same players"
++                .into(),
++        );
++    }
++    for player in &observation.players {
++        match starting.get(player.id.as_str()) {
++            Some(seat) if *seat == player.seat => {}
++            Some(_) => {
++                return Err(format!(
++                    "observed player {} has a seat that differs from starting_stacks",
++                    player.id
++                ))
++            }
++            None => {
++                return Err(format!(
++                    "observed player {} is missing from request.hand.starting_stacks",
++                    player.id
++                ))
++            }
++        }
++    }
++    Ok(())
++}
++
++fn parse_request(line: &str) -> Result<ParsedRequest, String> {
++    let root: Value = serde_json::from_str(line).map_err(|error| format!("invalid JSON: {error}"))?;
++    let object = as_object(&root, "request")?;
++    let version = required(object, "protocol_version", "request")?
++        .as_u64()
++        .ok_or("request.protocol_version must be the integer 1")?;
++    if version != 1 {
++        return Err(format!("unsupported protocol_version {version}; expected 1"));
++    }
++    let message_type = required_str(object, "type", "request")?;
++    if message_type != "decision_request" {
++        return Err(format!("unsupported message type {message_type:?}"));
++    }
++    let request_id = required_str(object, "request_id", "request")?.to_string();
++    decimal_player_id(object, "game_id", "request")?;
++    let hand_id = decimal_player_id(object, "hand_id", "request")?;
++    let player_id = decimal_player_id(object, "player_id", "request")?;
++
++    let hand_value = object
++        .get("hand")
++        .ok_or("missing request.hand context; NoRegrets requires Protocol v1 public hand history")?;
++    let hand = parse_hand_context(hand_value, &hand_id, "request.hand")?;
++    let (observation, own_cards) = parse_observation(
++        required(object, "observation", "request")?,
++        &player_id,
++        "request.observation",
++    )?;
++    validate_context_consistency(&hand, &observation)?;
++
++    Ok(ParsedRequest {
++        request_id,
++        hand_id,
++        player_id,
++        hand,
++        observation,
++        own_cards,
++    })
++}
++
++fn build_deck(
++    n: usize,
++    hero_seat: usize,
++    own_cards: [Card; 2],
++    board: &[Card],
++) -> [Card; 52] {
++    let mut used = [false; 52];
++    for &card in &own_cards {
++        used[card as usize] = true;
++    }
++    for &card in board {
++        used[card as usize] = true;
++    }
++    let mut unused: Vec<Card> = (0..52u8).filter(|&card| !used[card as usize]).collect();
++    let mut next_unused = || {
++        if let Some(card) = unused.pop() {
++            card
++        } else {
++            0
++        }
++    };
++    let mut deck = [0u8; 52];
++    for seat in 0..n {
++        if seat == hero_seat {
++            deck[2 * seat] = own_cards[0];
++            deck[2 * seat + 1] = own_cards[1];
++        } else {
++            deck[2 * seat] = next_unused();
++            deck[2 * seat + 1] = next_unused();
++        }
++    }
++    let base = 2 * n;
++    for i in 0..5 {
++        deck[base + i] = if i < board.len() {
++            board[i]
++        } else {
++            next_unused()
++        };
++    }
++    for slot in deck.iter_mut().skip(base + 5) {
++        *slot = next_unused();
++    }
++    deck
++}
++
++fn apply_history_action(
++    action: &HistoryAction,
++    actor: usize,
++    table: &mut Table,
++    tracker: &mut RangeTracker,
++    policy: &Policy,
++) -> Result<(), String> {
++    let street = engine_street(&action.street)?;
++    if table.real.street() != street {
++        return Err(format!(
++            "history action street {} does not match reconstructed street {}",
++            action.street,
++            street_label(table.real.street())
++        ));
++    }
++    if table.real.is_terminal() {
++        return Err("history contains an action after the hand became terminal".into());
++    }
++    if table.real.to_act() != actor {
++        return Err(format!(
++            "history action by player does not match the seat to act (expected {}, got {})",
++            table.real.to_act(),
++            actor
++        ));
++    }
++    if action.total > MAX_CHIPS {
++        return Err("history action total exceeds the supported 32-bit chip range".into());
++    }
++    let total = action.total;
++    let to_call = table.real.to_call() as u64;
++    let street_commit = table.real.street_commit(actor) as u64;
++    let stack = table.real.stack(actor) as u64;
++    let current_bet = table.real.current_bet() as u64;
++    let concrete = match action.kind.as_str() {
++        "fold" => {
++            if to_call == 0 {
++                return Err(
++                    "history contains fold when checking is free, which NoRegrets treats as a check"
++                        .into(),
++                );
++            }
++            if total != street_commit {
++                return Err("fold total must equal the actor's street contribution".into());
++            }
++            PlayerAction::Fold
++        }
++        "check" => {
++            if to_call != 0 {
++                return Err("history contains check while facing a bet".into());
++            }
++            if total != street_commit {
++                return Err("check total must equal the actor's street contribution".into());
++            }
++            PlayerAction::CheckCall
++        }
++        "call" => {
++            if to_call == 0 {
++                return Err("history contains call when checking is free".into());
++            }
++            let expected = street_commit + to_call.min(stack);
++            if total != expected {
++                return Err("call total does not match the legal call amount".into());
++            }
++            PlayerAction::CheckCall
++        }
++        "bet" => {
++            if current_bet != 0 {
++                return Err("history contains bet while a bet is already outstanding".into());
++            }
++            let (lo, hi) = table
++                .real
++                .raise_bounds()
++                .ok_or("history contains bet with no legal raise")?;
++            if total < lo as u64 || total > hi as u64 {
++                return Err("bet total is outside the legal raise bounds".into());
++            }
++            PlayerAction::RaiseTo(total as u32)
++        }
++        "raise_to" => {
++            if current_bet == 0 {
++                return Err("history contains raise_to when no bet is outstanding".into());
++            }
++            let (lo, hi) = table
++                .real
++                .raise_bounds()
++                .ok_or("history contains raise_to with no legal raise")?;
++            if total <= current_bet || total < lo as u64 || total > hi as u64 {
++                return Err("raise_to total is outside the legal raise bounds".into());
++            }
++            PlayerAction::RaiseTo(total as u32)
++        }
++        "all_in" => {
++            let max_to = street_commit + stack;
++            if total != max_to {
++                return Err("all_in total must equal the actor's maximum street contribution".into());
++            }
++            if max_to <= current_bet {
++                PlayerAction::CheckCall
++            } else {
++                let (_, hi) = table
++                    .real
++                    .raise_bounds()
++                    .ok_or("history contains all_in with no legal raise")?;
++                if total != hi as u64 {
++                    return Err("all_in total does not match the actor's maximum contribution".into());
++                }
++                PlayerAction::RaiseTo(total as u32)
++            }
++        }
++        other => return Err(format!("unsupported history action kind {other:?}")),
++    };
++
++    let board_before = table.real.board().len();
++    let abs_a = table.map_concrete(concrete, &policy.abs);
++    tracker.observe(
++        actor,
++        abs_a,
++        &table.shadow,
++        &table.hist,
++        &policy.blueprint,
++        &policy.abs,
++    );
++    table.apply_concrete(concrete, &policy.abs);
++    let board = table.real.board();
++    if board.len() > board_before {
++        tracker.exclude(&board[board_before..]);
++    }
++    Ok(())
++}
++
++fn prepare_request(request: ParsedRequest, policy: &Policy) -> Result<PreparedRequest, String> {
++    let mut dealt: Vec<&StackEntry> = request
++        .hand
++        .starting_stacks
++        .iter()
++        .filter(|entry| entry.stack > 0)
++        .collect();
++    dealt.sort_by_key(|entry| entry.seat);
++    if !(2..=6).contains(&dealt.len()) {
++        return Err(format!(
++            "NoRegrets supports 2 to 6 dealt-in players; found {}",
++            dealt.len()
++        ));
++    }
++    for entry in &dealt {
++        if entry.stack > MAX_CHIPS {
++            return Err(format!(
++                "starting stack for player {} exceeds the supported 32-bit chip range",
++                entry.player_id
++            ));
++        }
++    }
++    let mut seats: HashMap<&str, usize> = HashMap::new();
++    let mut stacks: Vec<u32> = Vec::with_capacity(dealt.len());
++    for (index, entry) in dealt.iter().enumerate() {
++        seats.insert(entry.player_id.as_str(), index);
++        stacks.push(entry.stack as u32);
++    }
++    let hero_seat = *seats
++        .get(request.player_id.as_str())
++        .ok_or("request.player_id is not among the dealt-in players")?;
++    let button = *seats
++        .get(request.hand.button_player_id.as_str())
++        .ok_or("request.hand.button_player_id is not among the dealt-in players")?;
++    if request.observation.street != "preflop" && request.observation.board.is_empty() {
++        return Err("postflop observation is missing its board".into());
++    }
++    if request.hand.small_blind > MAX_CHIPS || request.hand.big_blind > MAX_CHIPS {
++        return Err("blinds exceed the supported 32-bit chip range".into());
++    }
++    let cfg = HandConfig {
++        num_players: dealt.len(),
++        stack: 0,
++        sb: request.hand.small_blind as u32,
++        bb: request.hand.big_blind as u32,
++    };
++    let deck = build_deck(
++        dealt.len(),
++        hero_seat,
++        request.own_cards,
++        &request.observation.board,
++    );
++    let hand = Hand::new_with_stacks(&cfg, button, deck, &stacks);
++
++    let n = dealt.len();
++    let (sb_seat, bb_seat) = if n == 2 {
++        (button, (button + 1) % n)
++    } else {
++        ((button + 1) % n, (button + 2) % n)
++    };
++    if request.hand.actions.len() < 2 {
++        return Err("request.hand.actions must include both blind posts".into());
++    }
++    let check_blind = |index: usize,
++                       seat: usize,
++                       kind: &str,
++                       expected_total: u64|
++     -> Result<(), String> {
++        let action = &request.hand.actions[index];
++        if action.street != "preflop" || action.kind != kind {
++            return Err(format!(
++                "request.hand.actions[{index}] must be the {kind} post"
++            ));
++        }
++        let mapped = seats
++            .get(action.player_id.as_str())
++            .ok_or_else(|| format!("request.hand.actions[{index}] references a player not dealt in"))?;
++        if *mapped != seat {
++            return Err(format!(
++                "request.hand.actions[{index}] blind post is by the wrong seat"
++            ));
++        }
++        if action.total != expected_total {
++            return Err(format!(
++                "request.hand.actions[{index}] blind total does not match the blind amount"
++            ));
++        }
++        Ok(())
++    };
++    check_blind(
++        0,
++        sb_seat,
++        "post_small_blind",
++        request.hand.small_blind.min(stacks[sb_seat] as u64),
++    )?;
++    check_blind(
++        1,
++        bb_seat,
++        "post_big_blind",
++        request.hand.big_blind.min(stacks[bb_seat] as u64),
++    )?;
++
++    let real = hand;
++    let mut table = Table {
++        shadow: real.clone(),
++        round: RoundRoot {
++            real: real.clone(),
++            hist_len: 0,
++            actions: Vec::new(),
++        },
++        real,
++        hist: Vec::with_capacity(32),
++    };
++    let mut tracker = RangeTracker::new(n).with_widening();
++    for (index, action) in request.hand.actions.iter().enumerate().skip(2) {
++        if action.kind == "post_small_blind" || action.kind == "post_big_blind" {
++            return Err(format!(
++                "request.hand.actions[{index}] contains a blind post after preflop start"
++            ));
++        }
++        let actor = *seats.get(action.player_id.as_str()).ok_or_else(|| {
++            format!("request.hand.actions[{index}] references a player not dealt in")
++        })?;
++        apply_history_action(action, actor, &mut table, &mut tracker, policy)
++            .map_err(|error| format!("request.hand.actions[{index}]: {error}"))?;
++    }
++
++    if table.real.is_terminal() {
++        return Err("reconstructed hand is terminal; no decision is possible".into());
++    }
++    if table.real.to_act() != hero_seat {
++        return Err("reconstructed hand does not make the requesting player the actor".into());
++    }
++    if table.real.street() != engine_street(&request.observation.street)? {
++        return Err("reconstructed street does not match request.observation.street".into());
++    }
++    if table.real.board() != request.observation.board.as_slice() {
++        return Err("reconstructed board does not match request.observation.board".into());
++    }
++    if table.real.pot() as u64 != request.observation.pot {
++        return Err("reconstructed pot does not match request.observation.pot".into());
++    }
++    let mut observed_by_id: HashMap<&str, &ObservedPlayer> = HashMap::new();
++    for player in &request.observation.players {
++        observed_by_id.insert(player.id.as_str(), player);
++    }
++    for entry in &request.hand.starting_stacks {
++        let observed = observed_by_id
++            .get(entry.player_id.as_str())
++            .ok_or("observed players do not match starting stacks")?;
++        if entry.stack == 0 {
++            if observed.stack != 0
++                || observed.street_contribution != 0
++                || observed.total_contribution != 0
++                || !observed.folded
++                || !observed.all_in
++            {
++                return Err(format!(
++                    "zero-stack player {} must be folded and all-in with zero contributions",
++                    entry.player_id
++                ));
++            }
++            continue;
++        }
++        let seat = *seats
++            .get(entry.player_id.as_str())
++            .ok_or("dealt-in player missing from dense seat map")?;
++        if observed.stack != table.real.stack(seat) as u64
++            || observed.street_contribution != table.real.street_commit(seat) as u64
++            || observed.total_contribution != table.real.hand_commit(seat) as u64
++            || observed.folded != table.real.folded(seat)
++            || observed.all_in != table.real.all_in(seat)
++        {
++            return Err(format!(
++                "observed state for player {} does not match the reconstructed hand",
++                entry.player_id
++            ));
++        }
++    }
++    let legal = request.observation.legal;
++    if legal.to_call != table.real.to_call() as u64 {
++        return Err("legal_actions.to_call does not match the reconstructed hand".into());
++    }
++    if legal.can_check != table.real.can_check() {
++        return Err("legal_actions.can_check does not match the reconstructed hand".into());
++    }
++    if let Some(max_raise_to) = legal.max_raise_to {
++        let against = table
++            .real
++            .raise_bounds()
++            .map(|(_, hi)| hi as u64)
++            .ok_or("legal_actions offers a raise but the reconstructed hand cannot raise")?;
++        if max_raise_to != against {
++            return Err("legal_actions.max_raise_to does not match the reconstructed hand".into());
++        }
++    }
++
++    Ok(PreparedRequest {
++        request_id: request.request_id,
++        hand_id: request.hand_id,
++        legal,
++        current_bet: table.real.current_bet() as u64,
++        table,
++        tracker,
++        cfg,
++    })
++}
++
++fn fallback_action(
++    legal: &LegalActions,
++    warn: &mut dyn FnMut(&str),
++    reason: &str,
++) -> Result<ProtocolAction, String> {
++    if legal.can_check {
++        warn(&format!("{reason}; falling back to legal check"));
++        return Ok(ProtocolAction {
++            kind: "check",
++            total: None,
++        });
++    }
++    if legal.can_call {
++        warn(&format!("{reason}; falling back to legal call"));
++        return Ok(ProtocolAction {
++            kind: "call",
++            total: None,
++        });
++    }
++    if legal.can_fold {
++        warn(&format!("{reason}; falling back to legal fold"));
++        return Ok(ProtocolAction {
++            kind: "fold",
++            total: None,
++        });
++    }
++    Err(format!("{reason}; no legal action is available"))
++}
++
++fn map_abs_action(
++    action: AbsAction,
++    policy: &Policy,
++    prepared: &PreparedRequest,
++    warn: &mut dyn FnMut(&str),
++) -> Result<ProtocolAction, String> {
++    let legal = prepared.legal;
++    match action {
++        AbsAction::Fold => {
++            if legal.can_fold {
++                Ok(ProtocolAction {
++                    kind: "fold",
++                    total: None,
++                })
++            } else {
++                fallback_action(&legal, warn, "policy selected fold but can_fold is false")
++            }
++        }
++        AbsAction::CheckCall => {
++            if legal.can_check {
++                Ok(ProtocolAction {
++                    kind: "check",
++                    total: None,
++                })
++            } else if legal.can_call {
++                Ok(ProtocolAction {
++                    kind: "call",
++                    total: None,
++                })
++            } else {
++                fallback_action(
++                    &legal,
++                    warn,
++                    "policy selected check/call but neither is legal",
++                )
++            }
++        }
++        AbsAction::Bet(_) | AbsAction::AllIn => {
++            let (min, max) = match (legal.min_raise_to, legal.max_raise_to) {
++                (Some(min), Some(max)) => (min, max),
++                _ => {
++                    return fallback_action(
++                        &legal,
++                        warn,
++                        "policy selected a raise but legal_actions has no raise bounds",
++                    )
++                }
++            };
++            if action == AbsAction::AllIn {
++                return Ok(ProtocolAction {
++                    kind: "all_in",
++                    total: None,
++                });
++            }
++            if prepared.table.real.raise_bounds().is_none() {
++                return fallback_action(
++                    &legal,
++                    warn,
++                    "policy selected a raise but the reconstructed hand cannot raise",
++                );
++            }
++            let requested = match policy.abs.concrete(&prepared.table.real, action) {
++                PlayerAction::RaiseTo(total) => total as u64,
++                _ => {
++                    return fallback_action(
++                        &legal,
++                        warn,
++                        "policy raise did not map to a concrete raise",
++                    )
++                }
++            };
++            let total = requested.clamp(min, max);
++            if total != requested {
++                warn(&format!(
++                    "clamped policy raise total {requested} to legal bounds [{min}, {max}] -> {total}"
++                ));
++            }
++            if total >= max {
++                return Ok(ProtocolAction {
++                    kind: "all_in",
++                    total: None,
++                });
++            }
++            if prepared.current_bet == 0 {
++                Ok(ProtocolAction {
++                    kind: "bet",
++                    total: Some(total),
++                })
++            } else {
++                Ok(ProtocolAction {
++                    kind: "raise_to",
++                    total: Some(total),
++                })
++            }
++        }
++    }
++}
++
++fn request_rng_seed(base_seed: u64, request: &ParsedRequest) -> u64 {
++    let mut hasher = std::collections::hash_map::DefaultHasher::new();
++    base_seed.hash(&mut hasher);
++    request.hand_id.hash(&mut hasher);
++    request.player_id.hash(&mut hasher);
++    request.hand.actions.len().hash(&mut hasher);
++    request.hand.small_blind.hash(&mut hasher);
++    request.hand.big_blind.hash(&mut hasher);
++    request.observation.pot.hash(&mut hasher);
++    hasher.finish()
++}
++
++fn load_policy_quiet(blueprint_path: &str, value_net: Option<&str>) -> Result<Policy, String> {
++    let bp = Blueprint::load(blueprint_path)
++        .map_err(|error| format!("cannot load blueprint '{blueprint_path}': {error}"))?;
++    if bp.centroids.as_ref().is_some_and(|c| c.is_strategic()) {
++        return Err("strategic-abstraction blueprints are not supported by serve mode".into());
++    }
++    let abs = Abstraction::with_centroids(bp.abs_cfg.clone(), bp.centroids.clone());
++    let mut policy = Policy::new(bp, Arc::new(abs));
++    if let Some(path) = value_net {
++        let net = ValueNet::load(path)
++            .map_err(|error| format!("cannot load value net '{path}': {error}"))?;
++        policy = policy.with_value_net(Some(Arc::new(net)));
++    }
++    Ok(policy)
++}
++
++struct SessionState {
++    hand_id: Option<String>,
++    session: SearchSession,
++}
++
++pub fn serve(opts: ServeOpts) -> ExitCode {
++    let debug = debug_enabled();
++    let policy = match load_policy_quiet(&opts.blueprint, opts.value_net.as_deref()) {
++        Ok(policy) => policy,
++        Err(error) => {
++            eprintln!("noregrets-adapter: fatal: {error}");
++            return ExitCode::from(2);
++        }
++    };
++    let stdin = io::stdin();
++    let mut stdout = BufWriter::new(io::stdout().lock());
++    let mut session_state = SessionState {
++        hand_id: None,
++        session: SearchSession::new(),
++    };
++    for (index, line_result) in stdin.lock().lines().enumerate() {
++        let line_number = index + 1;
++        let line = match line_result {
++            Ok(line) => line,
++            Err(error) => {
++                eprintln!("noregrets-adapter: request line {line_number}: cannot read stdin: {error}");
++                return ExitCode::from(1);
++            }
++        };
++        if line.trim().is_empty() {
++            continue;
++        }
++        let started = Instant::now();
++        let outcome: Result<Value, String> = (|| {
++            let parsed = parse_request(&line)?;
++            let rng_seed = request_rng_seed(opts.seed, &parsed);
++            let prepared = prepare_request(parsed, &policy)?;
++            if session_state.hand_id.as_deref() != Some(prepared.hand_id.as_str()) {
++                session_state.hand_id = Some(prepared.hand_id.clone());
++                session_state.session = SearchSession::new();
++            }
++            let mut rng = SmallRng::seed_from_u64(rng_seed);
++            let train_cfg = TrainConfig {
++                hand: HandConfig {
++                    num_players: prepared.cfg.num_players,
++                    stack: 0,
++                    sb: prepared.cfg.sb,
++                    bb: prepared.cfg.bb,
++                },
++                ..TrainConfig::default()
++            };
++            let (acts, probs) = match opts.search {
++                Some(params) if prepared.table.real.street() != Street::Preflop => policy
++                    .search_dist(
++                        &prepared.table.real,
++                        &prepared.table.shadow,
++                        &prepared.table.hist,
++                        params,
++                        &train_cfg,
++                        Some(&prepared.tracker),
++                        Some(&mut session_state.session),
++                        Some(&prepared.table.round),
++                        &mut rng,
++                    ),
++                _ => policy.blueprint_dist(&prepared.table.shadow, &prepared.table.hist, &mut rng),
++            };
++            if acts.is_empty() || acts.len() != probs.len() {
++                return Err("policy returned an empty or inconsistent action distribution".into());
++            }
++            let selected = if opts.sample {
++                sample_index(&probs, &mut rng)
++            } else {
++                let mut best = 0usize;
++                for (index, &prob) in probs.iter().enumerate().skip(1) {
++                    if prob > probs[best] {
++                        best = index;
++                    }
++                }
++                best
++            };
++            let mut warnings: Vec<String> = Vec::new();
++            let action = {
++                let mut warn = |message: &str| warnings.push(message.to_string());
++                map_abs_action(acts[selected], &policy, &prepared, &mut warn)?
++            };
++            if debug {
++                for warning in &warnings {
++                    eprintln!(
++                        "noregrets-adapter: {}",
++                        warning.chars().take(240).collect::<String>()
++                    );
++                }
++                eprintln!(
++                    "noregrets-adapter: request={} hand={} street={} action={} total={} elapsed_ms={:.1}",
++                    prepared.request_id,
++                    prepared.hand_id,
++                    street_label(prepared.table.real.street()),
++                    action.kind,
++                    action
++                        .total
++                        .map(|total| total.to_string())
++                        .unwrap_or_else(|| "-".to_string()),
++                    started.elapsed().as_secs_f64() * 1000.0
++                );
++            }
++            Ok(action.to_response_json(&prepared.request_id))
++        })();
++        match outcome {
++            Ok(response) => {
++                let write_result = serde_json::to_writer(&mut stdout, &response)
++                    .map_err(|error| io::Error::new(io::ErrorKind::Other, error))
++                    .and_then(|_| stdout.write_all(b"\n"))
++                    .and_then(|_| stdout.flush());
++                if let Err(error) = write_result {
++                    eprintln!(
++                        "noregrets-adapter: request line {line_number}: cannot write response: {error}"
++                    );
++                    return ExitCode::from(1);
++                }
++            }
++            Err(error) => {
++                eprintln!("noregrets-adapter: request line {line_number}: {error}");
++                let _ = stdout.flush();
++                return ExitCode::from(1);
++            }
++        }
++    }
++    let _ = stdout.flush();
++    ExitCode::SUCCESS
++}

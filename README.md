@@ -13,6 +13,7 @@ See [`GLOSSARY.md`](GLOSSARY.md) for project terminology.
 - [`g5`](bots/g5/README.md): external G5 6-max NLHE bot adapter (Protocol v1; requires .NET 10 SDK and pinned upstream fetch/build).
 - [`sharingan`](bots/sharingan/README.md): external Poker Sharingan bridge to a loopback `sharingan-serve` (Protocol v1; light `B-local-2e10` blueprint, requires pinned fetch + ~28.3 GB local assets).
 - [`cfr-nlhe-6max`](bots/cfr-nlhe-6max/README.md): external CFR-NLHE-6max Protocol v1 adapter (Python 3.11 + upstream `pokers`/`nplayer_serve`; pinned HU20/HU100 models, local evaluation only — unresolved `pokers` license).
+- [`noregrets`](bots/noregrets/README.md): Rust-native NoRegrets Protocol v1 adapter (pinned MIT source + serve-mode patch; locally trained 30M blueprint kept outside git; 2-6 players, 6-max 50/100 10,000-chip preset).
 - [`admin-bff`](admin-bff/README.md): local WebSocket service for games and bot processes.
 - [`admin-ui`](admin-ui/README.md): React admin UI for the BFF.
 
@@ -42,6 +43,12 @@ bots/cfr-nlhe-6max/scripts/fetch-upstream.sh
 bots/cfr-nlhe-6max/scripts/fetch-assets.sh
 bots/cfr-nlhe-6max/scripts/build.sh
 bots/cfr-nlhe-6max/scripts/test.sh
+
+# Optional NoRegrets Rust adapter (see bots/noregrets/README.md):
+bots/noregrets/scripts/fetch-upstream.sh
+bots/noregrets/scripts/build.sh
+NOREGRETS_TRAIN_ITERS=30000000 bots/noregrets/scripts/train-blueprint.sh
+bots/noregrets/scripts/test.sh
 ```
 
 The BFF needs its local bot registry configuration; see its README. Keep it bound to localhost.
