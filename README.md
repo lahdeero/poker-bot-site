@@ -61,7 +61,9 @@ Run one command from the repository root:
 ./scripts/dev.sh
 ```
 
-The script builds the in-repo bot executables (`calling-station` and `aggressive-70`), installs admin-ui dependencies when needed, then starts the Admin BFF and Vite dev server together. Both bots are registered in the Admin UI as selectable seats. Open the Vite URL it prints (normally `http://127.0.0.1:5173`). Stop both services with Ctrl+C. See [`admin-ui/README.md`](admin-ui/README.md) for standalone UI commands and [`admin-bff/README.md`](admin-bff/README.md) for service configuration.
+The script builds the in-repo bot executables (`calling-station` and `aggressive-70`), installs admin-ui dependencies when needed, then starts the Admin BFF and Vite dev server together. Both baseline bots are registered in the Admin UI as selectable seats. Open the Vite URL it prints (normally `http://127.0.0.1:5173`). Stop all services with Ctrl+C. See [`admin-ui/README.md`](admin-ui/README.md) for standalone UI commands and [`admin-bff/README.md`](admin-bff/README.md) for service configuration.
+
+When their locally built binaries/assets are present, `scripts/dev.sh` also registers one seat each for the optional external bots documented below: G5 (`bots/g5`), Poker Sharingan (`bots/sharingan`), CFR-NLHE-6max (`bots/cfr-nlhe-6max`, HU20 by default), and NoRegrets (`bots/noregrets`). For Sharingan it starts a loopback `sharingan-serve` on `127.0.0.1:8090` (override with `SHARINGAN_DEV_PORT`; set `SHARINGAN_API_URL` to use an existing server), and it raises the default BFF bot startup/decision timeouts and `ADMIN_BOT_PREVIOUS_HANDS` for these bots. Set `ADMIN_BOT_REGISTRY` yourself to override the default registry; see each bot README for its recommended table preset.
 
 To run the browser end-to-end test against the real stack:
 
