@@ -1,0 +1,211 @@
+round,board,status,match_id,game_id,seat0,seat1,winner,result,hands,requested_hands,stop_reason,seed,seat0_final_stack,seat1_final_stack,seat0_chip_delta,seat1_chip_delta
+1,1,completed,16,42,Aggressive 70,Calling Station,201,201 won,16,20,FewerThanTwoPlayersWithChips,2026122700000,20000,0,10000,-10000
+1,2,completed,17,43,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700001,8500,11500,-1500,1500
+1,3,completed,18,44,NoRegrets,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700002,6499,13501,-3501,3501
+2,1,completed,19,45,Aggressive 70,G5,201,201 won,20,20,RequestedHandsComplete,2026122700010,15637,4363,5637,-5637
+2,2,completed,20,46,Calling Station,Poker Sharingan,101,101 won,20,20,RequestedHandsComplete,2026122700011,10700,9300,700,-700
+2,3,completed,21,47,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700012,9900,10100,-100,100
+3,1,completed,22,48,Aggressive 70,NoRegrets,201,201 won,20,20,RequestedHandsComplete,2026122700020,20000,0,10000,-10000
+3,2,completed,23,49,Calling Station,G5,301,301 won,20,20,RequestedHandsComplete,2026122700021,3660,16340,-6340,6340
+3,3,completed,24,50,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700022,9550,10450,-450,450
+4,1,completed,25,51,Aggressive 70,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700030,9324,10676,-676,676
+4,2,completed,26,52,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700031,13354,6646,3354,-3354
+4,3,completed,27,53,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700032,10400,9600,400,-400
+5,1,completed,28,54,Aggressive 70,CFR NLHE 6max,201,201 won,20,20,RequestedHandsComplete,2026122700040,11050,8950,1050,-1050
+5,2,completed,29,55,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700041,11850,8150,1850,-1850
+5,3,completed,30,56,Calling Station,NoRegrets,101,101 won,20,20,RequestedHandsComplete,2026122700042,10600,9400,600,-600
+6,1,completed,31,57,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700050,19254,746,9254,-9254
+6,2,completed,32,58,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700051,8500,11500,-1500,1500
+6,3,completed,33,59,NoRegrets,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700052,8850,11150,-1150,1150
+7,1,completed,34,60,Aggressive 70,G5,201,201 won,1,20,FewerThanTwoPlayersWithChips,2026122700060,20000,0,10000,-10000
+7,2,completed,35,61,Calling Station,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700061,6824,13176,-3176,3176
+7,3,completed,36,62,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700062,9700,10300,-300,300
+8,1,completed,37,63,Aggressive 70,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700070,900,19100,-9100,9100
+8,2,completed,38,64,Calling Station,G5,301,301 won,20,20,RequestedHandsComplete,2026122700071,4346,15654,-5654,5654
+8,3,completed,39,65,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700072,9550,10450,-450,450
+9,1,completed,40,66,Aggressive 70,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700080,8730,11270,-1270,1270
+9,2,completed,41,67,G5,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700081,8734,11266,-1266,1266
+9,3,completed,42,68,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700082,10600,9400,600,-600
+10,1,completed,43,69,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700090,11100,8900,1100,-1100
+10,2,completed,44,70,Aggressive 70,CFR NLHE 6max,201,201 won,20,20,RequestedHandsComplete,2026122700091,10950,9050,950,-950
+10,3,completed,45,71,Calling Station,NoRegrets,101,101 won,20,20,RequestedHandsComplete,2026122700092,10200,9800,200,-200
+11,1,completed,46,72,Aggressive 70,G5,201,201 won,20,20,RequestedHandsComplete,2026122700100,14356,5644,4356,-4356
+11,2,completed,47,73,Calling Station,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700101,8512,11488,-1488,1488
+11,3,completed,48,74,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700102,9500,10500,-500,500
+12,1,completed,49,75,Aggressive 70,Calling Station,201,201 won,4,20,FewerThanTwoPlayersWithChips,2026122700110,20000,0,10000,-10000
+12,2,completed,50,76,NoRegrets,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700111,8287,11713,-1713,1713
+12,3,completed,51,77,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700112,8500,11500,-1500,1500
+13,1,completed,52,78,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700120,11400,8600,1400,-1400
+13,2,completed,53,79,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700121,18302,1698,8302,-8302
+13,3,completed,54,80,Calling Station,CFR NLHE 6max,101 + 302,draw,20,20,RequestedHandsComplete,2026122700122,10000,10000,0,0
+14,1,completed,55,81,Aggressive 70,NoRegrets,201,201 won,20,20,RequestedHandsComplete,2026122700130,11536,8464,1536,-1536
+14,2,completed,56,82,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700131,9700,10300,-300,300
+14,3,completed,57,83,Calling Station,G5,301,301 won,18,20,FewerThanTwoPlayersWithChips,2026122700132,0,20000,-10000,10000
+15,1,completed,58,84,Aggressive 70,G5,201,201 won,15,20,FewerThanTwoPlayersWithChips,2026122700140,20000,0,10000,-10000
+15,2,completed,59,85,Calling Station,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700141,6649,13351,-3351,3351
+15,3,completed,60,86,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700142,9100,10900,-900,900
+16,1,completed,61,87,Aggressive 70,CFR NLHE 6max,201,201 won,20,20,RequestedHandsComplete,2026122700150,11350,8650,1350,-1350
+16,2,completed,62,88,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700151,15173,4827,5173,-5173
+16,3,completed,63,89,Calling Station,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700152,9700,10300,-300,300
+17,1,completed,64,90,Aggressive 70,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700160,2100,17900,-7900,7900
+17,2,completed,65,91,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700161,13067,6933,3067,-3067
+17,3,completed,66,92,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700162,10600,9400,600,-600
+18,1,completed,67,93,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700170,12865,7135,2865,-2865
+18,2,completed,68,94,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700171,8500,11500,-1500,1500
+18,3,completed,69,95,NoRegrets,Poker Sharingan,304,304 won,20,20,RequestedHandsComplete,2026122700172,10500,9500,500,-500
+19,1,completed,70,96,Aggressive 70,G5,301,301 won,20,20,RequestedHandsComplete,2026122700180,3250,16750,-6750,6750
+19,2,completed,71,97,Calling Station,Poker Sharingan,101,101 won,20,20,RequestedHandsComplete,2026122700181,10700,9300,700,-700
+19,3,completed,72,98,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700182,9500,10500,-500,500
+20,1,completed,73,99,Aggressive 70,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700190,9990,10010,-10,10
+20,2,completed,74,100,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700191,10584,9416,584,-584
+20,3,completed,75,101,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700192,10800,9200,800,-800
+21,1,completed,76,102,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700200,15166,4834,5166,-5166
+21,2,completed,77,103,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700201,19904,96,9904,-9904
+21,3,completed,78,104,CFR NLHE 6max,Poker Sharingan,302 + 303,draw,20,20,RequestedHandsComplete,2026122700202,10000,10000,0,0
+22,1,completed,79,105,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700210,8500,11500,-1500,1500
+22,2,completed,80,106,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700211,10800,9200,800,-800
+22,3,completed,81,107,Calling Station,NoRegrets,101,101 won,20,20,RequestedHandsComplete,2026122700212,10700,9300,700,-700
+23,1,completed,82,108,Aggressive 70,G5,201,201 won,7,20,FewerThanTwoPlayersWithChips,2026122700220,20000,0,10000,-10000
+23,2,completed,83,109,Calling Station,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700221,5449,14551,-4551,4551
+23,3,completed,84,110,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700222,9800,10200,-200,200
+24,1,completed,85,111,Aggressive 70,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700230,560,19440,-9440,9440
+24,2,completed,86,112,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700231,10300,9700,300,-300
+24,3,completed,87,113,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700232,10900,9100,900,-900
+25,1,completed,88,114,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700240,10056,9944,56,-56
+25,2,completed,89,115,Aggressive 70,Calling Station,201,201 won,12,20,FewerThanTwoPlayersWithChips,2026122700241,20000,0,10000,-10000
+25,3,completed,90,116,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700242,9850,10150,-150,150
+26,1,completed,91,117,Calling Station,G5,301,301 won,20,20,RequestedHandsComplete,2026122700250,5324,14676,-4676,4676
+26,2,completed,92,118,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700251,10150,9850,150,-150
+26,3,completed,93,119,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700252,9700,10300,-300,300
+27,1,completed,94,120,Aggressive 70,G5,301,301 won,8,20,FewerThanTwoPlayersWithChips,2026122700260,0,20000,-10000,10000
+27,2,completed,95,121,NoRegrets,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700261,5624,14376,-4376,4376
+27,3,completed,96,122,Calling Station,CFR NLHE 6max,302,302 won,20,20,RequestedHandsComplete,2026122700262,9900,10100,-100,100
+28,1,completed,97,123,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700270,11500,8500,1500,-1500
+28,2,completed,98,124,Aggressive 70,CFR NLHE 6max,201,201 won,20,20,RequestedHandsComplete,2026122700271,11500,8500,1500,-1500
+28,3,completed,99,125,Calling Station,NoRegrets,101,101 won,20,20,RequestedHandsComplete,2026122700272,10800,9200,800,-800
+29,1,completed,100,126,G5,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700280,6800,13200,-3200,3200
+29,2,completed,101,127,Aggressive 70,Calling Station,201,201 won,12,20,FewerThanTwoPlayersWithChips,2026122700281,20000,0,10000,-10000
+29,3,completed,102,128,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700282,9850,10150,-150,150
+30,1,completed,103,129,Aggressive 70,G5,201,201 won,8,20,FewerThanTwoPlayersWithChips,2026122700290,20000,0,10000,-10000
+30,2,completed,104,130,Calling Station,Poker Sharingan,101,101 won,20,20,RequestedHandsComplete,2026122700291,12463,7537,2463,-2463
+30,3,completed,105,131,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700292,9500,10500,-500,500
+31,1,completed,106,132,Aggressive 70,NoRegrets,304,304 won,4,20,FewerThanTwoPlayersWithChips,2026122700300,0,20000,-10000,10000
+31,2,completed,107,133,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700301,11100,8900,1100,-1100
+31,3,completed,108,134,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700302,10200,9800,200,-200
+32,1,completed,109,135,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700310,8500,11500,-1500,1500
+32,2,completed,110,136,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700311,10400,9600,400,-400
+32,3,completed,111,137,Calling Station,NoRegrets,101,101 won,20,20,RequestedHandsComplete,2026122700312,10200,9800,200,-200
+33,1,completed,112,138,G5,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700320,7314,12686,-2686,2686
+33,2,completed,113,139,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700321,15433,4567,5433,-5433
+33,3,completed,114,140,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700322,9550,10450,-450,450
+34,1,completed,115,141,Aggressive 70,G5,201,201 won,20,20,RequestedHandsComplete,2026122700330,15735,4265,5735,-5735
+34,2,completed,116,142,Calling Station,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700331,7842,12158,-2158,2158
+34,3,completed,117,143,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700332,9500,10500,-500,500
+35,1,completed,118,144,Aggressive 70,NoRegrets,201,201 won,5,20,FewerThanTwoPlayersWithChips,2026122700340,20000,0,10000,-10000
+35,2,completed,119,145,G5,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700341,7467,12533,-2533,2533
+35,3,completed,120,146,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700342,10500,9500,500,-500
+36,1,completed,121,147,Aggressive 70,Poker Sharingan,201,201 won,10,20,FewerThanTwoPlayersWithChips,2026122700350,20000,0,10000,-10000
+36,2,completed,122,148,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700351,8500,11500,-1500,1500
+36,3,completed,123,149,Calling Station,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700352,9700,10300,-300,300
+37,1,completed,124,150,Aggressive 70,Calling Station,201,201 won,9,20,FewerThanTwoPlayersWithChips,2026122700360,20000,0,10000,-10000
+37,2,completed,125,151,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700361,14634,5366,4634,-4634
+37,3,completed,126,152,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700362,9700,10300,-300,300
+38,1,completed,127,153,Aggressive 70,G5,301,301 won,20,20,RequestedHandsComplete,2026122700370,3490,16510,-6510,6510
+38,2,completed,128,154,NoRegrets,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700371,8487,11513,-1513,1513
+38,3,completed,129,155,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700372,10300,9700,300,-300
+39,1,completed,130,156,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700380,10740,9260,740,-740
+39,2,completed,131,157,Calling Station,G5,301,301 won,10,20,FewerThanTwoPlayersWithChips,2026122700381,0,20000,-10000,10000
+39,3,completed,132,158,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700382,9900,10100,-100,100
+40,1,completed,133,159,Aggressive 70,NoRegrets,201,201 won,20,20,RequestedHandsComplete,2026122700390,14404,5596,4404,-4404
+40,2,completed,134,160,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700391,8500,11500,-1500,1500
+40,3,completed,135,161,Calling Station,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700392,9000,11000,-1000,1000
+41,1,completed,136,162,Aggressive 70,G5,201,201 won,9,20,FewerThanTwoPlayersWithChips,2026122700400,20000,0,10000,-10000
+41,2,completed,137,163,NoRegrets,Poker Sharingan,304,304 won,20,20,RequestedHandsComplete,2026122700401,10900,9100,900,-900
+41,3,completed,138,164,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700402,10500,9500,500,-500
+42,1,completed,139,165,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700410,18134,1866,8134,-8134
+42,2,completed,140,166,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700411,12643,7357,2643,-2643
+42,3,completed,141,167,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700412,9850,10150,-150,150
+43,1,completed,142,168,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700420,10950,9050,950,-950
+43,2,completed,143,169,Calling Station,G5,301,301 won,20,20,RequestedHandsComplete,2026122700421,3696,16304,-6304,6304
+43,3,completed,144,170,CFR NLHE 6max,NoRegrets,302,302 won,20,20,RequestedHandsComplete,2026122700422,10100,9900,100,-100
+44,1,completed,145,171,Aggressive 70,G5,201,201 won,14,20,FewerThanTwoPlayersWithChips,2026122700430,20000,0,10000,-10000
+44,2,completed,146,172,NoRegrets,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700431,8537,11463,-1463,1463
+44,3,completed,147,173,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700432,10600,9400,600,-600
+45,1,completed,148,174,Aggressive 70,NoRegrets,201,201 won,20,20,RequestedHandsComplete,2026122700440,18670,1330,8670,-8670
+45,2,completed,149,175,CFR NLHE 6max,G5,301,301 won,20,20,RequestedHandsComplete,2026122700441,8500,11500,-1500,1500
+45,3,completed,150,176,Calling Station,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700442,9125,10875,-875,875
+46,1,completed,151,177,Aggressive 70,Calling Station,101,101 won,20,20,RequestedHandsComplete,2026122700450,9913,10087,-87,87
+46,2,completed,152,178,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700451,15132,4868,5132,-5132
+46,3,completed,153,179,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700452,9400,10600,-600,600
+47,1,completed,154,180,Aggressive 70,G5,301,301 won,20,20,RequestedHandsComplete,2026122700460,2276,17724,-7724,7724
+47,2,completed,155,181,NoRegrets,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700461,9425,10575,-575,575
+47,3,completed,156,182,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700462,10700,9300,700,-700
+48,1,completed,157,183,Aggressive 70,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700470,8416,11584,-1584,1584
+48,2,completed,158,184,Calling Station,G5,301,301 won,18,20,FewerThanTwoPlayersWithChips,2026122700471,0,20000,-10000,10000
+48,3,completed,159,185,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700472,9850,10150,-150,150
+49,1,completed,160,186,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700480,17806,2194,7806,-7806
+49,2,completed,161,187,G5,Poker Sharingan,303,303 won,16,20,FewerThanTwoPlayersWithChips,2026122700481,0,20000,-10000,10000
+49,3,completed,162,188,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700482,9700,10300,-300,300
+50,1,completed,163,189,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700490,11750,8250,1750,-1750
+50,2,completed,164,190,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700491,20000,0,10000,-10000
+50,3,completed,165,191,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700492,10400,9600,400,-400
+51,1,completed,166,192,Aggressive 70,G5,201,201 won,20,20,RequestedHandsComplete,2026122700500,12022,7978,2022,-2022
+51,2,completed,167,193,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700501,9550,10450,-450,450
+51,3,completed,168,194,Calling Station,NoRegrets,101,101 won,20,20,RequestedHandsComplete,2026122700502,10600,9400,600,-600
+52,1,completed,169,195,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700510,15746,4254,5746,-5746
+52,2,completed,170,196,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700511,11400,8600,1400,-1400
+52,3,completed,171,197,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700512,9900,10100,-100,100
+53,1,completed,172,198,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700520,10250,9750,250,-250
+53,2,completed,173,199,G5,NoRegrets,304,304 won,5,20,FewerThanTwoPlayersWithChips,2026122700521,0,20000,-10000,10000
+53,3,completed,174,200,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700522,10300,9700,300,-300
+54,1,completed,175,201,Aggressive 70,G5,201,201 won,7,20,FewerThanTwoPlayersWithChips,2026122700530,20000,0,10000,-10000
+54,2,completed,176,202,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700531,9550,10450,-450,450
+54,3,completed,177,203,Calling Station,NoRegrets,101,101 won,20,20,RequestedHandsComplete,2026122700532,10200,9800,200,-200
+55,1,completed,178,204,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700540,11203,8797,1203,-1203
+55,2,completed,179,205,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700541,11116,8884,1116,-1116
+55,3,completed,180,206,CFR NLHE 6max,NoRegrets,302,302 won,20,20,RequestedHandsComplete,2026122700542,10100,9900,100,-100
+56,1,completed,181,207,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700550,10824,9176,824,-824
+56,2,completed,182,208,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700551,13877,6123,3877,-3877
+56,3,completed,183,209,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700552,10500,9500,500,-500
+57,1,completed,184,210,Aggressive 70,G5,201,201 won,8,20,FewerThanTwoPlayersWithChips,2026122700560,20000,0,10000,-10000
+57,2,completed,185,211,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700561,9400,10600,-600,600
+57,3,completed,186,212,Calling Station,NoRegrets,101 + 304,draw,20,20,RequestedHandsComplete,2026122700562,10000,10000,0,0
+58,1,completed,187,213,Aggressive 70,Calling Station,101,101 won,20,20,RequestedHandsComplete,2026122700570,9495,10505,-505,505
+58,2,completed,188,214,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700571,11950,8050,1950,-1950
+58,3,completed,189,215,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700572,9900,10100,-100,100
+59,1,completed,190,216,Aggressive 70,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700580,9850,10150,-150,150
+59,2,completed,191,217,G5,NoRegrets,301,301 won,20,20,RequestedHandsComplete,2026122700581,10281,9719,281,-281
+59,3,completed,192,218,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700582,10900,9100,900,-900
+60,1,completed,193,219,Aggressive 70,G5,201,201 won,20,20,RequestedHandsComplete,2026122700590,14600,5400,4600,-4600
+60,2,completed,194,220,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700591,9550,10450,-450,450
+60,3,completed,195,221,Calling Station,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700592,9400,10600,-600,600
+61,1,completed,196,222,Aggressive 70,Calling Station,201,201 won,10,20,FewerThanTwoPlayersWithChips,2026122700600,20000,0,10000,-10000
+61,2,completed,197,223,G5,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700601,3732,16268,-6268,6268
+61,3,completed,198,224,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700602,9500,10500,-500,500
+62,1,completed,199,225,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700610,11200,8800,1200,-1200
+62,2,completed,200,226,G5,NoRegrets,304,304 won,3,20,FewerThanTwoPlayersWithChips,2026122700611,0,20000,-10000,10000
+62,3,completed,201,227,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700612,10300,9700,300,-300
+63,1,completed,202,228,Aggressive 70,G5,201,201 won,20,20,RequestedHandsComplete,2026122700620,14566,5434,4566,-4566
+63,2,completed,203,229,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700621,9400,10600,-600,600
+63,3,completed,204,230,Calling Station,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700622,9800,10200,-200,200
+64,1,completed,205,231,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700630,10799,9201,799,-799
+64,2,completed,206,232,G5,Poker Sharingan,303,303 won,8,20,FewerThanTwoPlayersWithChips,2026122700631,0,20000,-10000,10000
+64,3,completed,207,233,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700632,9500,10500,-500,500
+65,1,completed,208,234,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700640,11250,8750,1250,-1250
+65,2,completed,209,235,G5,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700641,8999,11001,-1001,1001
+65,3,completed,210,236,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700642,10800,9200,800,-800
+66,1,completed,211,237,Aggressive 70,G5,301,301 won,20,20,RequestedHandsComplete,2026122700650,8336,11664,-1664,1664
+66,2,completed,212,238,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700651,9550,10450,-450,450
+66,3,completed,213,239,Calling Station,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700652,9500,10500,-500,500
+67,1,completed,214,240,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700660,15978,4022,5978,-5978
+67,2,completed,215,241,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700661,12450,7550,2450,-2450
+67,3,completed,216,242,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700662,9500,10500,-500,500
+68,1,completed,217,243,Aggressive 70,Poker Sharingan,201,201 won,20,20,RequestedHandsComplete,2026122700670,11100,8900,1100,-1100
+68,2,completed,218,244,G5,NoRegrets,301,301 won,18,20,FewerThanTwoPlayersWithChips,2026122700671,20000,0,10000,-10000
+68,3,completed,219,245,Calling Station,CFR NLHE 6max,101,101 won,20,20,RequestedHandsComplete,2026122700672,10200,9800,200,-200
+69,1,completed,220,246,Aggressive 70,G5,201,201 won,20,20,RequestedHandsComplete,2026122700680,15904,4096,5904,-5904
+69,2,completed,221,247,CFR NLHE 6max,Poker Sharingan,303,303 won,20,20,RequestedHandsComplete,2026122700681,9850,10150,-150,150
+69,3,completed,222,248,Calling Station,NoRegrets,101 + 304,draw,20,20,RequestedHandsComplete,2026122700682,10000,10000,0,0
+70,1,completed,223,249,Aggressive 70,Calling Station,201,201 won,20,20,RequestedHandsComplete,2026122700690,10755,9245,755,-755
+70,2,completed,224,250,G5,Poker Sharingan,301,301 won,20,20,RequestedHandsComplete,2026122700691,10984,9016,984,-984
+70,3,completed,225,251,CFR NLHE 6max,NoRegrets,304,304 won,20,20,RequestedHandsComplete,2026122700692,9500,10500,-500,500

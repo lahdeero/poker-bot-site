@@ -1,0 +1,1330 @@
+[2026-12-27T12:23:43.278Z] Starting/resuming tournament: 70 rounds, hands=20, stack=10000, blinds=50/100
+[2026-12-27T12:23:43.286Z] ROUND 1 pairings: 1) Aggressive 70 vs Calling Station; 2) CFR NLHE 6max vs G5; 3) NoRegrets vs Poker Sharingan
+[2026-12-27T12:23:43.286Z] CREATE R1B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700000
+[2026-12-27T12:23:43.310Z] CREATE R1B2 CFR NLHE 6max vs G5 attempt=1 seed=2026122700001
+[2026-12-27T12:23:43.462Z]   R1B1 Aggressive 70 vs Calling Station: match=16 game=42 running/running/0
+[2026-12-27T12:23:43.502Z]   R1B2 CFR NLHE 6max vs G5: match=17 game=43 running/queued/0
+[2026-12-27T12:23:44.965Z]   R1B1 Aggressive 70 vs Calling Station: match=16 game=42 completed/completed/16
+[2026-12-27T12:23:44.967Z] RESULT R1B1 Aggressive 70 vs Calling Station: game=42 hands=16 winners=201 stacks={}
+[2026-12-27T12:23:44.967Z] CREATE R1B3 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700002
+[2026-12-27T12:23:45.063Z]   R1B2 CFR NLHE 6max vs G5: match=17 game=43 running/running/0
+[2026-12-27T12:23:45.063Z]   R1B3 NoRegrets vs Poker Sharingan: match=18 game=44 running/queued/0
+[2026-12-27T12:23:46.573Z]   R1B3 NoRegrets vs Poker Sharingan: match=18 game=44 running/running/0
+[2026-12-27T12:26:04.985Z] Starting/resuming tournament: 70 rounds, hands=20, stack=10000, blinds=50/100
+[2026-12-27T12:26:04.990Z] RESUME R1B2 CFR NLHE 6max vs G5 match=17
+[2026-12-27T12:26:05.017Z] RESUME R1B3 NoRegrets vs Poker Sharingan match=18
+[2026-12-27T12:26:05.028Z]   R1B2 CFR NLHE 6max vs G5: match=17 game=43 completed/completed/20
+[2026-12-27T12:26:05.028Z]   R1B3 NoRegrets vs Poker Sharingan: match=18 game=44 completed/completed/20
+[2026-12-27T12:26:05.029Z] RESULT R1B2 CFR NLHE 6max vs G5: game=43 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T12:26:05.070Z] RESULT R1B3 NoRegrets vs Poker Sharingan: game=44 hands=20 winners=303 stacks={"noregrets-a":6499,"sharingan-a":13501}
+[2026-12-27T12:26:05.072Z] FATAL: TypeError: Cannot read properties of undefined (reading 'wins')
+    at computeStats (file:///tmp/pc-25073258-uvf8KN/runner.mjs:172:12)
+    at writeDerived (file:///tmp/pc-25073258-uvf8KN/runner.mjs:469:27)
+    at runRound (file:///tmp/pc-25073258-uvf8KN/runner.mjs:458:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async main (file:///tmp/pc-25073258-uvf8KN/runner.mjs:605:5)
+[2026-12-27T12:26:15.287Z] Starting/resuming tournament: 70 rounds, hands=20, stack=10000, blinds=50/100
+[2026-12-27T12:26:15.289Z] ROUND 2 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:26:15.289Z] CREATE R2B1 Aggressive 70 vs G5 attempt=1 seed=2026122700010
+[2026-12-27T12:26:15.314Z] CREATE R2B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700011
+[2026-12-27T12:26:15.467Z]   R2B1 Aggressive 70 vs G5: match=19 game=45 running/running/0
+[2026-12-27T12:26:15.509Z]   R2B2 Calling Station vs Poker Sharingan: match=20 game=46 running/queued/0
+[2026-12-27T12:26:16.971Z]   R2B1 Aggressive 70 vs G5: match=19 game=45 running/running/3
+[2026-12-27T12:26:17.011Z]   R2B2 Calling Station vs Poker Sharingan: match=20 game=46 running/running/12
+[2026-12-27T12:26:18.474Z]   R2B1 Aggressive 70 vs G5: match=19 game=45 running/running/13
+[2026-12-27T12:26:18.516Z]   R2B2 Calling Station vs Poker Sharingan: match=20 game=46 completed/completed/20
+[2026-12-27T12:26:18.523Z] RESULT R2B2 Calling Station vs Poker Sharingan: game=46 hands=20 winners=101 stacks={"calling-station-a":10700,"sharingan-a":9300}
+[2026-12-27T12:26:18.524Z] CREATE R2B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700012
+[2026-12-27T12:26:18.629Z]   R2B3 CFR NLHE 6max vs NoRegrets: match=21 game=47 running/running/0
+[2026-12-27T12:26:19.981Z]   R2B1 Aggressive 70 vs G5: match=19 game=45 running/running/18
+[2026-12-27T12:26:21.488Z]   R2B1 Aggressive 70 vs G5: match=19 game=45 completed/completed/20
+[2026-12-27T12:26:21.490Z] RESULT R2B1 Aggressive 70 vs G5: game=45 hands=20 winners=201 stacks={"aggressive-70-a":15637,"g5-a":4363}
+[2026-12-27T12:27:14.380Z]   R2B3 CFR NLHE 6max vs NoRegrets: match=21 game=47 running/running/1
+[2026-12-27T12:27:46.043Z]   R2B3 CFR NLHE 6max vs NoRegrets: match=21 game=47 completed/completed/20
+[2026-12-27T12:27:46.045Z] RESULT R2B3 CFR NLHE 6max vs NoRegrets: game=47 hands=20 winners=304 stacks={"cfr-a":9900,"noregrets-a":10100}
+[2026-12-27T12:27:46.048Z] ROUND 2 complete. Standings: 1. Aggressive 70 2pts (2W-0L-0D); 2. Calling Station 1pts (1W-1L-0D); 3. G5 1pts (1W-1L-0D); 4. Poker Sharingan 1pts (1W-1L-0D); 5. NoRegrets 1pts (1W-1L-0D); 6. CFR NLHE 6max 0pts (0W-2L-0D)
+[2026-12-27T12:27:46.049Z] ROUND 3 pairings: 1) Aggressive 70 vs NoRegrets; 2) Calling Station vs G5; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T12:27:46.049Z] CREATE R3B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700020
+[2026-12-27T12:27:46.049Z] CREATE R3B2 Calling Station vs G5 attempt=1 seed=2026122700021
+[2026-12-27T12:27:46.237Z]   R3B1 Aggressive 70 vs NoRegrets: match=22 game=48 running/running/0
+[2026-12-27T12:27:46.237Z]   R3B2 Calling Station vs G5: match=23 game=49 running/queued/0
+[2026-12-27T12:27:47.747Z]   R3B2 Calling Station vs G5: match=23 game=49 running/running/1
+[2026-12-27T12:27:49.289Z]   R3B2 Calling Station vs G5: match=23 game=49 running/running/5
+[2026-12-27T12:27:50.791Z]   R3B2 Calling Station vs G5: match=23 game=49 running/running/9
+[2026-12-27T12:27:52.292Z]   R3B2 Calling Station vs G5: match=23 game=49 running/running/12
+[2026-12-27T12:27:53.794Z]   R3B2 Calling Station vs G5: match=23 game=49 running/running/16
+[2026-12-27T12:27:55.295Z]   R3B2 Calling Station vs G5: match=23 game=49 completed/completed/20
+[2026-12-27T12:27:55.296Z] RESULT R3B2 Calling Station vs G5: game=49 hands=20 winners=301 stacks={"calling-station-a":3660,"g5-a":16340}
+[2026-12-27T12:27:55.297Z] CREATE R3B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700022
+[2026-12-27T12:27:55.392Z]   R3B3 CFR NLHE 6max vs Poker Sharingan: match=24 game=50 running/queued/0
+[2026-12-27T12:27:56.894Z]   R3B3 CFR NLHE 6max vs Poker Sharingan: match=24 game=50 running/running/0
+[2026-12-27T12:28:20.904Z]   R3B1 Aggressive 70 vs NoRegrets: match=22 game=48 running/running/18
+[2026-12-27T12:28:22.410Z]   R3B1 Aggressive 70 vs NoRegrets: match=22 game=48 completed/completed/20
+[2026-12-27T12:28:22.412Z] RESULT R3B1 Aggressive 70 vs NoRegrets: game=48 hands=20 winners=201 stacks={"aggressive-70-a":20000,"noregrets-a":0}
+[2026-12-27T12:28:55.623Z]   R3B3 CFR NLHE 6max vs Poker Sharingan: match=24 game=50 completed/completed/20
+[2026-12-27T12:28:55.624Z] RESULT R3B3 CFR NLHE 6max vs Poker Sharingan: game=50 hands=20 winners=303 stacks={"cfr-a":9550,"sharingan-a":10450}
+[2026-12-27T12:28:55.627Z] ROUND 3 complete. Standings: 1. Aggressive 70 3pts (3W-0L-0D); 2. G5 2pts (2W-1L-0D); 3. Poker Sharingan 2pts (2W-1L-0D); 4. Calling Station 1pts (1W-2L-0D); 5. NoRegrets 1pts (1W-2L-0D); 6. CFR NLHE 6max 0pts (0W-3L-0D)
+[2026-12-27T12:28:55.628Z] ROUND 4 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T12:28:55.628Z] CREATE R4B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700030
+[2026-12-27T12:28:55.628Z] CREATE R4B2 G5 vs NoRegrets attempt=1 seed=2026122700031
+[2026-12-27T12:28:55.868Z]   R4B1 Aggressive 70 vs Poker Sharingan: match=25 game=51 running/running/3
+[2026-12-27T12:28:55.908Z]   R4B2 G5 vs NoRegrets: match=26 game=52 running/running/0
+[2026-12-27T12:28:57.447Z]   R4B1 Aggressive 70 vs Poker Sharingan: match=25 game=51 running/running/14
+[2026-12-27T12:28:58.952Z]   R4B1 Aggressive 70 vs Poker Sharingan: match=25 game=51 completed/completed/20
+[2026-12-27T12:28:58.953Z] RESULT R4B1 Aggressive 70 vs Poker Sharingan: game=51 hands=20 winners=303 stacks={"aggressive-70-a":9324,"sharingan-a":10676}
+[2026-12-27T12:28:58.954Z] CREATE R4B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700032
+[2026-12-27T12:28:59.052Z]   R4B3 Calling Station vs CFR NLHE 6max: match=27 game=53 running/running/0
+[2026-12-27T12:29:27.701Z]   R4B2 G5 vs NoRegrets: match=26 game=52 running/running/3
+[2026-12-27T12:29:29.208Z]   R4B2 G5 vs NoRegrets: match=26 game=52 running/running/7
+[2026-12-27T12:29:30.709Z]   R4B2 G5 vs NoRegrets: match=26 game=52 running/running/11
+[2026-12-27T12:29:32.216Z]   R4B2 G5 vs NoRegrets: match=26 game=52 running/running/15
+[2026-12-27T12:29:33.718Z]   R4B2 G5 vs NoRegrets: match=26 game=52 running/running/18
+[2026-12-27T12:29:35.224Z]   R4B2 G5 vs NoRegrets: match=26 game=52 completed/completed/20
+[2026-12-27T12:29:35.226Z] RESULT R4B2 G5 vs NoRegrets: game=52 hands=20 winners=301 stacks={"g5-a":13354,"noregrets-a":6646}
+[2026-12-27T12:30:00.884Z]   R4B3 Calling Station vs CFR NLHE 6max: match=27 game=53 running/running/8
+[2026-12-27T12:30:02.385Z]   R4B3 Calling Station vs CFR NLHE 6max: match=27 game=53 completed/completed/20
+[2026-12-27T12:30:02.386Z] RESULT R4B3 Calling Station vs CFR NLHE 6max: game=53 hands=20 winners=101 stacks={"calling-station-a":10400,"cfr-a":9600}
+[2026-12-27T12:30:02.387Z] ROUND 4 complete. Standings: 1. Aggressive 70 3pts (3W-1L-0D); 2. G5 3pts (3W-1L-0D); 3. Poker Sharingan 3pts (3W-1L-0D); 4. Calling Station 2pts (2W-2L-0D); 5. NoRegrets 1pts (1W-3L-0D); 6. CFR NLHE 6max 0pts (0W-4L-0D)
+[2026-12-27T12:30:02.388Z] ROUND 5 pairings: 1) Aggressive 70 vs CFR NLHE 6max; 2) G5 vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T12:30:02.388Z] CREATE R5B1 Aggressive 70 vs CFR NLHE 6max attempt=1 seed=2026122700040
+[2026-12-27T12:30:02.388Z] CREATE R5B2 G5 vs Poker Sharingan attempt=1 seed=2026122700041
+[2026-12-27T12:30:02.578Z]   R5B1 Aggressive 70 vs CFR NLHE 6max: match=28 game=54 running/running/1
+[2026-12-27T12:30:02.618Z]   R5B2 G5 vs Poker Sharingan: match=29 game=55 running/running/0
+[2026-12-27T12:30:04.120Z]   R5B2 G5 vs Poker Sharingan: match=29 game=55 running/running/1
+[2026-12-27T12:30:05.661Z]   R5B2 G5 vs Poker Sharingan: match=29 game=55 running/running/14
+[2026-12-27T12:30:07.163Z]   R5B2 G5 vs Poker Sharingan: match=29 game=55 completed/completed/20
+[2026-12-27T12:30:07.164Z] RESULT R5B2 G5 vs Poker Sharingan: game=55 hands=20 winners=301 stacks={"g5-a":11850,"sharingan-a":8150}
+[2026-12-27T12:30:07.164Z] CREATE R5B3 Calling Station vs NoRegrets attempt=1 seed=2026122700042
+[2026-12-27T12:30:07.269Z]   R5B3 Calling Station vs NoRegrets: match=30 game=56 running/queued/0
+[2026-12-27T12:30:08.771Z]   R5B3 Calling Station vs NoRegrets: match=30 game=56 running/running/0
+[2026-12-27T12:30:37.308Z]   R5B3 Calling Station vs NoRegrets: match=30 game=56 running/running/13
+[2026-12-27T12:30:38.810Z]   R5B3 Calling Station vs NoRegrets: match=30 game=56 completed/completed/20
+[2026-12-27T12:30:38.812Z] RESULT R5B3 Calling Station vs NoRegrets: game=56 hands=20 winners=101 stacks={"calling-station-a":10600,"noregrets-a":9400}
+[2026-12-27T12:31:02.843Z]   R5B1 Aggressive 70 vs CFR NLHE 6max: match=28 game=54 completed/completed/20
+[2026-12-27T12:31:02.844Z] RESULT R5B1 Aggressive 70 vs CFR NLHE 6max: game=54 hands=20 winners=201 stacks={"aggressive-70-a":11050,"cfr-a":8950}
+[2026-12-27T12:31:02.845Z] ROUND 5 complete. Standings: 1. Aggressive 70 4pts (4W-1L-0D); 2. G5 4pts (4W-1L-0D); 3. Calling Station 3pts (3W-2L-0D); 4. Poker Sharingan 3pts (3W-2L-0D); 5. NoRegrets 1pts (1W-4L-0D); 6. CFR NLHE 6max 0pts (0W-5L-0D)
+[2026-12-27T12:31:02.847Z] ROUND 6 pairings: 1) Aggressive 70 vs Calling Station; 2) CFR NLHE 6max vs G5; 3) NoRegrets vs Poker Sharingan
+[2026-12-27T12:31:02.847Z] CREATE R6B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700050
+[2026-12-27T12:31:02.847Z] CREATE R6B2 CFR NLHE 6max vs G5 attempt=1 seed=2026122700051
+[2026-12-27T12:31:02.991Z]   R6B1 Aggressive 70 vs Calling Station: match=31 game=57 running/running/0
+[2026-12-27T12:31:03.032Z]   R6B2 CFR NLHE 6max vs G5: match=32 game=58 running/queued/0
+[2026-12-27T12:31:04.492Z]   R6B1 Aggressive 70 vs Calling Station: match=31 game=57 completed/completed/20
+[2026-12-27T12:31:04.493Z] RESULT R6B1 Aggressive 70 vs Calling Station: game=57 hands=20 winners=201 stacks={"aggressive-70-a":19254,"calling-station-a":746}
+[2026-12-27T12:31:04.494Z] CREATE R6B3 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700052
+[2026-12-27T12:31:04.591Z]   R6B2 CFR NLHE 6max vs G5: match=32 game=58 running/running/0
+[2026-12-27T12:31:04.591Z]   R6B3 NoRegrets vs Poker Sharingan: match=33 game=59 running/queued/0
+[2026-12-27T12:31:06.100Z]   R6B3 NoRegrets vs Poker Sharingan: match=33 game=59 running/running/0
+[2026-12-27T12:31:34.770Z]   R6B3 NoRegrets vs Poker Sharingan: match=33 game=59 running/running/6
+[2026-12-27T12:31:36.272Z]   R6B3 NoRegrets vs Poker Sharingan: match=33 game=59 completed/completed/20
+[2026-12-27T12:31:36.273Z] RESULT R6B3 NoRegrets vs Poker Sharingan: game=59 hands=20 winners=303 stacks={"noregrets-a":8850,"sharingan-a":11150}
+[2026-12-27T12:32:03.359Z]   R6B2 CFR NLHE 6max vs G5: match=32 game=58 running/running/13
+[2026-12-27T12:32:04.866Z]   R6B2 CFR NLHE 6max vs G5: match=32 game=58 completed/completed/20
+[2026-12-27T12:32:04.867Z] RESULT R6B2 CFR NLHE 6max vs G5: game=58 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T12:32:04.868Z] ROUND 6 complete. Standings: 1. Aggressive 70 5pts (5W-1L-0D); 2. G5 5pts (5W-1L-0D); 3. Poker Sharingan 4pts (4W-2L-0D); 4. Calling Station 3pts (3W-3L-0D); 5. NoRegrets 1pts (1W-5L-0D); 6. CFR NLHE 6max 0pts (0W-6L-0D)
+[2026-12-27T12:32:04.870Z] ROUND 7 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:32:04.870Z] CREATE R7B1 Aggressive 70 vs G5 attempt=1 seed=2026122700060
+[2026-12-27T12:32:04.870Z] CREATE R7B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700061
+[2026-12-27T12:32:04.986Z]   R7B1 Aggressive 70 vs G5: match=34 game=60 running/queued/0
+[2026-12-27T12:32:05.026Z]   R7B2 Calling Station vs Poker Sharingan: match=35 game=61 running/running/0
+[2026-12-27T12:32:06.520Z]   R7B1 Aggressive 70 vs G5: match=34 game=60 completed/completed/1
+[2026-12-27T12:32:06.527Z] RESULT R7B1 Aggressive 70 vs G5: game=60 hands=1 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T12:32:06.528Z] CREATE R7B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700062
+[2026-12-27T12:32:06.528Z]   R7B2 Calling Station vs Poker Sharingan: match=35 game=61 running/running/12
+[2026-12-27T12:32:06.584Z]   R7B3 CFR NLHE 6max vs NoRegrets: match=36 game=62 running/queued/0
+[2026-12-27T12:32:08.032Z]   R7B2 Calling Station vs Poker Sharingan: match=35 game=61 completed/completed/20
+[2026-12-27T12:32:08.033Z] RESULT R7B2 Calling Station vs Poker Sharingan: game=61 hands=20 winners=303 stacks={"calling-station-a":6824,"sharingan-a":13176}
+[2026-12-27T12:32:08.086Z]   R7B3 CFR NLHE 6max vs NoRegrets: match=36 game=62 running/running/0
+[2026-12-27T12:33:05.368Z]   R7B3 CFR NLHE 6max vs NoRegrets: match=36 game=62 running/running/1
+[2026-12-27T12:33:38.549Z]   R7B3 CFR NLHE 6max vs NoRegrets: match=36 game=62 running/running/6
+[2026-12-27T12:33:40.053Z]   R7B3 CFR NLHE 6max vs NoRegrets: match=36 game=62 completed/completed/20
+[2026-12-27T12:33:40.054Z] RESULT R7B3 CFR NLHE 6max vs NoRegrets: game=62 hands=20 winners=304 stacks={"cfr-a":9700,"noregrets-a":10300}
+[2026-12-27T12:33:40.056Z] ROUND 7 complete. Standings: 1. Aggressive 70 6pts (6W-1L-0D); 2. G5 5pts (5W-2L-0D); 3. Poker Sharingan 5pts (5W-2L-0D); 4. Calling Station 3pts (3W-4L-0D); 5. NoRegrets 2pts (2W-5L-0D); 6. CFR NLHE 6max 0pts (0W-7L-0D)
+[2026-12-27T12:33:40.060Z] ROUND 8 pairings: 1) Aggressive 70 vs NoRegrets; 2) Calling Station vs G5; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T12:33:40.060Z] CREATE R8B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700070
+[2026-12-27T12:33:40.060Z] CREATE R8B2 Calling Station vs G5 attempt=1 seed=2026122700071
+[2026-12-27T12:33:40.174Z]   R8B1 Aggressive 70 vs NoRegrets: match=37 game=63 running/queued/0
+[2026-12-27T12:33:40.216Z]   R8B2 Calling Station vs G5: match=38 game=64 running/running/0
+[2026-12-27T12:33:41.679Z]   R8B1 Aggressive 70 vs NoRegrets: match=37 game=63 running/running/0
+[2026-12-27T12:33:41.722Z]   R8B2 Calling Station vs G5: match=38 game=64 running/running/1
+[2026-12-27T12:33:43.228Z]   R8B2 Calling Station vs G5: match=38 game=64 running/running/5
+[2026-12-27T12:33:44.733Z]   R8B2 Calling Station vs G5: match=38 game=64 running/running/8
+[2026-12-27T12:33:46.236Z]   R8B2 Calling Station vs G5: match=38 game=64 running/running/12
+[2026-12-27T12:33:47.737Z]   R8B2 Calling Station vs G5: match=38 game=64 running/running/16
+[2026-12-27T12:33:49.239Z]   R8B2 Calling Station vs G5: match=38 game=64 running/running/19
+[2026-12-27T12:33:50.741Z]   R8B2 Calling Station vs G5: match=38 game=64 completed/completed/20
+[2026-12-27T12:33:50.742Z] RESULT R8B2 Calling Station vs G5: game=64 hands=20 winners=301 stacks={"calling-station-a":4346,"g5-a":15654}
+[2026-12-27T12:33:50.743Z] CREATE R8B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700072
+[2026-12-27T12:33:50.839Z]   R8B3 CFR NLHE 6max vs Poker Sharingan: match=39 game=65 running/queued/0
+[2026-12-27T12:33:52.341Z]   R8B3 CFR NLHE 6max vs Poker Sharingan: match=39 game=65 running/running/0
+[2026-12-27T12:34:16.400Z]   R8B1 Aggressive 70 vs NoRegrets: match=37 game=63 completed/completed/20
+[2026-12-27T12:34:16.441Z] RESULT R8B1 Aggressive 70 vs NoRegrets: game=63 hands=20 winners=304 stacks={"aggressive-70-a":900,"noregrets-a":19100}
+[2026-12-27T12:34:49.561Z]   R8B3 CFR NLHE 6max vs Poker Sharingan: match=39 game=65 completed/completed/20
+[2026-12-27T12:34:49.562Z] RESULT R8B3 CFR NLHE 6max vs Poker Sharingan: game=65 hands=20 winners=303 stacks={"cfr-a":9550,"sharingan-a":10450}
+[2026-12-27T12:34:49.571Z] ROUND 8 complete. Standings: 1. Aggressive 70 6pts (6W-2L-0D); 2. G5 6pts (6W-2L-0D); 3. Poker Sharingan 6pts (6W-2L-0D); 4. Calling Station 3pts (3W-5L-0D); 5. NoRegrets 3pts (3W-5L-0D); 6. CFR NLHE 6max 0pts (0W-8L-0D)
+[2026-12-27T12:34:49.573Z] ROUND 9 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T12:34:49.573Z] CREATE R9B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700080
+[2026-12-27T12:34:49.573Z] CREATE R9B2 G5 vs NoRegrets attempt=1 seed=2026122700081
+[2026-12-27T12:34:49.686Z]   R9B1 Aggressive 70 vs Poker Sharingan: match=40 game=66 running/queued/0
+[2026-12-27T12:34:49.726Z]   R9B2 G5 vs NoRegrets: match=41 game=67 running/running/0
+[2026-12-27T12:34:51.186Z]   R9B1 Aggressive 70 vs Poker Sharingan: match=40 game=66 running/running/15
+[2026-12-27T12:34:52.695Z]   R9B1 Aggressive 70 vs Poker Sharingan: match=40 game=66 completed/completed/20
+[2026-12-27T12:34:52.696Z] RESULT R9B1 Aggressive 70 vs Poker Sharingan: game=66 hands=20 winners=303 stacks={"aggressive-70-a":8730,"sharingan-a":11270}
+[2026-12-27T12:34:52.696Z] CREATE R9B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700082
+[2026-12-27T12:34:52.781Z]   R9B3 Calling Station vs CFR NLHE 6max: match=42 game=68 running/queued/0
+[2026-12-27T12:34:54.284Z]   R9B3 Calling Station vs CFR NLHE 6max: match=42 game=68 running/running/0
+[2026-12-27T12:35:19.919Z]   R9B2 G5 vs NoRegrets: match=41 game=67 running/running/2
+[2026-12-27T12:35:21.424Z]   R9B2 G5 vs NoRegrets: match=41 game=67 running/running/7
+[2026-12-27T12:35:22.968Z]   R9B2 G5 vs NoRegrets: match=41 game=67 running/running/11
+[2026-12-27T12:35:24.513Z]   R9B2 G5 vs NoRegrets: match=41 game=67 running/running/14
+[2026-12-27T12:35:26.033Z]   R9B2 G5 vs NoRegrets: match=41 game=67 running/running/18
+[2026-12-27T12:35:27.534Z]   R9B2 G5 vs NoRegrets: match=41 game=67 completed/completed/20
+[2026-12-27T12:35:27.535Z] RESULT R9B2 G5 vs NoRegrets: game=67 hands=20 winners=304 stacks={"g5-a":8734,"noregrets-a":11266}
+[2026-12-27T12:35:53.067Z]   R9B3 Calling Station vs CFR NLHE 6max: match=42 game=68 completed/completed/20
+[2026-12-27T12:35:53.068Z] RESULT R9B3 Calling Station vs CFR NLHE 6max: game=68 hands=20 winners=101 stacks={"calling-station-a":10600,"cfr-a":9400}
+[2026-12-27T12:35:53.070Z] ROUND 9 complete. Standings: 1. Poker Sharingan 7pts (7W-2L-0D); 2. Aggressive 70 6pts (6W-3L-0D); 3. G5 6pts (6W-3L-0D); 4. Calling Station 4pts (4W-5L-0D); 5. NoRegrets 4pts (4W-5L-0D); 6. CFR NLHE 6max 0pts (0W-9L-0D)
+[2026-12-27T12:35:53.072Z] ROUND 10 pairings: 1) G5 vs Poker Sharingan; 2) Aggressive 70 vs CFR NLHE 6max; 3) Calling Station vs NoRegrets
+[2026-12-27T12:35:53.072Z] CREATE R10B1 G5 vs Poker Sharingan attempt=1 seed=2026122700090
+[2026-12-27T12:35:53.072Z] CREATE R10B2 Aggressive 70 vs CFR NLHE 6max attempt=1 seed=2026122700091
+[2026-12-27T12:35:53.219Z]   R10B1 G5 vs Poker Sharingan: match=43 game=69 running/running/0
+[2026-12-27T12:35:53.260Z]   R10B2 Aggressive 70 vs CFR NLHE 6max: match=44 game=70 running/running/0
+[2026-12-27T12:35:54.721Z]   R10B1 G5 vs Poker Sharingan: match=43 game=69 running/running/5
+[2026-12-27T12:35:56.223Z]   R10B1 G5 vs Poker Sharingan: match=43 game=69 running/running/16
+[2026-12-27T12:35:57.730Z]   R10B1 G5 vs Poker Sharingan: match=43 game=69 completed/completed/20
+[2026-12-27T12:35:57.731Z] RESULT R10B1 G5 vs Poker Sharingan: game=69 hands=20 winners=301 stacks={"g5-a":11100,"sharingan-a":8900}
+[2026-12-27T12:35:57.732Z] CREATE R10B3 Calling Station vs NoRegrets attempt=1 seed=2026122700092
+[2026-12-27T12:35:57.828Z]   R10B3 Calling Station vs NoRegrets: match=45 game=71 running/queued/0
+[2026-12-27T12:35:59.332Z]   R10B3 Calling Station vs NoRegrets: match=45 game=71 running/running/0
+[2026-12-27T12:36:26.501Z]   R10B3 Calling Station vs NoRegrets: match=45 game=71 running/running/7
+[2026-12-27T12:36:28.004Z]   R10B3 Calling Station vs NoRegrets: match=45 game=71 completed/completed/20
+[2026-12-27T12:36:28.005Z] RESULT R10B3 Calling Station vs NoRegrets: game=71 hands=20 winners=101 stacks={"calling-station-a":10200,"noregrets-a":9800}
+[2026-12-27T12:36:52.074Z]   R10B2 Aggressive 70 vs CFR NLHE 6max: match=44 game=70 completed/completed/20
+[2026-12-27T12:36:52.075Z] RESULT R10B2 Aggressive 70 vs CFR NLHE 6max: game=70 hands=20 winners=201 stacks={"aggressive-70-a":10950,"cfr-a":9050}
+[2026-12-27T12:36:52.077Z] ROUND 10 complete. Standings: 1. Aggressive 70 7pts (7W-3L-0D); 2. G5 7pts (7W-3L-0D); 3. Poker Sharingan 7pts (7W-3L-0D); 4. Calling Station 5pts (5W-5L-0D); 5. NoRegrets 4pts (4W-6L-0D); 6. CFR NLHE 6max 0pts (0W-10L-0D)
+[2026-12-27T12:36:52.079Z] ROUND 11 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:36:52.079Z] CREATE R11B1 Aggressive 70 vs G5 attempt=1 seed=2026122700100
+[2026-12-27T12:36:52.079Z] CREATE R11B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700101
+[2026-12-27T12:36:52.192Z]   R11B1 Aggressive 70 vs G5: match=46 game=72 running/queued/0
+[2026-12-27T12:36:52.280Z]   R11B2 Calling Station vs Poker Sharingan: match=47 game=73 running/running/0
+[2026-12-27T12:36:53.694Z]   R11B1 Aggressive 70 vs G5: match=46 game=72 running/running/5
+[2026-12-27T12:36:53.863Z]   R11B2 Calling Station vs Poker Sharingan: match=47 game=73 running/running/6
+[2026-12-27T12:36:55.195Z]   R11B1 Aggressive 70 vs G5: match=46 game=72 running/running/12
+[2026-12-27T12:36:55.365Z]   R11B2 Calling Station vs Poker Sharingan: match=47 game=73 running/running/11
+[2026-12-27T12:36:56.714Z]   R11B1 Aggressive 70 vs G5: match=46 game=72 running/running/19
+[2026-12-27T12:36:56.867Z]   R11B2 Calling Station vs Poker Sharingan: match=47 game=73 completed/completed/20
+[2026-12-27T12:36:56.868Z] RESULT R11B2 Calling Station vs Poker Sharingan: game=73 hands=20 winners=303 stacks={"calling-station-a":8512,"sharingan-a":11488}
+[2026-12-27T12:36:56.868Z] CREATE R11B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700102
+[2026-12-27T12:36:56.964Z]   R11B3 CFR NLHE 6max vs NoRegrets: match=48 game=74 running/running/0
+[2026-12-27T12:36:58.222Z]   R11B1 Aggressive 70 vs G5: match=46 game=72 completed/completed/20
+[2026-12-27T12:36:58.223Z] RESULT R11B1 Aggressive 70 vs G5: game=72 hands=20 winners=201 stacks={"aggressive-70-a":14356,"g5-a":5644}
+[2026-12-27T12:37:52.732Z]   R11B3 CFR NLHE 6max vs NoRegrets: match=48 game=74 running/running/1
+[2026-12-27T12:38:24.392Z]   R11B3 CFR NLHE 6max vs NoRegrets: match=48 game=74 running/running/17
+[2026-12-27T12:38:25.899Z]   R11B3 CFR NLHE 6max vs NoRegrets: match=48 game=74 completed/completed/20
+[2026-12-27T12:38:25.901Z] RESULT R11B3 CFR NLHE 6max vs NoRegrets: game=74 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T12:38:25.910Z] ROUND 11 complete. Standings: 1. Aggressive 70 8pts (8W-3L-0D); 2. Poker Sharingan 8pts (8W-3L-0D); 3. G5 7pts (7W-4L-0D); 4. Calling Station 5pts (5W-6L-0D); 5. NoRegrets 5pts (5W-6L-0D); 6. CFR NLHE 6max 0pts (0W-11L-0D)
+[2026-12-27T12:38:25.912Z] ROUND 12 pairings: 1) Aggressive 70 vs Calling Station; 2) NoRegrets vs Poker Sharingan; 3) CFR NLHE 6max vs G5
+[2026-12-27T12:38:25.912Z] CREATE R12B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700110
+[2026-12-27T12:38:25.912Z] CREATE R12B2 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700111
+[2026-12-27T12:38:26.068Z]   R12B1 Aggressive 70 vs Calling Station: match=49 game=75 running/queued/0
+[2026-12-27T12:38:26.068Z]   R12B2 NoRegrets vs Poker Sharingan: match=50 game=76 running/queued/0
+[2026-12-27T12:38:27.575Z]   R12B1 Aggressive 70 vs Calling Station: match=49 game=75 completed/completed/4
+[2026-12-27T12:38:27.576Z]   R12B2 NoRegrets vs Poker Sharingan: match=50 game=76 running/running/0
+[2026-12-27T12:38:27.617Z] RESULT R12B1 Aggressive 70 vs Calling Station: game=75 hands=4 winners=201 stacks={"aggressive-70-a":20000,"calling-station-a":0}
+[2026-12-27T12:38:27.618Z] CREATE R12B3 CFR NLHE 6max vs G5 attempt=1 seed=2026122700112
+[2026-12-27T12:38:27.714Z]   R12B3 CFR NLHE 6max vs G5: match=51 game=77 running/running/0
+[2026-12-27T12:38:57.710Z]   R12B2 NoRegrets vs Poker Sharingan: match=50 game=76 running/running/8
+[2026-12-27T12:38:59.213Z]   R12B2 NoRegrets vs Poker Sharingan: match=50 game=76 completed/completed/20
+[2026-12-27T12:38:59.215Z] RESULT R12B2 NoRegrets vs Poker Sharingan: game=76 hands=20 winners=303 stacks={"noregrets-a":8287,"sharingan-a":11713}
+[2026-12-27T12:39:26.416Z]   R12B3 CFR NLHE 6max vs G5: match=51 game=77 running/running/9
+[2026-12-27T12:39:27.921Z]   R12B3 CFR NLHE 6max vs G5: match=51 game=77 completed/completed/20
+[2026-12-27T12:39:27.922Z] RESULT R12B3 CFR NLHE 6max vs G5: game=77 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T12:39:27.923Z] ROUND 12 complete. Standings: 1. Aggressive 70 9pts (9W-3L-0D); 2. Poker Sharingan 9pts (9W-3L-0D); 3. G5 8pts (8W-4L-0D); 4. Calling Station 5pts (5W-7L-0D); 5. NoRegrets 5pts (5W-7L-0D); 6. CFR NLHE 6max 0pts (0W-12L-0D)
+[2026-12-27T12:39:27.925Z] ROUND 13 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T12:39:27.925Z] CREATE R13B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700120
+[2026-12-27T12:39:27.925Z] CREATE R13B2 G5 vs NoRegrets attempt=1 seed=2026122700121
+[2026-12-27T12:39:28.046Z]   R13B1 Aggressive 70 vs Poker Sharingan: match=52 game=78 running/queued/0
+[2026-12-27T12:39:28.100Z]   R13B2 G5 vs NoRegrets: match=53 game=79 running/queued/0
+[2026-12-27T12:39:29.547Z]   R13B1 Aggressive 70 vs Poker Sharingan: match=52 game=78 completed/completed/20
+[2026-12-27T12:39:29.548Z] RESULT R13B1 Aggressive 70 vs Poker Sharingan: game=78 hands=20 winners=201 stacks={"aggressive-70-a":11400,"sharingan-a":8600}
+[2026-12-27T12:39:29.548Z] CREATE R13B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700122
+[2026-12-27T12:39:29.645Z]   R13B2 G5 vs NoRegrets: match=53 game=79 running/running/0
+[2026-12-27T12:39:29.645Z]   R13B3 Calling Station vs CFR NLHE 6max: match=54 game=80 running/queued/0
+[2026-12-27T12:39:31.154Z]   R13B3 Calling Station vs CFR NLHE 6max: match=54 game=80 running/running/0
+[2026-12-27T12:39:56.775Z]   R13B2 G5 vs NoRegrets: match=53 game=79 running/running/2
+[2026-12-27T12:39:58.277Z]   R13B2 G5 vs NoRegrets: match=53 game=79 running/running/5
+[2026-12-27T12:39:59.779Z]   R13B2 G5 vs NoRegrets: match=53 game=79 running/running/11
+[2026-12-27T12:40:01.283Z]   R13B2 G5 vs NoRegrets: match=53 game=79 running/running/17
+[2026-12-27T12:40:02.787Z]   R13B2 G5 vs NoRegrets: match=53 game=79 completed/completed/20
+[2026-12-27T12:40:02.789Z] RESULT R13B2 G5 vs NoRegrets: game=79 hands=20 winners=301 stacks={"g5-a":18302,"noregrets-a":1698}
+[2026-12-27T12:40:28.508Z]   R13B3 Calling Station vs CFR NLHE 6max: match=54 game=80 running/running/17
+[2026-12-27T12:40:30.017Z]   R13B3 Calling Station vs CFR NLHE 6max: match=54 game=80 completed/completed/20
+[2026-12-27T12:40:30.018Z] RESULT R13B3 Calling Station vs CFR NLHE 6max: game=80 hands=20 winners=101 + 302 stacks={"calling-station-a":10000,"cfr-a":10000}
+[2026-12-27T12:40:30.035Z] ROUND 13 complete. Standings: 1. Aggressive 70 10pts (10W-3L-0D); 2. Poker Sharingan 9pts (9W-4L-0D); 3. G5 9pts (9W-4L-0D); 4. Calling Station 5.5pts (5W-7L-1D); 5. NoRegrets 5pts (5W-8L-0D); 6. CFR NLHE 6max 0.5pts (0W-12L-1D)
+[2026-12-27T12:40:30.036Z] ROUND 14 pairings: 1) Aggressive 70 vs NoRegrets; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs G5
+[2026-12-27T12:40:30.036Z] CREATE R14B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700130
+[2026-12-27T12:40:30.036Z] CREATE R14B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700131
+[2026-12-27T12:40:30.227Z]   R14B1 Aggressive 70 vs NoRegrets: match=55 game=81 running/queued/0
+[2026-12-27T12:40:30.267Z]   R14B2 CFR NLHE 6max vs Poker Sharingan: match=56 game=82 running/running/0
+[2026-12-27T12:40:31.734Z]   R14B1 Aggressive 70 vs NoRegrets: match=55 game=81 running/running/0
+[2026-12-27T12:40:58.871Z]   R14B1 Aggressive 70 vs NoRegrets: match=55 game=81 running/running/10
+[2026-12-27T12:41:00.378Z]   R14B1 Aggressive 70 vs NoRegrets: match=55 game=81 completed/completed/20
+[2026-12-27T12:41:00.419Z] RESULT R14B1 Aggressive 70 vs NoRegrets: game=81 hands=20 winners=201 stacks={"aggressive-70-a":11536,"noregrets-a":8464}
+[2026-12-27T12:41:00.420Z] CREATE R14B3 Calling Station vs G5 attempt=1 seed=2026122700132
+[2026-12-27T12:41:00.518Z]   R14B3 Calling Station vs G5: match=57 game=83 running/queued/0
+[2026-12-27T12:41:02.020Z]   R14B3 Calling Station vs G5: match=57 game=83 running/running/2
+[2026-12-27T12:41:03.524Z]   R14B3 Calling Station vs G5: match=57 game=83 running/running/5
+[2026-12-27T12:41:05.027Z]   R14B3 Calling Station vs G5: match=57 game=83 running/running/9
+[2026-12-27T12:41:06.561Z]   R14B3 Calling Station vs G5: match=57 game=83 running/running/13
+[2026-12-27T12:41:08.063Z]   R14B3 Calling Station vs G5: match=57 game=83 running/running/17
+[2026-12-27T12:41:09.564Z]   R14B3 Calling Station vs G5: match=57 game=83 completed/completed/18
+[2026-12-27T12:41:09.566Z] RESULT R14B3 Calling Station vs G5: game=83 hands=18 winners=301 stacks={"calling-station-a":0,"g5-a":20000}
+[2026-12-27T12:41:30.502Z]   R14B2 CFR NLHE 6max vs Poker Sharingan: match=56 game=82 completed/completed/20
+[2026-12-27T12:41:30.503Z] RESULT R14B2 CFR NLHE 6max vs Poker Sharingan: game=82 hands=20 winners=303 stacks={"cfr-a":9700,"sharingan-a":10300}
+[2026-12-27T12:41:30.505Z] ROUND 14 complete. Standings: 1. Aggressive 70 11pts (11W-3L-0D); 2. G5 10pts (10W-4L-0D); 3. Poker Sharingan 10pts (10W-4L-0D); 4. Calling Station 5.5pts (5W-8L-1D); 5. NoRegrets 5pts (5W-9L-0D); 6. CFR NLHE 6max 0.5pts (0W-13L-1D)
+[2026-12-27T12:41:30.506Z] ROUND 15 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:41:30.506Z] CREATE R15B1 Aggressive 70 vs G5 attempt=1 seed=2026122700140
+[2026-12-27T12:41:30.506Z] CREATE R15B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700141
+[2026-12-27T12:41:30.693Z]   R15B1 Aggressive 70 vs G5: match=58 game=84 running/running/0
+[2026-12-27T12:41:30.693Z]   R15B2 Calling Station vs Poker Sharingan: match=59 game=85 running/queued/0
+[2026-12-27T12:41:32.198Z]   R15B1 Aggressive 70 vs G5: match=58 game=84 running/running/7
+[2026-12-27T12:41:32.235Z]   R15B2 Calling Station vs Poker Sharingan: match=59 game=85 running/running/6
+[2026-12-27T12:41:33.698Z]   R15B1 Aggressive 70 vs G5: match=58 game=84 running/running/13
+[2026-12-27T12:41:33.776Z]   R15B2 Calling Station vs Poker Sharingan: match=59 game=85 running/running/17
+[2026-12-27T12:41:35.201Z]   R15B1 Aggressive 70 vs G5: match=58 game=84 completed/completed/15
+[2026-12-27T12:41:35.203Z] RESULT R15B1 Aggressive 70 vs G5: game=84 hands=15 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T12:41:35.203Z] CREATE R15B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700142
+[2026-12-27T12:41:35.276Z]   R15B3 CFR NLHE 6max vs NoRegrets: match=60 game=86 running/queued/0
+[2026-12-27T12:41:35.317Z]   R15B2 Calling Station vs Poker Sharingan: match=59 game=85 completed/completed/20
+[2026-12-27T12:41:35.319Z] RESULT R15B2 Calling Station vs Poker Sharingan: game=85 hands=20 winners=303 stacks={"calling-station-a":6649,"sharingan-a":13351}
+[2026-12-27T12:41:36.784Z]   R15B3 CFR NLHE 6max vs NoRegrets: match=60 game=86 running/running/0
+[2026-12-27T12:42:32.561Z]   R15B3 CFR NLHE 6max vs NoRegrets: match=60 game=86 running/running/1
+[2026-12-27T12:42:59.693Z]   R15B3 CFR NLHE 6max vs NoRegrets: match=60 game=86 running/running/7
+[2026-12-27T12:43:01.197Z]   R15B3 CFR NLHE 6max vs NoRegrets: match=60 game=86 completed/completed/20
+[2026-12-27T12:43:01.199Z] RESULT R15B3 CFR NLHE 6max vs NoRegrets: game=86 hands=20 winners=304 stacks={"cfr-a":9100,"noregrets-a":10900}
+[2026-12-27T12:43:01.201Z] ROUND 15 complete. Standings: 1. Aggressive 70 12pts (12W-3L-0D); 2. Poker Sharingan 11pts (11W-4L-0D); 3. G5 10pts (10W-5L-0D); 4. NoRegrets 6pts (6W-9L-0D); 5. Calling Station 5.5pts (5W-9L-1D); 6. CFR NLHE 6max 0.5pts (0W-14L-1D)
+[2026-12-27T12:43:01.203Z] ROUND 16 pairings: 1) Aggressive 70 vs CFR NLHE 6max; 2) G5 vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T12:43:01.203Z] CREATE R16B1 Aggressive 70 vs CFR NLHE 6max attempt=1 seed=2026122700150
+[2026-12-27T12:43:01.203Z] CREATE R16B2 G5 vs Poker Sharingan attempt=1 seed=2026122700151
+[2026-12-27T12:43:01.320Z]   R16B1 Aggressive 70 vs CFR NLHE 6max: match=61 game=87 running/queued/0
+[2026-12-27T12:43:01.360Z]   R16B2 G5 vs Poker Sharingan: match=62 game=88 running/queued/0
+[2026-12-27T12:43:02.822Z]   R16B1 Aggressive 70 vs CFR NLHE 6max: match=61 game=87 running/running/0
+[2026-12-27T12:43:02.862Z]   R16B2 G5 vs Poker Sharingan: match=62 game=88 running/running/2
+[2026-12-27T12:43:04.364Z]   R16B2 G5 vs Poker Sharingan: match=62 game=88 running/running/6
+[2026-12-27T12:43:05.944Z]   R16B2 G5 vs Poker Sharingan: match=62 game=88 completed/completed/20
+[2026-12-27T12:43:05.985Z] RESULT R16B2 G5 vs Poker Sharingan: game=88 hands=20 winners=301 stacks={"g5-a":15173,"sharingan-a":4827}
+[2026-12-27T12:43:05.986Z] CREATE R16B3 Calling Station vs NoRegrets attempt=1 seed=2026122700152
+[2026-12-27T12:43:06.088Z]   R16B3 Calling Station vs NoRegrets: match=63 game=89 running/queued/0
+[2026-12-27T12:43:07.591Z]   R16B3 Calling Station vs NoRegrets: match=63 game=89 running/running/0
+[2026-12-27T12:43:33.129Z]   R16B3 Calling Station vs NoRegrets: match=63 game=89 running/running/8
+[2026-12-27T12:43:34.631Z]   R16B3 Calling Station vs NoRegrets: match=63 game=89 completed/completed/20
+[2026-12-27T12:43:34.633Z] RESULT R16B3 Calling Station vs NoRegrets: game=89 hands=20 winners=304 stacks={"calling-station-a":9700,"noregrets-a":10300}
+[2026-12-27T12:43:58.568Z]   R16B1 Aggressive 70 vs CFR NLHE 6max: match=61 game=87 running/running/15
+[2026-12-27T12:44:00.075Z]   R16B1 Aggressive 70 vs CFR NLHE 6max: match=61 game=87 completed/completed/20
+[2026-12-27T12:44:00.076Z] RESULT R16B1 Aggressive 70 vs CFR NLHE 6max: game=87 hands=20 winners=201 stacks={"aggressive-70-a":11350,"cfr-a":8650}
+[2026-12-27T12:44:00.078Z] ROUND 16 complete. Standings: 1. Aggressive 70 13pts (13W-3L-0D); 2. G5 11pts (11W-5L-0D); 3. Poker Sharingan 11pts (11W-5L-0D); 4. NoRegrets 7pts (7W-9L-0D); 5. Calling Station 5.5pts (5W-10L-1D); 6. CFR NLHE 6max 0.5pts (0W-15L-1D)
+[2026-12-27T12:44:00.079Z] ROUND 17 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T12:44:00.079Z] CREATE R17B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700160
+[2026-12-27T12:44:00.079Z] CREATE R17B2 G5 vs NoRegrets attempt=1 seed=2026122700161
+[2026-12-27T12:44:00.223Z]   R17B1 Aggressive 70 vs Poker Sharingan: match=64 game=90 running/running/0
+[2026-12-27T12:44:00.278Z]   R17B2 G5 vs NoRegrets: match=65 game=91 running/running/0
+[2026-12-27T12:44:01.725Z]   R17B1 Aggressive 70 vs Poker Sharingan: match=64 game=90 running/running/4
+[2026-12-27T12:44:03.230Z]   R17B1 Aggressive 70 vs Poker Sharingan: match=64 game=90 completed/completed/20
+[2026-12-27T12:44:03.232Z] RESULT R17B1 Aggressive 70 vs Poker Sharingan: game=90 hands=20 winners=303 stacks={"aggressive-70-a":2100,"sharingan-a":17900}
+[2026-12-27T12:44:03.232Z] CREATE R17B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700162
+[2026-12-27T12:44:03.335Z]   R17B3 Calling Station vs CFR NLHE 6max: match=66 game=92 running/queued/0
+[2026-12-27T12:44:04.844Z]   R17B3 Calling Station vs CFR NLHE 6max: match=66 game=92 running/running/0
+[2026-12-27T12:44:27.455Z]   R17B2 G5 vs NoRegrets: match=65 game=91 running/running/1
+[2026-12-27T12:44:28.960Z]   R17B2 G5 vs NoRegrets: match=65 game=91 running/running/5
+[2026-12-27T12:44:30.462Z]   R17B2 G5 vs NoRegrets: match=65 game=91 running/running/10
+[2026-12-27T12:44:31.970Z]   R17B2 G5 vs NoRegrets: match=65 game=91 running/running/13
+[2026-12-27T12:44:33.471Z]   R17B2 G5 vs NoRegrets: match=65 game=91 running/running/17
+[2026-12-27T12:44:34.975Z]   R17B2 G5 vs NoRegrets: match=65 game=91 running/running/19
+[2026-12-27T12:44:36.483Z]   R17B2 G5 vs NoRegrets: match=65 game=91 completed/completed/20
+[2026-12-27T12:44:36.484Z] RESULT R17B2 G5 vs NoRegrets: game=91 hands=20 winners=301 stacks={"g5-a":13067,"noregrets-a":6933}
+[2026-12-27T12:45:03.693Z]   R17B3 Calling Station vs CFR NLHE 6max: match=66 game=92 running/running/10
+[2026-12-27T12:45:05.198Z]   R17B3 Calling Station vs CFR NLHE 6max: match=66 game=92 completed/completed/20
+[2026-12-27T12:45:05.199Z] RESULT R17B3 Calling Station vs CFR NLHE 6max: game=92 hands=20 winners=101 stacks={"calling-station-a":10600,"cfr-a":9400}
+[2026-12-27T12:45:05.201Z] ROUND 17 complete. Standings: 1. Aggressive 70 13pts (13W-4L-0D); 2. G5 12pts (12W-5L-0D); 3. Poker Sharingan 12pts (12W-5L-0D); 4. NoRegrets 7pts (7W-10L-0D); 5. Calling Station 6.5pts (6W-10L-1D); 6. CFR NLHE 6max 0.5pts (0W-16L-1D)
+[2026-12-27T12:45:05.213Z] ROUND 18 pairings: 1) Aggressive 70 vs Calling Station; 2) CFR NLHE 6max vs G5; 3) NoRegrets vs Poker Sharingan
+[2026-12-27T12:45:05.213Z] CREATE R18B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700170
+[2026-12-27T12:45:05.213Z] CREATE R18B2 CFR NLHE 6max vs G5 attempt=1 seed=2026122700171
+[2026-12-27T12:45:05.364Z]   R18B1 Aggressive 70 vs Calling Station: match=67 game=93 running/queued/0
+[2026-12-27T12:45:05.454Z]   R18B2 CFR NLHE 6max vs G5: match=68 game=94 running/running/0
+[2026-12-27T12:45:06.866Z]   R18B1 Aggressive 70 vs Calling Station: match=67 game=93 running/running/19
+[2026-12-27T12:45:08.373Z]   R18B1 Aggressive 70 vs Calling Station: match=67 game=93 completed/completed/20
+[2026-12-27T12:45:08.374Z] RESULT R18B1 Aggressive 70 vs Calling Station: game=93 hands=20 winners=201 stacks={"aggressive-70-a":12865,"calling-station-a":7135}
+[2026-12-27T12:45:08.375Z] CREATE R18B3 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700172
+[2026-12-27T12:45:08.473Z]   R18B3 NoRegrets vs Poker Sharingan: match=69 game=95 running/queued/0
+[2026-12-27T12:45:09.975Z]   R18B3 NoRegrets vs Poker Sharingan: match=69 game=95 running/running/0
+[2026-12-27T12:45:40.116Z]   R18B3 NoRegrets vs Poker Sharingan: match=69 game=95 running/running/3
+[2026-12-27T12:45:41.618Z]   R18B3 NoRegrets vs Poker Sharingan: match=69 game=95 running/running/6
+[2026-12-27T12:45:43.119Z]   R18B3 NoRegrets vs Poker Sharingan: match=69 game=95 running/running/15
+[2026-12-27T12:45:44.627Z]   R18B3 NoRegrets vs Poker Sharingan: match=69 game=95 completed/completed/20
+[2026-12-27T12:45:44.628Z] RESULT R18B3 NoRegrets vs Poker Sharingan: game=95 hands=20 winners=304 stacks={"noregrets-a":10500,"sharingan-a":9500}
+[2026-12-27T12:46:02.747Z]   R18B2 CFR NLHE 6max vs G5: match=68 game=94 running/running/1
+[2026-12-27T12:46:04.248Z]   R18B2 CFR NLHE 6max vs G5: match=68 game=94 running/running/17
+[2026-12-27T12:46:05.756Z]   R18B2 CFR NLHE 6max vs G5: match=68 game=94 completed/completed/20
+[2026-12-27T12:46:05.757Z] RESULT R18B2 CFR NLHE 6max vs G5: game=94 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T12:46:05.759Z] ROUND 18 complete. Standings: 1. Aggressive 70 14pts (14W-4L-0D); 2. G5 13pts (13W-5L-0D); 3. Poker Sharingan 12pts (12W-6L-0D); 4. NoRegrets 8pts (8W-10L-0D); 5. Calling Station 6.5pts (6W-11L-1D); 6. CFR NLHE 6max 0.5pts (0W-17L-1D)
+[2026-12-27T12:46:05.761Z] ROUND 19 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:46:05.761Z] CREATE R19B1 Aggressive 70 vs G5 attempt=1 seed=2026122700180
+[2026-12-27T12:46:05.761Z] CREATE R19B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700181
+[2026-12-27T12:46:05.954Z]   R19B1 Aggressive 70 vs G5: match=70 game=96 running/running/0
+[2026-12-27T12:46:05.954Z]   R19B2 Calling Station vs Poker Sharingan: match=71 game=97 running/running/0
+[2026-12-27T12:46:07.464Z]   R19B1 Aggressive 70 vs G5: match=70 game=96 running/running/5
+[2026-12-27T12:46:07.504Z]   R19B2 Calling Station vs Poker Sharingan: match=71 game=97 running/running/10
+[2026-12-27T12:46:08.965Z]   R19B1 Aggressive 70 vs G5: match=70 game=96 running/running/12
+[2026-12-27T12:46:09.045Z]   R19B2 Calling Station vs Poker Sharingan: match=71 game=97 completed/completed/20
+[2026-12-27T12:46:09.046Z] RESULT R19B2 Calling Station vs Poker Sharingan: game=97 hands=20 winners=101 stacks={"calling-station-a":10700,"sharingan-a":9300}
+[2026-12-27T12:46:09.047Z] CREATE R19B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700182
+[2026-12-27T12:46:09.186Z]   R19B3 CFR NLHE 6max vs NoRegrets: match=72 game=98 running/queued/0
+[2026-12-27T12:46:10.467Z]   R19B1 Aggressive 70 vs G5: match=70 game=96 running/running/19
+[2026-12-27T12:46:10.688Z]   R19B3 CFR NLHE 6max vs NoRegrets: match=72 game=98 running/running/0
+[2026-12-27T12:46:11.974Z]   R19B1 Aggressive 70 vs G5: match=70 game=96 completed/completed/20
+[2026-12-27T12:46:11.975Z] RESULT R19B1 Aggressive 70 vs G5: game=96 hands=20 winners=301 stacks={"aggressive-70-a":3250,"g5-a":16750}
+[2026-12-27T12:47:06.455Z]   R19B3 CFR NLHE 6max vs NoRegrets: match=72 game=98 running/running/1
+[2026-12-27T12:47:36.601Z]   R19B3 CFR NLHE 6max vs NoRegrets: match=72 game=98 completed/completed/20
+[2026-12-27T12:47:36.603Z] RESULT R19B3 CFR NLHE 6max vs NoRegrets: game=98 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T12:47:36.605Z] ROUND 19 complete. Standings: 1. Aggressive 70 14pts (14W-5L-0D); 2. G5 14pts (14W-5L-0D); 3. Poker Sharingan 12pts (12W-7L-0D); 4. NoRegrets 9pts (9W-10L-0D); 5. Calling Station 7.5pts (7W-11L-1D); 6. CFR NLHE 6max 0.5pts (0W-18L-1D)
+[2026-12-27T12:47:36.607Z] ROUND 20 pairings: 1) Aggressive 70 vs NoRegrets; 2) G5 vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T12:47:36.607Z] CREATE R20B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700190
+[2026-12-27T12:47:36.607Z] CREATE R20B2 G5 vs Poker Sharingan attempt=1 seed=2026122700191
+[2026-12-27T12:47:36.752Z]   R20B1 Aggressive 70 vs NoRegrets: match=73 game=99 running/queued/0
+[2026-12-27T12:47:36.793Z]   R20B2 G5 vs Poker Sharingan: match=74 game=100 running/running/0
+[2026-12-27T12:47:38.255Z]   R20B1 Aggressive 70 vs NoRegrets: match=73 game=99 running/running/0
+[2026-12-27T12:47:38.296Z]   R20B2 G5 vs Poker Sharingan: match=74 game=100 running/running/1
+[2026-12-27T12:47:39.800Z]   R20B2 G5 vs Poker Sharingan: match=74 game=100 running/running/15
+[2026-12-27T12:47:41.303Z]   R20B2 G5 vs Poker Sharingan: match=74 game=100 completed/completed/20
+[2026-12-27T12:47:41.304Z] RESULT R20B2 G5 vs Poker Sharingan: game=100 hands=20 winners=301 stacks={"g5-a":10584,"sharingan-a":9416}
+[2026-12-27T12:47:41.305Z] CREATE R20B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700192
+[2026-12-27T12:47:41.401Z]   R20B3 Calling Station vs CFR NLHE 6max: match=75 game=101 running/running/0
+[2026-12-27T12:48:06.917Z]   R20B1 Aggressive 70 vs NoRegrets: match=73 game=99 completed/completed/20
+[2026-12-27T12:48:06.919Z] RESULT R20B1 Aggressive 70 vs NoRegrets: game=99 hands=20 winners=304 stacks={"aggressive-70-a":9990,"noregrets-a":10010}
+[2026-12-27T12:48:38.586Z]   R20B3 Calling Station vs CFR NLHE 6max: match=75 game=101 running/running/8
+[2026-12-27T12:48:40.091Z]   R20B3 Calling Station vs CFR NLHE 6max: match=75 game=101 completed/completed/20
+[2026-12-27T12:48:40.093Z] RESULT R20B3 Calling Station vs CFR NLHE 6max: game=101 hands=20 winners=101 stacks={"calling-station-a":10800,"cfr-a":9200}
+[2026-12-27T12:48:40.094Z] ROUND 20 complete. Standings: 1. G5 15pts (15W-5L-0D); 2. Aggressive 70 14pts (14W-6L-0D); 3. Poker Sharingan 12pts (12W-8L-0D); 4. NoRegrets 10pts (10W-10L-0D); 5. Calling Station 8.5pts (8W-11L-1D); 6. CFR NLHE 6max 0.5pts (0W-19L-1D)
+[2026-12-27T12:48:40.097Z] ROUND 21 pairings: 1) G5 vs NoRegrets; 2) Aggressive 70 vs Calling Station; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T12:48:40.097Z] CREATE R21B1 G5 vs NoRegrets attempt=1 seed=2026122700200
+[2026-12-27T12:48:40.097Z] CREATE R21B2 Aggressive 70 vs Calling Station attempt=1 seed=2026122700201
+[2026-12-27T12:48:40.209Z]   R21B1 G5 vs NoRegrets: match=76 game=102 running/queued/0
+[2026-12-27T12:48:40.250Z]   R21B2 Aggressive 70 vs Calling Station: match=77 game=103 running/running/0
+[2026-12-27T12:48:41.710Z]   R21B1 G5 vs NoRegrets: match=76 game=102 running/running/0
+[2026-12-27T12:48:41.791Z]   R21B2 Aggressive 70 vs Calling Station: match=77 game=103 running/running/19
+[2026-12-27T12:48:43.293Z]   R21B2 Aggressive 70 vs Calling Station: match=77 game=103 completed/completed/20
+[2026-12-27T12:48:43.294Z] RESULT R21B2 Aggressive 70 vs Calling Station: game=103 hands=20 winners=201 stacks={"aggressive-70-a":19904,"calling-station-a":96}
+[2026-12-27T12:48:43.295Z] CREATE R21B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700202
+[2026-12-27T12:48:43.392Z]   R21B3 CFR NLHE 6max vs Poker Sharingan: match=78 game=104 running/queued/0
+[2026-12-27T12:48:44.894Z]   R21B3 CFR NLHE 6max vs Poker Sharingan: match=78 game=104 running/running/0
+[2026-12-27T12:49:10.342Z]   R21B1 G5 vs NoRegrets: match=76 game=102 running/running/13
+[2026-12-27T12:49:11.847Z]   R21B1 G5 vs NoRegrets: match=76 game=102 completed/completed/20
+[2026-12-27T12:49:11.848Z] RESULT R21B1 G5 vs NoRegrets: game=102 hands=20 winners=301 stacks={"g5-a":15166,"noregrets-a":4834}
+[2026-12-27T12:49:40.551Z]   R21B3 CFR NLHE 6max vs Poker Sharingan: match=78 game=104 completed/completed/20
+[2026-12-27T12:49:40.551Z] RESULT R21B3 CFR NLHE 6max vs Poker Sharingan: game=104 hands=20 winners=302 + 303 stacks={"cfr-a":10000,"sharingan-a":10000}
+[2026-12-27T12:49:40.553Z] ROUND 21 complete. Standings: 1. G5 16pts (16W-5L-0D); 2. Aggressive 70 15pts (15W-6L-0D); 3. Poker Sharingan 12.5pts (12W-8L-1D); 4. NoRegrets 10pts (10W-11L-0D); 5. Calling Station 8.5pts (8W-12L-1D); 6. CFR NLHE 6max 1pts (0W-19L-2D)
+[2026-12-27T12:49:40.555Z] ROUND 22 pairings: 1) CFR NLHE 6max vs G5; 2) Aggressive 70 vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T12:49:40.555Z] CREATE R22B1 CFR NLHE 6max vs G5 attempt=1 seed=2026122700210
+[2026-12-27T12:49:40.555Z] CREATE R22B2 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700211
+[2026-12-27T12:49:40.667Z]   R22B1 CFR NLHE 6max vs G5: match=79 game=105 running/queued/0
+[2026-12-27T12:49:40.708Z]   R22B2 Aggressive 70 vs Poker Sharingan: match=80 game=106 running/running/0
+[2026-12-27T12:49:42.170Z]   R22B1 CFR NLHE 6max vs G5: match=79 game=105 running/running/0
+[2026-12-27T12:49:42.210Z]   R22B2 Aggressive 70 vs Poker Sharingan: match=80 game=106 completed/completed/20
+[2026-12-27T12:49:42.211Z] RESULT R22B2 Aggressive 70 vs Poker Sharingan: game=106 hands=20 winners=201 stacks={"aggressive-70-a":10800,"sharingan-a":9200}
+[2026-12-27T12:49:42.212Z] CREATE R22B3 Calling Station vs NoRegrets attempt=1 seed=2026122700212
+[2026-12-27T12:49:42.308Z]   R22B3 Calling Station vs NoRegrets: match=81 game=107 running/queued/0
+[2026-12-27T12:49:43.810Z]   R22B3 Calling Station vs NoRegrets: match=81 game=107 running/running/0
+[2026-12-27T12:50:10.862Z]   R22B3 Calling Station vs NoRegrets: match=81 game=107 running/running/10
+[2026-12-27T12:50:12.364Z]   R22B3 Calling Station vs NoRegrets: match=81 game=107 completed/completed/20
+[2026-12-27T12:50:12.366Z] RESULT R22B3 Calling Station vs NoRegrets: game=107 hands=20 winners=101 stacks={"calling-station-a":10700,"noregrets-a":9300}
+[2026-12-27T12:50:37.928Z]   R22B1 CFR NLHE 6max vs G5: match=79 game=105 running/running/1
+[2026-12-27T12:50:39.431Z]   R22B1 CFR NLHE 6max vs G5: match=79 game=105 completed/completed/20
+[2026-12-27T12:50:39.432Z] RESULT R22B1 CFR NLHE 6max vs G5: game=105 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T12:50:39.434Z] ROUND 22 complete. Standings: 1. G5 17pts (17W-5L-0D); 2. Aggressive 70 16pts (16W-6L-0D); 3. Poker Sharingan 12.5pts (12W-9L-1D); 4. NoRegrets 10pts (10W-12L-0D); 5. Calling Station 9.5pts (9W-12L-1D); 6. CFR NLHE 6max 1pts (0W-20L-2D)
+[2026-12-27T12:50:39.436Z] ROUND 23 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:50:39.436Z] CREATE R23B1 Aggressive 70 vs G5 attempt=1 seed=2026122700220
+[2026-12-27T12:50:39.436Z] CREATE R23B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700221
+[2026-12-27T12:50:39.583Z]   R23B1 Aggressive 70 vs G5: match=82 game=108 running/running/0
+[2026-12-27T12:50:39.623Z]   R23B2 Calling Station vs Poker Sharingan: match=83 game=109 running/running/0
+[2026-12-27T12:50:41.089Z]   R23B1 Aggressive 70 vs G5: match=82 game=108 running/running/5
+[2026-12-27T12:50:41.129Z]   R23B2 Calling Station vs Poker Sharingan: match=83 game=109 running/running/3
+[2026-12-27T12:50:42.591Z]   R23B1 Aggressive 70 vs G5: match=82 game=108 completed/completed/7
+[2026-12-27T12:50:42.592Z] RESULT R23B1 Aggressive 70 vs G5: game=108 hands=7 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T12:50:42.593Z] CREATE R23B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700222
+[2026-12-27T12:50:42.649Z]   R23B2 Calling Station vs Poker Sharingan: match=83 game=109 running/running/14
+[2026-12-27T12:50:42.690Z]   R23B3 CFR NLHE 6max vs NoRegrets: match=84 game=110 running/queued/0
+[2026-12-27T12:50:44.153Z]   R23B2 Calling Station vs Poker Sharingan: match=83 game=109 completed/completed/20
+[2026-12-27T12:50:44.155Z] RESULT R23B2 Calling Station vs Poker Sharingan: game=109 hands=20 winners=303 stacks={"calling-station-a":5449,"sharingan-a":14551}
+[2026-12-27T12:50:44.192Z]   R23B3 CFR NLHE 6max vs NoRegrets: match=84 game=110 running/running/0
+[2026-12-27T12:51:38.469Z]   R23B3 CFR NLHE 6max vs NoRegrets: match=84 game=110 running/running/1
+[2026-12-27T12:52:08.636Z]   R23B3 CFR NLHE 6max vs NoRegrets: match=84 game=110 running/running/12
+[2026-12-27T12:52:10.143Z]   R23B3 CFR NLHE 6max vs NoRegrets: match=84 game=110 completed/completed/20
+[2026-12-27T12:52:10.144Z] RESULT R23B3 CFR NLHE 6max vs NoRegrets: game=110 hands=20 winners=304 stacks={"cfr-a":9800,"noregrets-a":10200}
+[2026-12-27T12:52:10.148Z] ROUND 23 complete. Standings: 1. Aggressive 70 17pts (17W-6L-0D); 2. G5 17pts (17W-6L-0D); 3. Poker Sharingan 13.5pts (13W-9L-1D); 4. NoRegrets 11pts (11W-12L-0D); 5. Calling Station 9.5pts (9W-13L-1D); 6. CFR NLHE 6max 1pts (0W-21L-2D)
+[2026-12-27T12:52:10.152Z] ROUND 24 pairings: 1) Aggressive 70 vs NoRegrets; 2) G5 vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T12:52:10.152Z] CREATE R24B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700230
+[2026-12-27T12:52:10.152Z] CREATE R24B2 G5 vs Poker Sharingan attempt=1 seed=2026122700231
+[2026-12-27T12:52:10.271Z]   R24B1 Aggressive 70 vs NoRegrets: match=85 game=111 running/queued/0
+[2026-12-27T12:52:10.313Z]   R24B2 G5 vs Poker Sharingan: match=86 game=112 running/running/0
+[2026-12-27T12:52:11.773Z]   R24B1 Aggressive 70 vs NoRegrets: match=85 game=111 running/running/0
+[2026-12-27T12:52:11.815Z]   R24B2 G5 vs Poker Sharingan: match=86 game=112 running/running/12
+[2026-12-27T12:52:13.316Z]   R24B2 G5 vs Poker Sharingan: match=86 game=112 completed/completed/20
+[2026-12-27T12:52:13.317Z] RESULT R24B2 G5 vs Poker Sharingan: game=112 hands=20 winners=301 stacks={"g5-a":10300,"sharingan-a":9700}
+[2026-12-27T12:52:13.318Z] CREATE R24B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700232
+[2026-12-27T12:52:13.416Z]   R24B3 Calling Station vs CFR NLHE 6max: match=87 game=113 running/running/0
+[2026-12-27T12:52:40.401Z]   R24B1 Aggressive 70 vs NoRegrets: match=85 game=111 running/running/8
+[2026-12-27T12:52:41.907Z]   R24B1 Aggressive 70 vs NoRegrets: match=85 game=111 completed/completed/20
+[2026-12-27T12:52:41.908Z] RESULT R24B1 Aggressive 70 vs NoRegrets: game=111 hands=20 winners=304 stacks={"aggressive-70-a":560,"noregrets-a":19440}
+[2026-12-27T12:53:09.140Z]   R24B3 Calling Station vs CFR NLHE 6max: match=87 game=113 running/running/2
+[2026-12-27T12:53:10.645Z]   R24B3 Calling Station vs CFR NLHE 6max: match=87 game=113 completed/completed/20
+[2026-12-27T12:53:10.646Z] RESULT R24B3 Calling Station vs CFR NLHE 6max: game=113 hands=20 winners=101 stacks={"calling-station-a":10900,"cfr-a":9100}
+[2026-12-27T12:53:10.648Z] ROUND 24 complete. Standings: 1. G5 18pts (18W-6L-0D); 2. Aggressive 70 17pts (17W-7L-0D); 3. Poker Sharingan 13.5pts (13W-10L-1D); 4. NoRegrets 12pts (12W-12L-0D); 5. Calling Station 10.5pts (10W-13L-1D); 6. CFR NLHE 6max 1pts (0W-22L-2D)
+[2026-12-27T12:53:10.656Z] ROUND 25 pairings: 1) G5 vs NoRegrets; 2) Aggressive 70 vs Calling Station; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T12:53:10.656Z] CREATE R25B1 G5 vs NoRegrets attempt=1 seed=2026122700240
+[2026-12-27T12:53:10.656Z] CREATE R25B2 Aggressive 70 vs Calling Station attempt=1 seed=2026122700241
+[2026-12-27T12:53:10.814Z]   R25B1 G5 vs NoRegrets: match=88 game=114 running/queued/0
+[2026-12-27T12:53:10.814Z]   R25B2 Aggressive 70 vs Calling Station: match=89 game=115 running/running/0
+[2026-12-27T12:53:12.318Z]   R25B1 G5 vs NoRegrets: match=88 game=114 running/running/0
+[2026-12-27T12:53:12.320Z]   R25B2 Aggressive 70 vs Calling Station: match=89 game=115 completed/completed/12
+[2026-12-27T12:53:12.321Z] RESULT R25B2 Aggressive 70 vs Calling Station: game=115 hands=12 winners=201 stacks={"aggressive-70-a":20000,"calling-station-a":0}
+[2026-12-27T12:53:12.322Z] CREATE R25B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700242
+[2026-12-27T12:53:12.419Z]   R25B3 CFR NLHE 6max vs Poker Sharingan: match=90 game=116 running/queued/0
+[2026-12-27T12:53:13.922Z]   R25B3 CFR NLHE 6max vs Poker Sharingan: match=90 game=116 running/running/0
+[2026-12-27T12:53:39.453Z]   R25B1 G5 vs NoRegrets: match=88 game=114 running/running/2
+[2026-12-27T12:53:40.954Z]   R25B1 G5 vs NoRegrets: match=88 game=114 running/running/7
+[2026-12-27T12:53:42.458Z]   R25B1 G5 vs NoRegrets: match=88 game=114 running/running/18
+[2026-12-27T12:53:43.965Z]   R25B1 G5 vs NoRegrets: match=88 game=114 completed/completed/20
+[2026-12-27T12:53:43.967Z] RESULT R25B1 G5 vs NoRegrets: game=114 hands=20 winners=301 stacks={"g5-a":10056,"noregrets-a":9944}
+[2026-12-27T12:54:09.749Z]   R25B3 CFR NLHE 6max vs Poker Sharingan: match=90 game=116 running/running/1
+[2026-12-27T12:54:11.253Z]   R25B3 CFR NLHE 6max vs Poker Sharingan: match=90 game=116 completed/completed/20
+[2026-12-27T12:54:11.254Z] RESULT R25B3 CFR NLHE 6max vs Poker Sharingan: game=116 hands=20 winners=303 stacks={"cfr-a":9850,"sharingan-a":10150}
+[2026-12-27T12:54:11.258Z] ROUND 25 complete. Standings: 1. G5 19pts (19W-6L-0D); 2. Aggressive 70 18pts (18W-7L-0D); 3. Poker Sharingan 14.5pts (14W-10L-1D); 4. NoRegrets 12pts (12W-13L-0D); 5. Calling Station 10.5pts (10W-14L-1D); 6. CFR NLHE 6max 1pts (0W-23L-2D)
+[2026-12-27T12:54:11.261Z] ROUND 26 pairings: 1) Calling Station vs G5; 2) Aggressive 70 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:54:11.261Z] CREATE R26B1 Calling Station vs G5 attempt=1 seed=2026122700250
+[2026-12-27T12:54:11.261Z] CREATE R26B2 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700251
+[2026-12-27T12:54:11.374Z]   R26B1 Calling Station vs G5: match=91 game=117 running/queued/0
+[2026-12-27T12:54:11.415Z]   R26B2 Aggressive 70 vs Poker Sharingan: match=92 game=118 running/running/0
+[2026-12-27T12:54:12.876Z]   R26B1 Calling Station vs G5: match=91 game=117 running/running/1
+[2026-12-27T12:54:12.920Z]   R26B2 Aggressive 70 vs Poker Sharingan: match=92 game=118 running/running/12
+[2026-12-27T12:54:14.384Z]   R26B1 Calling Station vs G5: match=91 game=117 running/running/4
+[2026-12-27T12:54:14.423Z]   R26B2 Aggressive 70 vs Poker Sharingan: match=92 game=118 completed/completed/20
+[2026-12-27T12:54:14.424Z] RESULT R26B2 Aggressive 70 vs Poker Sharingan: game=118 hands=20 winners=201 stacks={"aggressive-70-a":10150,"sharingan-a":9850}
+[2026-12-27T12:54:14.427Z] CREATE R26B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700252
+[2026-12-27T12:54:14.543Z]   R26B3 CFR NLHE 6max vs NoRegrets: match=93 game=119 running/queued/0
+[2026-12-27T12:54:15.886Z]   R26B1 Calling Station vs G5: match=91 game=117 running/running/8
+[2026-12-27T12:54:16.050Z]   R26B3 CFR NLHE 6max vs NoRegrets: match=93 game=119 running/running/0
+[2026-12-27T12:54:17.388Z]   R26B1 Calling Station vs G5: match=91 game=117 running/running/11
+[2026-12-27T12:54:18.894Z]   R26B1 Calling Station vs G5: match=91 game=117 running/running/15
+[2026-12-27T12:54:20.398Z]   R26B1 Calling Station vs G5: match=91 game=117 running/running/18
+[2026-12-27T12:54:21.905Z]   R26B1 Calling Station vs G5: match=91 game=117 completed/completed/20
+[2026-12-27T12:54:21.906Z] RESULT R26B1 Calling Station vs G5: game=117 hands=20 winners=301 stacks={"calling-station-a":5324,"g5-a":14676}
+[2026-12-27T12:55:11.862Z]   R26B3 CFR NLHE 6max vs NoRegrets: match=93 game=119 running/running/1
+[2026-12-27T12:55:40.530Z]   R26B3 CFR NLHE 6max vs NoRegrets: match=93 game=119 running/running/17
+[2026-12-27T12:55:42.032Z]   R26B3 CFR NLHE 6max vs NoRegrets: match=93 game=119 completed/completed/20
+[2026-12-27T12:55:42.034Z] RESULT R26B3 CFR NLHE 6max vs NoRegrets: game=119 hands=20 winners=304 stacks={"cfr-a":9700,"noregrets-a":10300}
+[2026-12-27T12:55:42.037Z] ROUND 26 complete. Standings: 1. G5 20pts (20W-6L-0D); 2. Aggressive 70 19pts (19W-7L-0D); 3. Poker Sharingan 14.5pts (14W-11L-1D); 4. NoRegrets 13pts (13W-13L-0D); 5. Calling Station 10.5pts (10W-15L-1D); 6. CFR NLHE 6max 1pts (0W-24L-2D)
+[2026-12-27T12:55:42.039Z] ROUND 27 pairings: 1) Aggressive 70 vs G5; 2) NoRegrets vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T12:55:42.039Z] CREATE R27B1 Aggressive 70 vs G5 attempt=1 seed=2026122700260
+[2026-12-27T12:55:42.039Z] CREATE R27B2 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700261
+[2026-12-27T12:55:42.225Z]   R27B1 Aggressive 70 vs G5: match=94 game=120 running/queued/0
+[2026-12-27T12:55:42.225Z]   R27B2 NoRegrets vs Poker Sharingan: match=95 game=121 running/running/0
+[2026-12-27T12:55:43.732Z]   R27B1 Aggressive 70 vs G5: match=94 game=120 running/running/3
+[2026-12-27T12:55:45.238Z]   R27B1 Aggressive 70 vs G5: match=94 game=120 completed/completed/8
+[2026-12-27T12:55:45.280Z] RESULT R27B1 Aggressive 70 vs G5: game=120 hands=8 winners=301 stacks={"aggressive-70-a":0,"g5-a":20000}
+[2026-12-27T12:55:45.281Z] CREATE R27B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700262
+[2026-12-27T12:55:45.383Z]   R27B3 Calling Station vs CFR NLHE 6max: match=96 game=122 running/queued/0
+[2026-12-27T12:55:46.885Z]   R27B3 Calling Station vs CFR NLHE 6max: match=96 game=122 running/running/0
+[2026-12-27T12:56:13.875Z]   R27B2 NoRegrets vs Poker Sharingan: match=95 game=121 running/running/4
+[2026-12-27T12:56:15.377Z]   R27B2 NoRegrets vs Poker Sharingan: match=95 game=121 running/running/18
+[2026-12-27T12:56:16.885Z]   R27B2 NoRegrets vs Poker Sharingan: match=95 game=121 completed/completed/20
+[2026-12-27T12:56:16.886Z] RESULT R27B2 NoRegrets vs Poker Sharingan: game=121 hands=20 winners=303 stacks={"noregrets-a":5624,"sharingan-a":14376}
+[2026-12-27T12:56:44.158Z]   R27B3 Calling Station vs CFR NLHE 6max: match=96 game=122 completed/completed/20
+[2026-12-27T12:56:44.159Z] RESULT R27B3 Calling Station vs CFR NLHE 6max: game=122 hands=20 winners=302 stacks={"calling-station-a":9900,"cfr-a":10100}
+[2026-12-27T12:56:44.162Z] ROUND 27 complete. Standings: 1. G5 21pts (21W-6L-0D); 2. Aggressive 70 19pts (19W-8L-0D); 3. Poker Sharingan 15.5pts (15W-11L-1D); 4. NoRegrets 13pts (13W-14L-0D); 5. Calling Station 10.5pts (10W-16L-1D); 6. CFR NLHE 6max 2pts (1W-24L-2D)
+[2026-12-27T12:56:44.165Z] ROUND 28 pairings: 1) G5 vs Poker Sharingan; 2) Aggressive 70 vs CFR NLHE 6max; 3) Calling Station vs NoRegrets
+[2026-12-27T12:56:44.165Z] CREATE R28B1 G5 vs Poker Sharingan attempt=1 seed=2026122700270
+[2026-12-27T12:56:44.165Z] CREATE R28B2 Aggressive 70 vs CFR NLHE 6max attempt=1 seed=2026122700271
+[2026-12-27T12:56:44.311Z]   R28B1 G5 vs Poker Sharingan: match=97 game=123 running/running/0
+[2026-12-27T12:56:44.352Z]   R28B2 Aggressive 70 vs CFR NLHE 6max: match=98 game=124 running/queued/0
+[2026-12-27T12:56:45.845Z]   R28B1 G5 vs Poker Sharingan: match=97 game=123 running/running/14
+[2026-12-27T12:56:45.854Z]   R28B2 Aggressive 70 vs CFR NLHE 6max: match=98 game=124 running/running/0
+[2026-12-27T12:56:47.349Z]   R28B1 G5 vs Poker Sharingan: match=97 game=123 completed/completed/20
+[2026-12-27T12:56:47.350Z] RESULT R28B1 G5 vs Poker Sharingan: game=123 hands=20 winners=301 stacks={"g5-a":11500,"sharingan-a":8500}
+[2026-12-27T12:56:47.351Z] CREATE R28B3 Calling Station vs NoRegrets attempt=1 seed=2026122700272
+[2026-12-27T12:56:47.447Z]   R28B3 Calling Station vs NoRegrets: match=99 game=125 running/queued/0
+[2026-12-27T12:56:48.956Z]   R28B3 Calling Station vs NoRegrets: match=99 game=125 running/running/0
+[2026-12-27T12:57:13.109Z]   R28B3 Calling Station vs NoRegrets: match=99 game=125 running/running/6
+[2026-12-27T12:57:14.612Z]   R28B3 Calling Station vs NoRegrets: match=99 game=125 completed/completed/20
+[2026-12-27T12:57:14.613Z] RESULT R28B3 Calling Station vs NoRegrets: game=125 hands=20 winners=101 stacks={"calling-station-a":10800,"noregrets-a":9200}
+[2026-12-27T12:57:40.848Z]   R28B2 Aggressive 70 vs CFR NLHE 6max: match=98 game=124 completed/completed/20
+[2026-12-27T12:57:40.889Z] RESULT R28B2 Aggressive 70 vs CFR NLHE 6max: game=124 hands=20 winners=201 stacks={"aggressive-70-a":11500,"cfr-a":8500}
+[2026-12-27T12:57:40.891Z] ROUND 28 complete. Standings: 1. G5 22pts (22W-6L-0D); 2. Aggressive 70 20pts (20W-8L-0D); 3. Poker Sharingan 15.5pts (15W-12L-1D); 4. NoRegrets 13pts (13W-15L-0D); 5. Calling Station 11.5pts (11W-16L-1D); 6. CFR NLHE 6max 2pts (1W-25L-2D)
+[2026-12-27T12:57:40.893Z] ROUND 29 pairings: 1) G5 vs NoRegrets; 2) Aggressive 70 vs Calling Station; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T12:57:40.893Z] CREATE R29B1 G5 vs NoRegrets attempt=1 seed=2026122700280
+[2026-12-27T12:57:40.893Z] CREATE R29B2 Aggressive 70 vs Calling Station attempt=1 seed=2026122700281
+[2026-12-27T12:57:41.044Z]   R29B1 G5 vs NoRegrets: match=100 game=126 running/queued/0
+[2026-12-27T12:57:41.044Z]   R29B2 Aggressive 70 vs Calling Station: match=101 game=127 running/running/0
+[2026-12-27T12:57:42.548Z]   R29B1 G5 vs NoRegrets: match=100 game=126 running/running/0
+[2026-12-27T12:57:42.549Z]   R29B2 Aggressive 70 vs Calling Station: match=101 game=127 completed/completed/12
+[2026-12-27T12:57:42.551Z] RESULT R29B2 Aggressive 70 vs Calling Station: game=127 hands=12 winners=201 stacks={"aggressive-70-a":20000,"calling-station-a":0}
+[2026-12-27T12:57:42.552Z] CREATE R29B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700282
+[2026-12-27T12:57:42.648Z]   R29B3 CFR NLHE 6max vs Poker Sharingan: match=102 game=128 running/running/0
+[2026-12-27T12:58:08.172Z]   R29B1 G5 vs NoRegrets: match=100 game=126 running/running/1
+[2026-12-27T12:58:09.676Z]   R29B1 G5 vs NoRegrets: match=100 game=126 running/running/10
+[2026-12-27T12:58:11.182Z]   R29B1 G5 vs NoRegrets: match=100 game=126 running/running/14
+[2026-12-27T12:58:12.684Z]   R29B1 G5 vs NoRegrets: match=100 game=126 running/running/19
+[2026-12-27T12:58:14.191Z]   R29B1 G5 vs NoRegrets: match=100 game=126 completed/completed/20
+[2026-12-27T12:58:14.192Z] RESULT R29B1 G5 vs NoRegrets: game=126 hands=20 winners=304 stacks={"g5-a":6800,"noregrets-a":13200}
+[2026-12-27T12:58:41.361Z]   R29B3 CFR NLHE 6max vs Poker Sharingan: match=102 game=128 completed/completed/20
+[2026-12-27T12:58:41.361Z] RESULT R29B3 CFR NLHE 6max vs Poker Sharingan: game=128 hands=20 winners=303 stacks={"cfr-a":9850,"sharingan-a":10150}
+[2026-12-27T12:58:41.364Z] ROUND 29 complete. Standings: 1. G5 22pts (22W-7L-0D); 2. Aggressive 70 21pts (21W-8L-0D); 3. Poker Sharingan 16.5pts (16W-12L-1D); 4. NoRegrets 14pts (14W-15L-0D); 5. Calling Station 11.5pts (11W-17L-1D); 6. CFR NLHE 6max 2pts (1W-26L-2D)
+[2026-12-27T12:58:41.366Z] ROUND 30 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T12:58:41.366Z] CREATE R30B1 Aggressive 70 vs G5 attempt=1 seed=2026122700290
+[2026-12-27T12:58:41.366Z] CREATE R30B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700291
+[2026-12-27T12:58:41.606Z]   R30B1 Aggressive 70 vs G5: match=103 game=129 running/running/0
+[2026-12-27T12:58:41.647Z]   R30B2 Calling Station vs Poker Sharingan: match=104 game=130 running/running/0
+[2026-12-27T12:58:43.116Z]   R30B1 Aggressive 70 vs G5: match=103 game=129 running/running/6
+[2026-12-27T12:58:43.188Z]   R30B2 Calling Station vs Poker Sharingan: match=104 game=130 running/running/6
+[2026-12-27T12:58:44.618Z]   R30B1 Aggressive 70 vs G5: match=103 game=129 completed/completed/8
+[2026-12-27T12:58:44.620Z] RESULT R30B1 Aggressive 70 vs G5: game=129 hands=8 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T12:58:44.620Z] CREATE R30B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700292
+[2026-12-27T12:58:44.711Z]   R30B3 CFR NLHE 6max vs NoRegrets: match=105 game=131 running/running/0
+[2026-12-27T12:58:44.752Z]   R30B2 Calling Station vs Poker Sharingan: match=104 game=130 running/running/15
+[2026-12-27T12:58:46.254Z]   R30B2 Calling Station vs Poker Sharingan: match=104 game=130 completed/completed/20
+[2026-12-27T12:58:46.255Z] RESULT R30B2 Calling Station vs Poker Sharingan: game=130 hands=20 winners=101 stacks={"calling-station-a":12463,"sharingan-a":7537}
+[2026-12-27T12:59:42.001Z]   R30B3 CFR NLHE 6max vs NoRegrets: match=105 game=131 running/running/1
+[2026-12-27T13:00:12.151Z]   R30B3 CFR NLHE 6max vs NoRegrets: match=105 game=131 running/running/9
+[2026-12-27T13:00:13.656Z]   R30B3 CFR NLHE 6max vs NoRegrets: match=105 game=131 completed/completed/20
+[2026-12-27T13:00:13.658Z] RESULT R30B3 CFR NLHE 6max vs NoRegrets: game=131 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T13:00:13.667Z] ROUND 30 complete. Standings: 1. Aggressive 70 22pts (22W-8L-0D); 2. G5 22pts (22W-8L-0D); 3. Poker Sharingan 16.5pts (16W-13L-1D); 4. NoRegrets 15pts (15W-15L-0D); 5. Calling Station 12.5pts (12W-17L-1D); 6. CFR NLHE 6max 2pts (1W-27L-2D)
+[2026-12-27T13:00:13.671Z] ROUND 31 pairings: 1) Aggressive 70 vs NoRegrets; 2) G5 vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:00:13.671Z] CREATE R31B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700300
+[2026-12-27T13:00:13.671Z] CREATE R31B2 G5 vs Poker Sharingan attempt=1 seed=2026122700301
+[2026-12-27T13:00:13.789Z]   R31B1 Aggressive 70 vs NoRegrets: match=106 game=132 running/queued/0
+[2026-12-27T13:00:13.831Z]   R31B2 G5 vs Poker Sharingan: match=107 game=133 running/running/0
+[2026-12-27T13:00:15.295Z]   R31B1 Aggressive 70 vs NoRegrets: match=106 game=132 running/running/0
+[2026-12-27T13:00:15.333Z]   R31B2 G5 vs Poker Sharingan: match=107 game=133 running/running/12
+[2026-12-27T13:00:16.836Z]   R31B2 G5 vs Poker Sharingan: match=107 game=133 completed/completed/20
+[2026-12-27T13:00:16.837Z] RESULT R31B2 G5 vs Poker Sharingan: game=133 hands=20 winners=301 stacks={"g5-a":11100,"sharingan-a":8900}
+[2026-12-27T13:00:16.838Z] CREATE R31B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700302
+[2026-12-27T13:00:16.936Z]   R31B3 Calling Station vs CFR NLHE 6max: match=108 game=134 running/queued/0
+[2026-12-27T13:00:18.438Z]   R31B3 Calling Station vs CFR NLHE 6max: match=108 game=134 running/running/0
+[2026-12-27T13:00:43.928Z]   R31B1 Aggressive 70 vs NoRegrets: match=106 game=132 completed/completed/4
+[2026-12-27T13:00:43.938Z] RESULT R31B1 Aggressive 70 vs NoRegrets: game=132 hands=4 winners=304 stacks={"aggressive-70-a":0,"noregrets-a":20000}
+[2026-12-27T13:01:15.628Z]   R31B3 Calling Station vs CFR NLHE 6max: match=108 game=134 completed/completed/20
+[2026-12-27T13:01:15.630Z] RESULT R31B3 Calling Station vs CFR NLHE 6max: game=134 hands=20 winners=101 stacks={"calling-station-a":10200,"cfr-a":9800}
+[2026-12-27T13:01:15.632Z] ROUND 31 complete. Standings: 1. G5 23pts (23W-8L-0D); 2. Aggressive 70 22pts (22W-9L-0D); 3. Poker Sharingan 16.5pts (16W-14L-1D); 4. NoRegrets 16pts (16W-15L-0D); 5. Calling Station 13.5pts (13W-17L-1D); 6. CFR NLHE 6max 2pts (1W-28L-2D)
+[2026-12-27T13:01:15.634Z] ROUND 32 pairings: 1) CFR NLHE 6max vs G5; 2) Aggressive 70 vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:01:15.634Z] CREATE R32B1 CFR NLHE 6max vs G5 attempt=1 seed=2026122700310
+[2026-12-27T13:01:15.634Z] CREATE R32B2 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700311
+[2026-12-27T13:01:15.780Z]   R32B1 CFR NLHE 6max vs G5: match=109 game=135 running/running/0
+[2026-12-27T13:01:15.820Z]   R32B2 Aggressive 70 vs Poker Sharingan: match=110 game=136 running/running/0
+[2026-12-27T13:01:17.322Z]   R32B2 Aggressive 70 vs Poker Sharingan: match=110 game=136 running/running/9
+[2026-12-27T13:01:18.824Z]   R32B2 Aggressive 70 vs Poker Sharingan: match=110 game=136 completed/completed/20
+[2026-12-27T13:01:18.825Z] RESULT R32B2 Aggressive 70 vs Poker Sharingan: game=136 hands=20 winners=201 stacks={"aggressive-70-a":10400,"sharingan-a":9600}
+[2026-12-27T13:01:18.826Z] CREATE R32B3 Calling Station vs NoRegrets attempt=1 seed=2026122700312
+[2026-12-27T13:01:18.929Z]   R32B3 Calling Station vs NoRegrets: match=111 game=137 running/running/0
+[2026-12-27T13:01:47.475Z]   R32B3 Calling Station vs NoRegrets: match=111 game=137 running/running/13
+[2026-12-27T13:01:48.977Z]   R32B3 Calling Station vs NoRegrets: match=111 game=137 completed/completed/20
+[2026-12-27T13:01:48.979Z] RESULT R32B3 Calling Station vs NoRegrets: game=137 hands=20 winners=101 stacks={"calling-station-a":10200,"noregrets-a":9800}
+[2026-12-27T13:02:16.066Z]   R32B1 CFR NLHE 6max vs G5: match=109 game=135 running/running/1
+[2026-12-27T13:02:17.569Z]   R32B1 CFR NLHE 6max vs G5: match=109 game=135 completed/completed/20
+[2026-12-27T13:02:17.570Z] RESULT R32B1 CFR NLHE 6max vs G5: game=135 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T13:02:17.572Z] ROUND 32 complete. Standings: 1. G5 24pts (24W-8L-0D); 2. Aggressive 70 23pts (23W-9L-0D); 3. Poker Sharingan 16.5pts (16W-15L-1D); 4. NoRegrets 16pts (16W-16L-0D); 5. Calling Station 14.5pts (14W-17L-1D); 6. CFR NLHE 6max 2pts (1W-29L-2D)
+[2026-12-27T13:02:17.575Z] ROUND 33 pairings: 1) G5 vs NoRegrets; 2) Aggressive 70 vs Calling Station; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T13:02:17.575Z] CREATE R33B1 G5 vs NoRegrets attempt=1 seed=2026122700320
+[2026-12-27T13:02:17.575Z] CREATE R33B2 Aggressive 70 vs Calling Station attempt=1 seed=2026122700321
+[2026-12-27T13:02:17.727Z]   R33B1 G5 vs NoRegrets: match=112 game=138 running/running/0
+[2026-12-27T13:02:17.768Z]   R33B2 Aggressive 70 vs Calling Station: match=113 game=139 running/running/0
+[2026-12-27T13:02:19.309Z]   R33B2 Aggressive 70 vs Calling Station: match=113 game=139 running/running/19
+[2026-12-27T13:02:20.811Z]   R33B2 Aggressive 70 vs Calling Station: match=113 game=139 completed/completed/20
+[2026-12-27T13:02:20.812Z] RESULT R33B2 Aggressive 70 vs Calling Station: game=139 hands=20 winners=201 stacks={"aggressive-70-a":15433,"calling-station-a":4567}
+[2026-12-27T13:02:20.813Z] CREATE R33B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700322
+[2026-12-27T13:02:20.910Z]   R33B3 CFR NLHE 6max vs Poker Sharingan: match=114 game=140 running/queued/0
+[2026-12-27T13:02:22.412Z]   R33B3 CFR NLHE 6max vs Poker Sharingan: match=114 game=140 running/running/0
+[2026-12-27T13:02:47.868Z]   R33B1 G5 vs NoRegrets: match=112 game=138 running/running/3
+[2026-12-27T13:02:49.374Z]   R33B1 G5 vs NoRegrets: match=112 game=138 running/running/7
+[2026-12-27T13:02:50.876Z]   R33B1 G5 vs NoRegrets: match=112 game=138 running/running/13
+[2026-12-27T13:02:52.380Z]   R33B1 G5 vs NoRegrets: match=112 game=138 running/running/17
+[2026-12-27T13:02:53.883Z]   R33B1 G5 vs NoRegrets: match=112 game=138 completed/completed/20
+[2026-12-27T13:02:53.893Z] RESULT R33B1 G5 vs NoRegrets: game=138 hands=20 winners=304 stacks={"g5-a":7314,"noregrets-a":12686}
+[2026-12-27T13:03:21.097Z]   R33B3 CFR NLHE 6max vs Poker Sharingan: match=114 game=140 completed/completed/20
+[2026-12-27T13:03:21.097Z] RESULT R33B3 CFR NLHE 6max vs Poker Sharingan: game=140 hands=20 winners=303 stacks={"cfr-a":9550,"sharingan-a":10450}
+[2026-12-27T13:03:21.100Z] ROUND 33 complete. Standings: 1. Aggressive 70 24pts (24W-9L-0D); 2. G5 24pts (24W-9L-0D); 3. Poker Sharingan 17.5pts (17W-15L-1D); 4. NoRegrets 17pts (17W-16L-0D); 5. Calling Station 14.5pts (14W-18L-1D); 6. CFR NLHE 6max 2pts (1W-30L-2D)
+[2026-12-27T13:03:21.102Z] ROUND 34 pairings: 1) Aggressive 70 vs G5; 2) Calling Station vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:03:21.102Z] CREATE R34B1 Aggressive 70 vs G5 attempt=1 seed=2026122700330
+[2026-12-27T13:03:21.102Z] CREATE R34B2 Calling Station vs Poker Sharingan attempt=1 seed=2026122700331
+[2026-12-27T13:03:21.333Z]   R34B1 Aggressive 70 vs G5: match=115 game=141 running/running/1
+[2026-12-27T13:03:21.333Z]   R34B2 Calling Station vs Poker Sharingan: match=116 game=142 running/queued/0
+[2026-12-27T13:03:22.837Z]   R34B1 Aggressive 70 vs G5: match=115 game=141 running/running/5
+[2026-12-27T13:03:22.838Z]   R34B2 Calling Station vs Poker Sharingan: match=116 game=142 running/running/1
+[2026-12-27T13:03:24.340Z]   R34B1 Aggressive 70 vs G5: match=115 game=141 running/running/13
+[2026-12-27T13:03:24.381Z]   R34B2 Calling Station vs Poker Sharingan: match=116 game=142 running/running/10
+[2026-12-27T13:03:25.843Z]   R34B1 Aggressive 70 vs G5: match=115 game=141 completed/completed/20
+[2026-12-27T13:03:25.843Z] RESULT R34B1 Aggressive 70 vs G5: game=141 hands=20 winners=201 stacks={"aggressive-70-a":15735,"g5-a":4265}
+[2026-12-27T13:03:25.844Z] CREATE R34B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700332
+[2026-12-27T13:03:25.940Z]   R34B2 Calling Station vs Poker Sharingan: match=116 game=142 completed/completed/20
+[2026-12-27T13:03:25.940Z]   R34B3 CFR NLHE 6max vs NoRegrets: match=117 game=143 running/running/0
+[2026-12-27T13:03:25.941Z] RESULT R34B2 Calling Station vs Poker Sharingan: game=142 hands=20 winners=303 stacks={"calling-station-a":7842,"sharingan-a":12158}
+[2026-12-27T13:04:21.731Z]   R34B3 CFR NLHE 6max vs NoRegrets: match=117 game=143 running/running/1
+[2026-12-27T13:04:50.417Z]   R34B3 CFR NLHE 6max vs NoRegrets: match=117 game=143 running/running/13
+[2026-12-27T13:04:51.921Z]   R34B3 CFR NLHE 6max vs NoRegrets: match=117 game=143 completed/completed/20
+[2026-12-27T13:04:51.922Z] RESULT R34B3 CFR NLHE 6max vs NoRegrets: game=143 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T13:04:51.927Z] ROUND 34 complete. Standings: 1. Aggressive 70 25pts (25W-9L-0D); 2. G5 24pts (24W-10L-0D); 3. Poker Sharingan 18.5pts (18W-15L-1D); 4. NoRegrets 18pts (18W-16L-0D); 5. Calling Station 14.5pts (14W-19L-1D); 6. CFR NLHE 6max 2pts (1W-31L-2D)
+[2026-12-27T13:04:51.932Z] ROUND 35 pairings: 1) Aggressive 70 vs NoRegrets; 2) G5 vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:04:51.932Z] CREATE R35B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700340
+[2026-12-27T13:04:51.932Z] CREATE R35B2 G5 vs Poker Sharingan attempt=1 seed=2026122700341
+[2026-12-27T13:04:52.085Z]   R35B1 Aggressive 70 vs NoRegrets: match=118 game=144 running/queued/0
+[2026-12-27T13:04:52.126Z]   R35B2 G5 vs Poker Sharingan: match=119 game=145 running/running/0
+[2026-12-27T13:04:53.588Z]   R35B1 Aggressive 70 vs NoRegrets: match=118 game=144 running/running/0
+[2026-12-27T13:04:53.628Z]   R35B2 G5 vs Poker Sharingan: match=119 game=145 running/running/4
+[2026-12-27T13:04:55.131Z]   R35B2 G5 vs Poker Sharingan: match=119 game=145 running/running/9
+[2026-12-27T13:04:56.632Z]   R35B2 G5 vs Poker Sharingan: match=119 game=145 completed/completed/20
+[2026-12-27T13:04:56.633Z] RESULT R35B2 G5 vs Poker Sharingan: game=145 hands=20 winners=303 stacks={"g5-a":7467,"sharingan-a":12533}
+[2026-12-27T13:04:56.634Z] CREATE R35B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700342
+[2026-12-27T13:04:56.731Z]   R35B3 Calling Station vs CFR NLHE 6max: match=120 game=146 running/queued/0
+[2026-12-27T13:04:58.233Z]   R35B3 Calling Station vs CFR NLHE 6max: match=120 game=146 running/running/0
+[2026-12-27T13:05:20.703Z]   R35B1 Aggressive 70 vs NoRegrets: match=118 game=144 completed/completed/5
+[2026-12-27T13:05:20.714Z] RESULT R35B1 Aggressive 70 vs NoRegrets: game=144 hands=5 winners=201 stacks={"aggressive-70-a":20000,"noregrets-a":0}
+[2026-12-27T13:05:52.450Z]   R35B3 Calling Station vs CFR NLHE 6max: match=120 game=146 running/running/18
+[2026-12-27T13:05:53.958Z]   R35B3 Calling Station vs CFR NLHE 6max: match=120 game=146 completed/completed/20
+[2026-12-27T13:05:53.959Z] RESULT R35B3 Calling Station vs CFR NLHE 6max: game=146 hands=20 winners=101 stacks={"calling-station-a":10500,"cfr-a":9500}
+[2026-12-27T13:05:53.962Z] ROUND 35 complete. Standings: 1. Aggressive 70 26pts (26W-9L-0D); 2. G5 24pts (24W-11L-0D); 3. Poker Sharingan 19.5pts (19W-15L-1D); 4. NoRegrets 18pts (18W-17L-0D); 5. Calling Station 15.5pts (15W-19L-1D); 6. CFR NLHE 6max 2pts (1W-32L-2D)
+[2026-12-27T13:05:53.969Z] ROUND 36 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) CFR NLHE 6max vs G5; 3) Calling Station vs NoRegrets
+[2026-12-27T13:05:53.969Z] CREATE R36B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700350
+[2026-12-27T13:05:53.969Z] CREATE R36B2 CFR NLHE 6max vs G5 attempt=1 seed=2026122700351
+[2026-12-27T13:05:54.157Z]   R36B1 Aggressive 70 vs Poker Sharingan: match=121 game=147 running/running/0
+[2026-12-27T13:05:54.247Z]   R36B2 CFR NLHE 6max vs G5: match=122 game=148 running/running/0
+[2026-12-27T13:05:55.661Z]   R36B1 Aggressive 70 vs Poker Sharingan: match=121 game=147 completed/completed/10
+[2026-12-27T13:05:55.663Z] RESULT R36B1 Aggressive 70 vs Poker Sharingan: game=147 hands=10 winners=201 stacks={"aggressive-70-a":20000,"sharingan-a":0}
+[2026-12-27T13:05:55.664Z] CREATE R36B3 Calling Station vs NoRegrets attempt=1 seed=2026122700352
+[2026-12-27T13:05:55.763Z]   R36B3 Calling Station vs NoRegrets: match=123 game=149 running/queued/0
+[2026-12-27T13:05:57.271Z]   R36B3 Calling Station vs NoRegrets: match=123 game=149 running/running/0
+[2026-12-27T13:06:22.898Z]   R36B3 Calling Station vs NoRegrets: match=123 game=149 running/running/11
+[2026-12-27T13:06:24.403Z]   R36B3 Calling Station vs NoRegrets: match=123 game=149 completed/completed/20
+[2026-12-27T13:06:24.404Z] RESULT R36B3 Calling Station vs NoRegrets: game=149 hands=20 winners=304 stacks={"calling-station-a":9700,"noregrets-a":10300}
+[2026-12-27T13:06:51.578Z]   R36B2 CFR NLHE 6max vs G5: match=122 game=148 running/running/1
+[2026-12-27T13:06:53.081Z]   R36B2 CFR NLHE 6max vs G5: match=122 game=148 completed/completed/20
+[2026-12-27T13:06:53.082Z] RESULT R36B2 CFR NLHE 6max vs G5: game=148 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T13:06:53.085Z] ROUND 36 complete. Standings: 1. Aggressive 70 27pts (27W-9L-0D); 2. G5 25pts (25W-11L-0D); 3. Poker Sharingan 19.5pts (19W-16L-1D); 4. NoRegrets 19pts (19W-17L-0D); 5. Calling Station 15.5pts (15W-20L-1D); 6. CFR NLHE 6max 2pts (1W-33L-2D)
+[2026-12-27T13:06:53.089Z] ROUND 37 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs NoRegrets; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T13:06:53.089Z] CREATE R37B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700360
+[2026-12-27T13:06:53.089Z] CREATE R37B2 G5 vs NoRegrets attempt=1 seed=2026122700361
+[2026-12-27T13:06:53.203Z]   R37B1 Aggressive 70 vs Calling Station: match=124 game=150 running/queued/0
+[2026-12-27T13:06:53.637Z]   R37B2 G5 vs NoRegrets: match=125 game=151 running/running/0
+[2026-12-27T13:06:54.705Z]   R37B1 Aggressive 70 vs Calling Station: match=124 game=150 completed/completed/9
+[2026-12-27T13:06:54.706Z] RESULT R37B1 Aggressive 70 vs Calling Station: game=150 hands=9 winners=201 stacks={"aggressive-70-a":20000,"calling-station-a":0}
+[2026-12-27T13:06:54.707Z] CREATE R37B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700362
+[2026-12-27T13:06:54.804Z]   R37B3 CFR NLHE 6max vs Poker Sharingan: match=126 game=152 running/queued/0
+[2026-12-27T13:06:56.312Z]   R37B3 CFR NLHE 6max vs Poker Sharingan: match=126 game=152 running/running/0
+[2026-12-27T13:07:23.687Z]   R37B2 G5 vs NoRegrets: match=125 game=151 running/running/2
+[2026-12-27T13:07:25.190Z]   R37B2 G5 vs NoRegrets: match=125 game=151 running/running/7
+[2026-12-27T13:07:26.691Z]   R37B2 G5 vs NoRegrets: match=125 game=151 running/running/11
+[2026-12-27T13:07:28.195Z]   R37B2 G5 vs NoRegrets: match=125 game=151 running/running/14
+[2026-12-27T13:07:29.696Z]   R37B2 G5 vs NoRegrets: match=125 game=151 running/running/19
+[2026-12-27T13:07:31.198Z]   R37B2 G5 vs NoRegrets: match=125 game=151 completed/completed/20
+[2026-12-27T13:07:31.200Z] RESULT R37B2 G5 vs NoRegrets: game=151 hands=20 winners=301 stacks={"g5-a":14634,"noregrets-a":5366}
+[2026-12-27T13:07:53.570Z]   R37B3 CFR NLHE 6max vs Poker Sharingan: match=126 game=152 completed/completed/20
+[2026-12-27T13:07:53.571Z] RESULT R37B3 CFR NLHE 6max vs Poker Sharingan: game=152 hands=20 winners=303 stacks={"cfr-a":9700,"sharingan-a":10300}
+[2026-12-27T13:07:53.574Z] ROUND 37 complete. Standings: 1. Aggressive 70 28pts (28W-9L-0D); 2. G5 26pts (26W-11L-0D); 3. Poker Sharingan 20.5pts (20W-16L-1D); 4. NoRegrets 19pts (19W-18L-0D); 5. Calling Station 15.5pts (15W-21L-1D); 6. CFR NLHE 6max 2pts (1W-34L-2D)
+[2026-12-27T13:07:53.575Z] ROUND 38 pairings: 1) Aggressive 70 vs G5; 2) NoRegrets vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:07:53.576Z] CREATE R38B1 Aggressive 70 vs G5 attempt=1 seed=2026122700370
+[2026-12-27T13:07:53.576Z] CREATE R38B2 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700371
+[2026-12-27T13:07:53.764Z]   R38B1 Aggressive 70 vs G5: match=127 game=153 running/queued/0
+[2026-12-27T13:07:53.799Z]   R38B2 NoRegrets vs Poker Sharingan: match=128 game=154 running/running/0
+[2026-12-27T13:07:55.270Z]   R38B1 Aggressive 70 vs G5: match=127 game=153 running/running/2
+[2026-12-27T13:07:56.772Z]   R38B1 Aggressive 70 vs G5: match=127 game=153 running/running/9
+[2026-12-27T13:07:58.275Z]   R38B1 Aggressive 70 vs G5: match=127 game=153 running/running/19
+[2026-12-27T13:07:59.779Z]   R38B1 Aggressive 70 vs G5: match=127 game=153 completed/completed/20
+[2026-12-27T13:07:59.780Z] RESULT R38B1 Aggressive 70 vs G5: game=153 hands=20 winners=301 stacks={"aggressive-70-a":3490,"g5-a":16510}
+[2026-12-27T13:07:59.781Z] CREATE R38B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700372
+[2026-12-27T13:07:59.882Z]   R38B3 Calling Station vs CFR NLHE 6max: match=129 game=155 running/running/0
+[2026-12-27T13:08:23.998Z]   R38B2 NoRegrets vs Poker Sharingan: match=128 game=154 running/running/2
+[2026-12-27T13:08:25.500Z]   R38B2 NoRegrets vs Poker Sharingan: match=128 game=154 running/running/19
+[2026-12-27T13:08:27.008Z]   R38B2 NoRegrets vs Poker Sharingan: match=128 game=154 completed/completed/20
+[2026-12-27T13:08:27.050Z] RESULT R38B2 NoRegrets vs Poker Sharingan: game=154 hands=20 winners=303 stacks={"noregrets-a":8487,"sharingan-a":11513}
+[2026-12-27T13:08:55.680Z]   R38B3 Calling Station vs CFR NLHE 6max: match=129 game=155 running/running/19
+[2026-12-27T13:08:57.187Z]   R38B3 Calling Station vs CFR NLHE 6max: match=129 game=155 completed/completed/20
+[2026-12-27T13:08:57.189Z] RESULT R38B3 Calling Station vs CFR NLHE 6max: game=155 hands=20 winners=101 stacks={"calling-station-a":10300,"cfr-a":9700}
+[2026-12-27T13:08:57.191Z] ROUND 38 complete. Standings: 1. Aggressive 70 28pts (28W-10L-0D); 2. G5 27pts (27W-11L-0D); 3. Poker Sharingan 21.5pts (21W-16L-1D); 4. NoRegrets 19pts (19W-19L-0D); 5. Calling Station 16.5pts (16W-21L-1D); 6. CFR NLHE 6max 2pts (1W-35L-2D)
+[2026-12-27T13:08:57.194Z] ROUND 39 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) Calling Station vs G5; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:08:57.194Z] CREATE R39B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700380
+[2026-12-27T13:08:57.194Z] CREATE R39B2 Calling Station vs G5 attempt=1 seed=2026122700381
+[2026-12-27T13:08:57.379Z]   R39B1 Aggressive 70 vs Poker Sharingan: match=130 game=156 running/running/0
+[2026-12-27T13:08:57.444Z]   R39B2 Calling Station vs G5: match=131 game=157 running/running/0
+[2026-12-27T13:08:58.914Z]   R39B1 Aggressive 70 vs Poker Sharingan: match=130 game=156 completed/completed/20
+[2026-12-27T13:08:58.944Z] RESULT R39B1 Aggressive 70 vs Poker Sharingan: game=156 hands=20 winners=201 stacks={"aggressive-70-a":10740,"sharingan-a":9260}
+[2026-12-27T13:08:58.945Z] CREATE R39B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700382
+[2026-12-27T13:08:58.945Z]   R39B2 Calling Station vs G5: match=131 game=157 running/running/2
+[2026-12-27T13:08:59.016Z]   R39B3 CFR NLHE 6max vs NoRegrets: match=132 game=158 running/queued/0
+[2026-12-27T13:09:00.459Z]   R39B2 Calling Station vs G5: match=131 game=157 running/running/5
+[2026-12-27T13:09:00.523Z]   R39B3 CFR NLHE 6max vs NoRegrets: match=132 game=158 running/running/0
+[2026-12-27T13:09:01.965Z]   R39B2 Calling Station vs G5: match=131 game=157 running/running/9
+[2026-12-27T13:09:03.473Z]   R39B2 Calling Station vs G5: match=131 game=157 completed/completed/10
+[2026-12-27T13:09:03.475Z] RESULT R39B2 Calling Station vs G5: game=157 hands=10 winners=301 stacks={"calling-station-a":0,"g5-a":20000}
+[2026-12-27T13:09:56.291Z]   R39B3 CFR NLHE 6max vs NoRegrets: match=132 game=158 running/running/1
+[2026-12-27T13:10:24.933Z]   R39B3 CFR NLHE 6max vs NoRegrets: match=132 game=158 running/running/3
+[2026-12-27T13:10:26.440Z]   R39B3 CFR NLHE 6max vs NoRegrets: match=132 game=158 completed/completed/20
+[2026-12-27T13:10:26.441Z] RESULT R39B3 CFR NLHE 6max vs NoRegrets: game=158 hands=20 winners=304 stacks={"cfr-a":9900,"noregrets-a":10100}
+[2026-12-27T13:10:26.445Z] ROUND 39 complete. Standings: 1. Aggressive 70 29pts (29W-10L-0D); 2. G5 28pts (28W-11L-0D); 3. Poker Sharingan 21.5pts (21W-17L-1D); 4. NoRegrets 20pts (20W-19L-0D); 5. Calling Station 16.5pts (16W-22L-1D); 6. CFR NLHE 6max 2pts (1W-36L-2D)
+[2026-12-27T13:10:26.448Z] ROUND 40 pairings: 1) Aggressive 70 vs NoRegrets; 2) CFR NLHE 6max vs G5; 3) Calling Station vs Poker Sharingan
+[2026-12-27T13:10:26.448Z] CREATE R40B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700390
+[2026-12-27T13:10:26.448Z] CREATE R40B2 CFR NLHE 6max vs G5 attempt=1 seed=2026122700391
+[2026-12-27T13:10:26.596Z]   R40B1 Aggressive 70 vs NoRegrets: match=133 game=159 running/running/0
+[2026-12-27T13:10:26.636Z]   R40B2 CFR NLHE 6max vs G5: match=134 game=160 running/running/0
+[2026-12-27T13:10:58.267Z]   R40B1 Aggressive 70 vs NoRegrets: match=133 game=159 running/running/8
+[2026-12-27T13:10:59.770Z]   R40B1 Aggressive 70 vs NoRegrets: match=133 game=159 completed/completed/20
+[2026-12-27T13:10:59.772Z] RESULT R40B1 Aggressive 70 vs NoRegrets: game=159 hands=20 winners=201 stacks={"aggressive-70-a":14404,"noregrets-a":5596}
+[2026-12-27T13:10:59.773Z] CREATE R40B3 Calling Station vs Poker Sharingan attempt=1 seed=2026122700392
+[2026-12-27T13:10:59.871Z]   R40B3 Calling Station vs Poker Sharingan: match=135 game=161 running/queued/0
+[2026-12-27T13:11:01.433Z]   R40B3 Calling Station vs Poker Sharingan: match=135 game=161 running/running/8
+[2026-12-27T13:11:02.988Z]   R40B3 Calling Station vs Poker Sharingan: match=135 game=161 completed/completed/20
+[2026-12-27T13:11:02.990Z] RESULT R40B3 Calling Station vs Poker Sharingan: game=161 hands=20 winners=303 stacks={"calling-station-a":9000,"sharingan-a":11000}
+[2026-12-27T13:11:27.086Z]   R40B2 CFR NLHE 6max vs G5: match=134 game=160 running/running/11
+[2026-12-27T13:11:28.592Z]   R40B2 CFR NLHE 6max vs G5: match=134 game=160 completed/completed/20
+[2026-12-27T13:11:28.593Z] RESULT R40B2 CFR NLHE 6max vs G5: game=160 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T13:11:28.595Z] ROUND 40 complete. Standings: 1. Aggressive 70 30pts (30W-10L-0D); 2. G5 29pts (29W-11L-0D); 3. Poker Sharingan 22.5pts (22W-17L-1D); 4. NoRegrets 20pts (20W-20L-0D); 5. Calling Station 16.5pts (16W-23L-1D); 6. CFR NLHE 6max 2pts (1W-37L-2D)
+[2026-12-27T13:11:28.598Z] ROUND 41 pairings: 1) Aggressive 70 vs G5; 2) NoRegrets vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:11:28.598Z] CREATE R41B1 Aggressive 70 vs G5 attempt=1 seed=2026122700400
+[2026-12-27T13:11:28.599Z] CREATE R41B2 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700401
+[2026-12-27T13:11:28.713Z]   R41B1 Aggressive 70 vs G5: match=136 game=162 running/queued/0
+[2026-12-27T13:11:28.753Z]   R41B2 NoRegrets vs Poker Sharingan: match=137 game=163 running/running/0
+[2026-12-27T13:11:30.214Z]   R41B1 Aggressive 70 vs G5: match=136 game=162 running/running/4
+[2026-12-27T13:11:31.717Z]   R41B1 Aggressive 70 vs G5: match=136 game=162 completed/completed/9
+[2026-12-27T13:11:31.718Z] RESULT R41B1 Aggressive 70 vs G5: game=162 hands=9 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T13:11:31.719Z] CREATE R41B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700402
+[2026-12-27T13:11:31.816Z]   R41B3 Calling Station vs CFR NLHE 6max: match=138 game=164 running/running/0
+[2026-12-27T13:12:00.522Z]   R41B2 NoRegrets vs Poker Sharingan: match=137 game=163 running/running/8
+[2026-12-27T13:12:02.024Z]   R41B2 NoRegrets vs Poker Sharingan: match=137 game=163 completed/completed/20
+[2026-12-27T13:12:02.025Z] RESULT R41B2 NoRegrets vs Poker Sharingan: game=163 hands=20 winners=304 stacks={"noregrets-a":10900,"sharingan-a":9100}
+[2026-12-27T13:12:32.134Z]   R41B3 Calling Station vs CFR NLHE 6max: match=138 game=164 completed/completed/20
+[2026-12-27T13:12:32.135Z] RESULT R41B3 Calling Station vs CFR NLHE 6max: game=164 hands=20 winners=101 stacks={"calling-station-a":10500,"cfr-a":9500}
+[2026-12-27T13:12:32.139Z] ROUND 41 complete. Standings: 1. Aggressive 70 31pts (31W-10L-0D); 2. G5 29pts (29W-12L-0D); 3. Poker Sharingan 22.5pts (22W-18L-1D); 4. NoRegrets 21pts (21W-20L-0D); 5. Calling Station 17.5pts (17W-23L-1D); 6. CFR NLHE 6max 2pts (1W-38L-2D)
+[2026-12-27T13:12:32.141Z] ROUND 42 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs NoRegrets; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T13:12:32.141Z] CREATE R42B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700410
+[2026-12-27T13:12:32.141Z] CREATE R42B2 G5 vs NoRegrets attempt=1 seed=2026122700411
+[2026-12-27T13:12:32.256Z]   R42B1 Aggressive 70 vs Calling Station: match=139 game=165 running/queued/0
+[2026-12-27T13:12:32.298Z]   R42B2 G5 vs NoRegrets: match=140 game=166 running/running/0
+[2026-12-27T13:12:33.758Z]   R42B1 Aggressive 70 vs Calling Station: match=139 game=165 running/running/19
+[2026-12-27T13:12:35.261Z]   R42B1 Aggressive 70 vs Calling Station: match=139 game=165 completed/completed/20
+[2026-12-27T13:12:35.262Z] RESULT R42B1 Aggressive 70 vs Calling Station: game=165 hands=20 winners=201 stacks={"aggressive-70-a":18134,"calling-station-a":1866}
+[2026-12-27T13:12:35.263Z] CREATE R42B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700412
+[2026-12-27T13:12:35.361Z]   R42B3 CFR NLHE 6max vs Poker Sharingan: match=141 game=167 running/running/0
+[2026-12-27T13:13:04.011Z]   R42B2 G5 vs NoRegrets: match=140 game=166 running/running/5
+[2026-12-27T13:13:05.520Z]   R42B2 G5 vs NoRegrets: match=140 game=166 running/running/13
+[2026-12-27T13:13:07.026Z]   R42B2 G5 vs NoRegrets: match=140 game=166 running/running/17
+[2026-12-27T13:13:08.528Z]   R42B2 G5 vs NoRegrets: match=140 game=166 completed/completed/20
+[2026-12-27T13:13:08.529Z] RESULT R42B2 G5 vs NoRegrets: game=166 hands=20 winners=301 stacks={"g5-a":12643,"noregrets-a":7357}
+[2026-12-27T13:13:37.177Z]   R42B3 CFR NLHE 6max vs Poker Sharingan: match=141 game=167 completed/completed/20
+[2026-12-27T13:13:37.178Z] RESULT R42B3 CFR NLHE 6max vs Poker Sharingan: game=167 hands=20 winners=303 stacks={"cfr-a":9850,"sharingan-a":10150}
+[2026-12-27T13:13:37.180Z] ROUND 42 complete. Standings: 1. Aggressive 70 32pts (32W-10L-0D); 2. G5 30pts (30W-12L-0D); 3. Poker Sharingan 23.5pts (23W-18L-1D); 4. NoRegrets 21pts (21W-21L-0D); 5. Calling Station 17.5pts (17W-24L-1D); 6. CFR NLHE 6max 2pts (1W-39L-2D)
+[2026-12-27T13:13:37.183Z] ROUND 43 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) Calling Station vs G5; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:13:37.183Z] CREATE R43B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700420
+[2026-12-27T13:13:37.183Z] CREATE R43B2 Calling Station vs G5 attempt=1 seed=2026122700421
+[2026-12-27T13:13:37.480Z]   R43B1 Aggressive 70 vs Poker Sharingan: match=142 game=168 running/running/4
+[2026-12-27T13:13:37.521Z]   R43B2 Calling Station vs G5: match=143 game=169 running/running/0
+[2026-12-27T13:13:39.090Z]   R43B1 Aggressive 70 vs Poker Sharingan: match=142 game=168 completed/completed/20
+[2026-12-27T13:13:39.130Z]   R43B2 Calling Station vs G5: match=143 game=169 running/running/1
+[2026-12-27T13:13:39.130Z] RESULT R43B1 Aggressive 70 vs Poker Sharingan: game=168 hands=20 winners=201 stacks={"aggressive-70-a":10950,"sharingan-a":9050}
+[2026-12-27T13:13:39.136Z] CREATE R43B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700422
+[2026-12-27T13:13:39.258Z]   R43B3 CFR NLHE 6max vs NoRegrets: match=144 game=170 running/running/0
+[2026-12-27T13:13:40.636Z]   R43B2 Calling Station vs G5: match=143 game=169 running/running/4
+[2026-12-27T13:13:42.144Z]   R43B2 Calling Station vs G5: match=143 game=169 running/running/8
+[2026-12-27T13:13:43.650Z]   R43B2 Calling Station vs G5: match=143 game=169 running/running/11
+[2026-12-27T13:13:45.154Z]   R43B2 Calling Station vs G5: match=143 game=169 running/running/15
+[2026-12-27T13:13:46.659Z]   R43B2 Calling Station vs G5: match=143 game=169 running/running/18
+[2026-12-27T13:13:48.161Z]   R43B2 Calling Station vs G5: match=143 game=169 completed/completed/20
+[2026-12-27T13:13:48.163Z] RESULT R43B2 Calling Station vs G5: game=169 hands=20 winners=301 stacks={"calling-station-a":3696,"g5-a":16304}
+[2026-12-27T13:14:38.045Z]   R43B3 CFR NLHE 6max vs NoRegrets: match=144 game=170 running/running/1
+[2026-12-27T13:15:09.706Z]   R43B3 CFR NLHE 6max vs NoRegrets: match=144 game=170 completed/completed/20
+[2026-12-27T13:15:09.708Z] RESULT R43B3 CFR NLHE 6max vs NoRegrets: game=170 hands=20 winners=302 stacks={"cfr-a":10100,"noregrets-a":9900}
+[2026-12-27T13:15:09.711Z] ROUND 43 complete. Standings: 1. Aggressive 70 33pts (33W-10L-0D); 2. G5 31pts (31W-12L-0D); 3. Poker Sharingan 23.5pts (23W-19L-1D); 4. NoRegrets 21pts (21W-22L-0D); 5. Calling Station 17.5pts (17W-25L-1D); 6. CFR NLHE 6max 3pts (2W-39L-2D)
+[2026-12-27T13:15:09.714Z] ROUND 44 pairings: 1) Aggressive 70 vs G5; 2) NoRegrets vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:15:09.714Z] CREATE R44B1 Aggressive 70 vs G5 attempt=1 seed=2026122700430
+[2026-12-27T13:15:09.714Z] CREATE R44B2 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700431
+[2026-12-27T13:15:09.834Z]   R44B1 Aggressive 70 vs G5: match=145 game=171 running/queued/0
+[2026-12-27T13:15:09.876Z]   R44B2 NoRegrets vs Poker Sharingan: match=146 game=172 running/queued/0
+[2026-12-27T13:15:11.341Z]   R44B1 Aggressive 70 vs G5: match=145 game=171 running/running/2
+[2026-12-27T13:15:11.378Z]   R44B2 NoRegrets vs Poker Sharingan: match=146 game=172 running/running/0
+[2026-12-27T13:15:12.846Z]   R44B1 Aggressive 70 vs G5: match=145 game=171 running/running/12
+[2026-12-27T13:15:14.352Z]   R44B1 Aggressive 70 vs G5: match=145 game=171 completed/completed/14
+[2026-12-27T13:15:14.353Z] RESULT R44B1 Aggressive 70 vs G5: game=171 hands=14 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T13:15:14.355Z] CREATE R44B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700432
+[2026-12-27T13:15:14.453Z]   R44B3 Calling Station vs CFR NLHE 6max: match=147 game=173 running/running/0
+[2026-12-27T13:15:43.055Z]   R44B2 NoRegrets vs Poker Sharingan: match=146 game=172 running/running/6
+[2026-12-27T13:15:44.558Z]   R44B2 NoRegrets vs Poker Sharingan: match=146 game=172 running/running/8
+[2026-12-27T13:15:46.060Z]   R44B2 NoRegrets vs Poker Sharingan: match=146 game=172 completed/completed/20
+[2026-12-27T13:15:46.101Z] RESULT R44B2 NoRegrets vs Poker Sharingan: game=172 hands=20 winners=303 stacks={"noregrets-a":8537,"sharingan-a":11463}
+[2026-12-27T13:16:13.200Z]   R44B3 Calling Station vs CFR NLHE 6max: match=147 game=173 completed/completed/20
+[2026-12-27T13:16:13.201Z] RESULT R44B3 Calling Station vs CFR NLHE 6max: game=173 hands=20 winners=101 stacks={"calling-station-a":10600,"cfr-a":9400}
+[2026-12-27T13:16:13.205Z] ROUND 44 complete. Standings: 1. Aggressive 70 34pts (34W-10L-0D); 2. G5 31pts (31W-13L-0D); 3. Poker Sharingan 24.5pts (24W-19L-1D); 4. NoRegrets 21pts (21W-23L-0D); 5. Calling Station 18.5pts (18W-25L-1D); 6. CFR NLHE 6max 3pts (2W-40L-2D)
+[2026-12-27T13:16:13.208Z] ROUND 45 pairings: 1) Aggressive 70 vs NoRegrets; 2) CFR NLHE 6max vs G5; 3) Calling Station vs Poker Sharingan
+[2026-12-27T13:16:13.208Z] CREATE R45B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700440
+[2026-12-27T13:16:13.208Z] CREATE R45B2 CFR NLHE 6max vs G5 attempt=1 seed=2026122700441
+[2026-12-27T13:16:13.324Z]   R45B1 Aggressive 70 vs NoRegrets: match=148 game=174 running/queued/0
+[2026-12-27T13:16:13.365Z]   R45B2 CFR NLHE 6max vs G5: match=149 game=175 running/running/0
+[2026-12-27T13:16:14.832Z]   R45B1 Aggressive 70 vs NoRegrets: match=148 game=174 running/running/0
+[2026-12-27T13:16:41.966Z]   R45B1 Aggressive 70 vs NoRegrets: match=148 game=174 completed/completed/20
+[2026-12-27T13:16:42.007Z] RESULT R45B1 Aggressive 70 vs NoRegrets: game=174 hands=20 winners=201 stacks={"aggressive-70-a":18670,"noregrets-a":1330}
+[2026-12-27T13:16:42.009Z] CREATE R45B3 Calling Station vs Poker Sharingan attempt=1 seed=2026122700442
+[2026-12-27T13:16:42.113Z]   R45B3 Calling Station vs Poker Sharingan: match=150 game=176 running/queued/0
+[2026-12-27T13:16:43.618Z]   R45B3 Calling Station vs Poker Sharingan: match=150 game=176 running/running/7
+[2026-12-27T13:16:45.120Z]   R45B3 Calling Station vs Poker Sharingan: match=150 game=176 completed/completed/20
+[2026-12-27T13:16:45.121Z] RESULT R45B3 Calling Station vs Poker Sharingan: game=176 hands=20 winners=303 stacks={"calling-station-a":9125,"sharingan-a":10875}
+[2026-12-27T13:17:10.637Z]   R45B2 CFR NLHE 6max vs G5: match=149 game=175 running/running/9
+[2026-12-27T13:17:12.141Z]   R45B2 CFR NLHE 6max vs G5: match=149 game=175 completed/completed/20
+[2026-12-27T13:17:12.143Z] RESULT R45B2 CFR NLHE 6max vs G5: game=175 hands=20 winners=301 stacks={"cfr-a":8500,"g5-a":11500}
+[2026-12-27T13:17:12.146Z] ROUND 45 complete. Standings: 1. Aggressive 70 35pts (35W-10L-0D); 2. G5 32pts (32W-13L-0D); 3. Poker Sharingan 25.5pts (25W-19L-1D); 4. NoRegrets 21pts (21W-24L-0D); 5. Calling Station 18.5pts (18W-26L-1D); 6. CFR NLHE 6max 3pts (2W-41L-2D)
+[2026-12-27T13:17:12.156Z] ROUND 46 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:17:12.156Z] CREATE R46B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700450
+[2026-12-27T13:17:12.156Z] CREATE R46B2 G5 vs Poker Sharingan attempt=1 seed=2026122700451
+[2026-12-27T13:17:12.303Z]   R46B1 Aggressive 70 vs Calling Station: match=151 game=177 running/queued/0
+[2026-12-27T13:17:12.343Z]   R46B2 G5 vs Poker Sharingan: match=152 game=178 running/running/0
+[2026-12-27T13:17:13.807Z]   R46B1 Aggressive 70 vs Calling Station: match=151 game=177 running/running/16
+[2026-12-27T13:17:13.886Z]   R46B2 G5 vs Poker Sharingan: match=152 game=178 running/running/7
+[2026-12-27T13:17:15.317Z]   R46B1 Aggressive 70 vs Calling Station: match=151 game=177 completed/completed/20
+[2026-12-27T13:17:15.318Z] RESULT R46B1 Aggressive 70 vs Calling Station: game=177 hands=20 winners=101 stacks={"aggressive-70-a":9913,"calling-station-a":10087}
+[2026-12-27T13:17:15.320Z] CREATE R46B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700452
+[2026-12-27T13:17:15.413Z]   R46B3 CFR NLHE 6max vs NoRegrets: match=153 game=179 running/running/0
+[2026-12-27T13:17:15.454Z]   R46B2 G5 vs Poker Sharingan: match=152 game=178 running/running/18
+[2026-12-27T13:17:16.955Z]   R46B2 G5 vs Poker Sharingan: match=152 game=178 completed/completed/20
+[2026-12-27T13:17:16.956Z] RESULT R46B2 G5 vs Poker Sharingan: game=178 hands=20 winners=301 stacks={"g5-a":15132,"sharingan-a":4868}
+[2026-12-27T13:18:12.709Z]   R46B3 CFR NLHE 6max vs NoRegrets: match=153 game=179 running/running/1
+[2026-12-27T13:18:45.870Z]   R46B3 CFR NLHE 6max vs NoRegrets: match=153 game=179 completed/completed/20
+[2026-12-27T13:18:45.873Z] RESULT R46B3 CFR NLHE 6max vs NoRegrets: game=179 hands=20 winners=304 stacks={"cfr-a":9400,"noregrets-a":10600}
+[2026-12-27T13:18:45.880Z] ROUND 46 complete. Standings: 1. Aggressive 70 35pts (35W-11L-0D); 2. G5 33pts (33W-13L-0D); 3. Poker Sharingan 25.5pts (25W-20L-1D); 4. NoRegrets 22pts (22W-24L-0D); 5. Calling Station 19.5pts (19W-26L-1D); 6. CFR NLHE 6max 3pts (2W-42L-2D)
+[2026-12-27T13:18:45.884Z] ROUND 47 pairings: 1) Aggressive 70 vs G5; 2) NoRegrets vs Poker Sharingan; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:18:45.884Z] CREATE R47B1 Aggressive 70 vs G5 attempt=1 seed=2026122700460
+[2026-12-27T13:18:45.884Z] CREATE R47B2 NoRegrets vs Poker Sharingan attempt=1 seed=2026122700461
+[2026-12-27T13:18:45.997Z]   R47B1 Aggressive 70 vs G5: match=154 game=180 running/queued/0
+[2026-12-27T13:18:46.077Z]   R47B2 NoRegrets vs Poker Sharingan: match=155 game=181 running/running/0
+[2026-12-27T13:18:47.500Z]   R47B1 Aggressive 70 vs G5: match=154 game=180 running/running/5
+[2026-12-27T13:18:49.004Z]   R47B1 Aggressive 70 vs G5: match=154 game=180 running/running/9
+[2026-12-27T13:18:50.544Z]   R47B1 Aggressive 70 vs G5: match=154 game=180 running/running/19
+[2026-12-27T13:18:52.053Z]   R47B1 Aggressive 70 vs G5: match=154 game=180 completed/completed/20
+[2026-12-27T13:18:52.054Z] RESULT R47B1 Aggressive 70 vs G5: game=180 hands=20 winners=301 stacks={"aggressive-70-a":2276,"g5-a":17724}
+[2026-12-27T13:18:52.055Z] CREATE R47B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700462
+[2026-12-27T13:18:52.154Z]   R47B3 Calling Station vs CFR NLHE 6max: match=156 game=182 running/queued/0
+[2026-12-27T13:18:53.656Z]   R47B3 Calling Station vs CFR NLHE 6max: match=156 game=182 running/running/0
+[2026-12-27T13:19:17.737Z]   R47B2 NoRegrets vs Poker Sharingan: match=155 game=181 running/running/12
+[2026-12-27T13:19:19.242Z]   R47B2 NoRegrets vs Poker Sharingan: match=155 game=181 completed/completed/20
+[2026-12-27T13:19:19.244Z] RESULT R47B2 NoRegrets vs Poker Sharingan: game=181 hands=20 winners=303 stacks={"noregrets-a":9425,"sharingan-a":10575}
+[2026-12-27T13:19:49.422Z]   R47B3 Calling Station vs CFR NLHE 6max: match=156 game=182 completed/completed/20
+[2026-12-27T13:19:49.422Z] RESULT R47B3 Calling Station vs CFR NLHE 6max: game=182 hands=20 winners=101 stacks={"calling-station-a":10700,"cfr-a":9300}
+[2026-12-27T13:19:49.426Z] ROUND 47 complete. Standings: 1. Aggressive 70 35pts (35W-12L-0D); 2. G5 34pts (34W-13L-0D); 3. Poker Sharingan 26.5pts (26W-20L-1D); 4. NoRegrets 22pts (22W-25L-0D); 5. Calling Station 20.5pts (20W-26L-1D); 6. CFR NLHE 6max 3pts (2W-43L-2D)
+[2026-12-27T13:19:49.428Z] ROUND 48 pairings: 1) Aggressive 70 vs NoRegrets; 2) Calling Station vs G5; 3) CFR NLHE 6max vs Poker Sharingan
+[2026-12-27T13:19:49.428Z] CREATE R48B1 Aggressive 70 vs NoRegrets attempt=1 seed=2026122700470
+[2026-12-27T13:19:49.429Z] CREATE R48B2 Calling Station vs G5 attempt=1 seed=2026122700471
+[2026-12-27T13:19:49.620Z]   R48B1 Aggressive 70 vs NoRegrets: match=157 game=183 running/running/0
+[2026-12-27T13:19:49.620Z]   R48B2 Calling Station vs G5: match=158 game=184 running/running/0
+[2026-12-27T13:19:51.171Z]   R48B2 Calling Station vs G5: match=158 game=184 running/running/2
+[2026-12-27T13:19:52.673Z]   R48B2 Calling Station vs G5: match=158 game=184 running/running/5
+[2026-12-27T13:19:54.215Z]   R48B2 Calling Station vs G5: match=158 game=184 running/running/9
+[2026-12-27T13:19:55.717Z]   R48B2 Calling Station vs G5: match=158 game=184 running/running/13
+[2026-12-27T13:19:57.219Z]   R48B2 Calling Station vs G5: match=158 game=184 completed/completed/18
+[2026-12-27T13:19:57.221Z] RESULT R48B2 Calling Station vs G5: game=184 hands=18 winners=301 stacks={"calling-station-a":0,"g5-a":20000}
+[2026-12-27T13:19:57.223Z] CREATE R48B3 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700472
+[2026-12-27T13:19:57.321Z]   R48B3 CFR NLHE 6max vs Poker Sharingan: match=159 game=185 running/running/0
+[2026-12-27T13:20:19.746Z]   R48B1 Aggressive 70 vs NoRegrets: match=157 game=183 running/running/11
+[2026-12-27T13:20:21.253Z]   R48B1 Aggressive 70 vs NoRegrets: match=157 game=183 completed/completed/20
+[2026-12-27T13:20:21.254Z] RESULT R48B1 Aggressive 70 vs NoRegrets: game=183 hands=20 winners=304 stacks={"aggressive-70-a":8416,"noregrets-a":11584}
+[2026-12-27T13:20:53.144Z]   R48B3 CFR NLHE 6max vs Poker Sharingan: match=159 game=185 running/running/17
+[2026-12-27T13:20:54.653Z]   R48B3 CFR NLHE 6max vs Poker Sharingan: match=159 game=185 completed/completed/20
+[2026-12-27T13:20:54.653Z] RESULT R48B3 CFR NLHE 6max vs Poker Sharingan: game=185 hands=20 winners=303 stacks={"cfr-a":9850,"sharingan-a":10150}
+[2026-12-27T13:20:54.657Z] ROUND 48 complete. Standings: 1. Aggressive 70 35pts (35W-13L-0D); 2. G5 35pts (35W-13L-0D); 3. Poker Sharingan 27.5pts (27W-20L-1D); 4. NoRegrets 23pts (23W-25L-0D); 5. Calling Station 20.5pts (20W-27L-1D); 6. CFR NLHE 6max 3pts (2W-44L-2D)
+[2026-12-27T13:20:54.666Z] ROUND 49 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:20:54.666Z] CREATE R49B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700480
+[2026-12-27T13:20:54.666Z] CREATE R49B2 G5 vs Poker Sharingan attempt=1 seed=2026122700481
+[2026-12-27T13:20:54.941Z]   R49B1 Aggressive 70 vs Calling Station: match=160 game=186 running/running/0
+[2026-12-27T13:20:54.983Z]   R49B2 G5 vs Poker Sharingan: match=161 game=187 running/running/0
+[2026-12-27T13:20:56.442Z]   R49B1 Aggressive 70 vs Calling Station: match=160 game=186 running/running/19
+[2026-12-27T13:20:56.563Z]   R49B2 G5 vs Poker Sharingan: match=161 game=187 running/running/10
+[2026-12-27T13:20:57.944Z]   R49B1 Aggressive 70 vs Calling Station: match=160 game=186 completed/completed/20
+[2026-12-27T13:20:57.946Z] RESULT R49B1 Aggressive 70 vs Calling Station: game=186 hands=20 winners=201 stacks={"aggressive-70-a":17806,"calling-station-a":2194}
+[2026-12-27T13:20:57.947Z] CREATE R49B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700482
+[2026-12-27T13:20:58.046Z]   R49B3 CFR NLHE 6max vs NoRegrets: match=162 game=188 running/running/0
+[2026-12-27T13:20:58.064Z]   R49B2 G5 vs Poker Sharingan: match=161 game=187 running/running/15
+[2026-12-27T13:20:59.565Z]   R49B2 G5 vs Poker Sharingan: match=161 game=187 completed/completed/16
+[2026-12-27T13:20:59.567Z] RESULT R49B2 G5 vs Poker Sharingan: game=187 hands=16 winners=303 stacks={"g5-a":0,"sharingan-a":20000}
+[2026-12-27T13:21:53.828Z]   R49B3 CFR NLHE 6max vs NoRegrets: match=162 game=188 running/running/1
+[2026-12-27T13:22:22.481Z]   R49B3 CFR NLHE 6max vs NoRegrets: match=162 game=188 running/running/7
+[2026-12-27T13:22:23.987Z]   R49B3 CFR NLHE 6max vs NoRegrets: match=162 game=188 completed/completed/20
+[2026-12-27T13:22:23.988Z] RESULT R49B3 CFR NLHE 6max vs NoRegrets: game=188 hands=20 winners=304 stacks={"cfr-a":9700,"noregrets-a":10300}
+[2026-12-27T13:22:23.998Z] ROUND 49 complete. Standings: 1. Aggressive 70 36pts (36W-13L-0D); 2. G5 35pts (35W-14L-0D); 3. Poker Sharingan 28.5pts (28W-20L-1D); 4. NoRegrets 24pts (24W-25L-0D); 5. Calling Station 20.5pts (20W-28L-1D); 6. CFR NLHE 6max 3pts (2W-45L-2D)
+[2026-12-27T13:22:24.001Z] ROUND 50 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:22:24.001Z] CREATE R50B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700490
+[2026-12-27T13:22:24.001Z] CREATE R50B2 G5 vs NoRegrets attempt=1 seed=2026122700491
+[2026-12-27T13:22:24.131Z]   R50B1 Aggressive 70 vs Poker Sharingan: match=163 game=189 running/queued/0
+[2026-12-27T13:22:24.171Z]   R50B2 G5 vs NoRegrets: match=164 game=190 running/running/0
+[2026-12-27T13:22:25.686Z]   R50B1 Aggressive 70 vs Poker Sharingan: match=163 game=189 running/running/16
+[2026-12-27T13:22:27.191Z]   R50B1 Aggressive 70 vs Poker Sharingan: match=163 game=189 completed/completed/20
+[2026-12-27T13:22:27.193Z] RESULT R50B1 Aggressive 70 vs Poker Sharingan: game=189 hands=20 winners=201 stacks={"aggressive-70-a":11750,"sharingan-a":8250}
+[2026-12-27T13:22:27.195Z] CREATE R50B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700492
+[2026-12-27T13:22:27.294Z]   R50B3 Calling Station vs CFR NLHE 6max: match=165 game=191 running/running/0
+[2026-12-27T13:22:54.435Z]   R50B2 G5 vs NoRegrets: match=164 game=190 running/running/3
+[2026-12-27T13:22:55.941Z]   R50B2 G5 vs NoRegrets: match=164 game=190 running/running/9
+[2026-12-27T13:22:57.461Z]   R50B2 G5 vs NoRegrets: match=164 game=190 running/running/16
+[2026-12-27T13:22:58.964Z]   R50B2 G5 vs NoRegrets: match=164 game=190 completed/completed/20
+[2026-12-27T13:22:58.966Z] RESULT R50B2 G5 vs NoRegrets: game=190 hands=20 winners=301 stacks={"g5-a":20000,"noregrets-a":0}
+[2026-12-27T13:23:24.625Z]   R50B3 Calling Station vs CFR NLHE 6max: match=165 game=191 running/running/5
+[2026-12-27T13:23:26.131Z]   R50B3 Calling Station vs CFR NLHE 6max: match=165 game=191 completed/completed/20
+[2026-12-27T13:23:26.132Z] RESULT R50B3 Calling Station vs CFR NLHE 6max: game=191 hands=20 winners=101 stacks={"calling-station-a":10400,"cfr-a":9600}
+[2026-12-27T13:23:26.135Z] ROUND 50 complete. Standings: 1. Aggressive 70 37pts (37W-13L-0D); 2. G5 36pts (36W-14L-0D); 3. Poker Sharingan 28.5pts (28W-21L-1D); 4. NoRegrets 24pts (24W-26L-0D); 5. Calling Station 21.5pts (21W-28L-1D); 6. CFR NLHE 6max 3pts (2W-46L-2D)
+[2026-12-27T13:23:26.145Z] ROUND 51 pairings: 1) Aggressive 70 vs G5; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:23:26.145Z] CREATE R51B1 Aggressive 70 vs G5 attempt=1 seed=2026122700500
+[2026-12-27T13:23:26.145Z] CREATE R51B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700501
+[2026-12-27T13:23:26.291Z]   R51B1 Aggressive 70 vs G5: match=166 game=192 running/queued/0
+[2026-12-27T13:23:26.331Z]   R51B2 CFR NLHE 6max vs Poker Sharingan: match=167 game=193 running/running/0
+[2026-12-27T13:23:27.796Z]   R51B1 Aggressive 70 vs G5: match=166 game=192 running/running/2
+[2026-12-27T13:23:29.299Z]   R51B1 Aggressive 70 vs G5: match=166 game=192 running/running/10
+[2026-12-27T13:23:30.801Z]   R51B1 Aggressive 70 vs G5: match=166 game=192 completed/completed/20
+[2026-12-27T13:23:30.802Z] RESULT R51B1 Aggressive 70 vs G5: game=192 hands=20 winners=201 stacks={"aggressive-70-a":12022,"g5-a":7978}
+[2026-12-27T13:23:30.805Z] CREATE R51B3 Calling Station vs NoRegrets attempt=1 seed=2026122700502
+[2026-12-27T13:23:30.902Z]   R51B3 Calling Station vs NoRegrets: match=168 game=194 running/running/0
+[2026-12-27T13:23:58.072Z]   R51B3 Calling Station vs NoRegrets: match=168 game=194 running/running/7
+[2026-12-27T13:23:59.574Z]   R51B3 Calling Station vs NoRegrets: match=168 game=194 completed/completed/20
+[2026-12-27T13:23:59.576Z] RESULT R51B3 Calling Station vs NoRegrets: game=194 hands=20 winners=101 stacks={"calling-station-a":10600,"noregrets-a":9400}
+[2026-12-27T13:24:23.648Z]   R51B2 CFR NLHE 6max vs Poker Sharingan: match=167 game=193 completed/completed/20
+[2026-12-27T13:24:23.649Z] RESULT R51B2 CFR NLHE 6max vs Poker Sharingan: game=193 hands=20 winners=303 stacks={"cfr-a":9550,"sharingan-a":10450}
+[2026-12-27T13:24:23.653Z] ROUND 51 complete. Standings: 1. Aggressive 70 38pts (38W-13L-0D); 2. G5 36pts (36W-15L-0D); 3. Poker Sharingan 29.5pts (29W-21L-1D); 4. NoRegrets 24pts (24W-27L-0D); 5. Calling Station 22.5pts (22W-28L-1D); 6. CFR NLHE 6max 3pts (2W-47L-2D)
+[2026-12-27T13:24:23.656Z] ROUND 52 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:24:23.656Z] CREATE R52B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700510
+[2026-12-27T13:24:23.656Z] CREATE R52B2 G5 vs Poker Sharingan attempt=1 seed=2026122700511
+[2026-12-27T13:24:23.842Z]   R52B1 Aggressive 70 vs Calling Station: match=169 game=195 running/running/0
+[2026-12-27T13:24:23.933Z]   R52B2 G5 vs Poker Sharingan: match=170 game=196 running/running/0
+[2026-12-27T13:24:25.378Z]   R52B1 Aggressive 70 vs Calling Station: match=169 game=195 running/running/19
+[2026-12-27T13:24:25.443Z]   R52B2 G5 vs Poker Sharingan: match=170 game=196 running/running/12
+[2026-12-27T13:24:26.883Z]   R52B1 Aggressive 70 vs Calling Station: match=169 game=195 completed/completed/20
+[2026-12-27T13:24:26.884Z] RESULT R52B1 Aggressive 70 vs Calling Station: game=195 hands=20 winners=201 stacks={"aggressive-70-a":15746,"calling-station-a":4254}
+[2026-12-27T13:24:26.885Z] CREATE R52B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700512
+[2026-12-27T13:24:26.977Z]   R52B3 CFR NLHE 6max vs NoRegrets: match=171 game=197 running/running/0
+[2026-12-27T13:24:27.018Z]   R52B2 G5 vs Poker Sharingan: match=170 game=196 completed/completed/20
+[2026-12-27T13:24:27.019Z] RESULT R52B2 G5 vs Poker Sharingan: game=196 hands=20 winners=301 stacks={"g5-a":11400,"sharingan-a":8600}
+[2026-12-27T13:25:22.797Z]   R52B3 CFR NLHE 6max vs NoRegrets: match=171 game=197 running/running/1
+[2026-12-27T13:25:49.962Z]   R52B3 CFR NLHE 6max vs NoRegrets: match=171 game=197 running/running/12
+[2026-12-27T13:25:51.469Z]   R52B3 CFR NLHE 6max vs NoRegrets: match=171 game=197 completed/completed/20
+[2026-12-27T13:25:51.470Z] RESULT R52B3 CFR NLHE 6max vs NoRegrets: game=197 hands=20 winners=304 stacks={"cfr-a":9900,"noregrets-a":10100}
+[2026-12-27T13:25:51.476Z] ROUND 52 complete. Standings: 1. Aggressive 70 39pts (39W-13L-0D); 2. G5 37pts (37W-15L-0D); 3. Poker Sharingan 29.5pts (29W-22L-1D); 4. NoRegrets 25pts (25W-27L-0D); 5. Calling Station 22.5pts (22W-29L-1D); 6. CFR NLHE 6max 3pts (2W-48L-2D)
+[2026-12-27T13:25:51.482Z] ROUND 53 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:25:51.482Z] CREATE R53B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700520
+[2026-12-27T13:25:51.482Z] CREATE R53B2 G5 vs NoRegrets attempt=1 seed=2026122700521
+[2026-12-27T13:25:51.603Z]   R53B1 Aggressive 70 vs Poker Sharingan: match=172 game=198 running/queued/0
+[2026-12-27T13:25:51.638Z]   R53B2 G5 vs NoRegrets: match=173 game=199 running/running/0
+[2026-12-27T13:25:53.105Z]   R53B1 Aggressive 70 vs Poker Sharingan: match=172 game=198 running/running/10
+[2026-12-27T13:25:54.612Z]   R53B1 Aggressive 70 vs Poker Sharingan: match=172 game=198 completed/completed/20
+[2026-12-27T13:25:54.614Z] RESULT R53B1 Aggressive 70 vs Poker Sharingan: game=198 hands=20 winners=201 stacks={"aggressive-70-a":10250,"sharingan-a":9750}
+[2026-12-27T13:25:54.616Z] CREATE R53B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700522
+[2026-12-27T13:25:54.715Z]   R53B3 Calling Station vs CFR NLHE 6max: match=174 game=200 running/running/0
+[2026-12-27T13:26:20.345Z]   R53B2 G5 vs NoRegrets: match=173 game=199 running/running/4
+[2026-12-27T13:26:21.849Z]   R53B2 G5 vs NoRegrets: match=173 game=199 completed/completed/5
+[2026-12-27T13:26:21.890Z] RESULT R53B2 G5 vs NoRegrets: game=199 hands=5 winners=304 stacks={"g5-a":0,"noregrets-a":20000}
+[2026-12-27T13:26:52.014Z]   R53B3 Calling Station vs CFR NLHE 6max: match=174 game=200 completed/completed/20
+[2026-12-27T13:26:52.015Z] RESULT R53B3 Calling Station vs CFR NLHE 6max: game=200 hands=20 winners=101 stacks={"calling-station-a":10300,"cfr-a":9700}
+[2026-12-27T13:26:52.019Z] ROUND 53 complete. Standings: 1. Aggressive 70 40pts (40W-13L-0D); 2. G5 37pts (37W-16L-0D); 3. Poker Sharingan 29.5pts (29W-23L-1D); 4. NoRegrets 26pts (26W-27L-0D); 5. Calling Station 23.5pts (23W-29L-1D); 6. CFR NLHE 6max 3pts (2W-49L-2D)
+[2026-12-27T13:26:52.022Z] ROUND 54 pairings: 1) Aggressive 70 vs G5; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:26:52.022Z] CREATE R54B1 Aggressive 70 vs G5 attempt=1 seed=2026122700530
+[2026-12-27T13:26:52.022Z] CREATE R54B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700531
+[2026-12-27T13:26:52.166Z]   R54B1 Aggressive 70 vs G5: match=175 game=201 running/running/0
+[2026-12-27T13:26:52.207Z]   R54B2 CFR NLHE 6max vs Poker Sharingan: match=176 game=202 running/running/0
+[2026-12-27T13:26:53.671Z]   R54B1 Aggressive 70 vs G5: match=175 game=201 running/running/4
+[2026-12-27T13:26:55.175Z]   R54B1 Aggressive 70 vs G5: match=175 game=201 completed/completed/7
+[2026-12-27T13:26:55.176Z] RESULT R54B1 Aggressive 70 vs G5: game=201 hands=7 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T13:26:55.177Z] CREATE R54B3 Calling Station vs NoRegrets attempt=1 seed=2026122700532
+[2026-12-27T13:26:55.283Z]   R54B3 Calling Station vs NoRegrets: match=177 game=203 running/queued/0
+[2026-12-27T13:26:56.785Z]   R54B3 Calling Station vs NoRegrets: match=177 game=203 running/running/0
+[2026-12-27T13:27:20.910Z]   R54B3 Calling Station vs NoRegrets: match=177 game=203 running/running/6
+[2026-12-27T13:27:22.413Z]   R54B3 Calling Station vs NoRegrets: match=177 game=203 completed/completed/20
+[2026-12-27T13:27:22.414Z] RESULT R54B3 Calling Station vs NoRegrets: game=203 hands=20 winners=101 stacks={"calling-station-a":10200,"noregrets-a":9800}
+[2026-12-27T13:27:48.136Z]   R54B2 CFR NLHE 6max vs Poker Sharingan: match=176 game=202 running/running/7
+[2026-12-27T13:27:49.643Z]   R54B2 CFR NLHE 6max vs Poker Sharingan: match=176 game=202 completed/completed/20
+[2026-12-27T13:27:49.644Z] RESULT R54B2 CFR NLHE 6max vs Poker Sharingan: game=202 hands=20 winners=303 stacks={"cfr-a":9550,"sharingan-a":10450}
+[2026-12-27T13:27:49.647Z] ROUND 54 complete. Standings: 1. Aggressive 70 41pts (41W-13L-0D); 2. G5 37pts (37W-17L-0D); 3. Poker Sharingan 30.5pts (30W-23L-1D); 4. NoRegrets 26pts (26W-28L-0D); 5. Calling Station 24.5pts (24W-29L-1D); 6. CFR NLHE 6max 3pts (2W-50L-2D)
+[2026-12-27T13:27:49.650Z] ROUND 55 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:27:49.650Z] CREATE R55B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700540
+[2026-12-27T13:27:49.650Z] CREATE R55B2 G5 vs Poker Sharingan attempt=1 seed=2026122700541
+[2026-12-27T13:27:49.797Z]   R55B1 Aggressive 70 vs Calling Station: match=178 game=204 running/running/0
+[2026-12-27T13:27:49.901Z]   R55B2 G5 vs Poker Sharingan: match=179 game=205 running/running/0
+[2026-12-27T13:27:51.299Z]   R55B1 Aggressive 70 vs Calling Station: match=178 game=204 running/running/16
+[2026-12-27T13:27:51.403Z]   R55B2 G5 vs Poker Sharingan: match=179 game=205 running/running/7
+[2026-12-27T13:27:52.854Z]   R55B1 Aggressive 70 vs Calling Station: match=178 game=204 completed/completed/20
+[2026-12-27T13:27:52.895Z] RESULT R55B1 Aggressive 70 vs Calling Station: game=204 hands=20 winners=201 stacks={"aggressive-70-a":11203,"calling-station-a":8797}
+[2026-12-27T13:27:52.897Z] CREATE R55B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700542
+[2026-12-27T13:27:52.955Z]   R55B2 G5 vs Poker Sharingan: match=179 game=205 completed/completed/20
+[2026-12-27T13:27:52.956Z]   R55B3 CFR NLHE 6max vs NoRegrets: match=180 game=206 running/queued/0
+[2026-12-27T13:27:52.996Z] RESULT R55B2 G5 vs Poker Sharingan: game=205 hands=20 winners=301 stacks={"g5-a":11116,"sharingan-a":8884}
+[2026-12-27T13:27:54.465Z]   R55B3 CFR NLHE 6max vs NoRegrets: match=180 game=206 running/running/0
+[2026-12-27T13:28:48.729Z]   R55B3 CFR NLHE 6max vs NoRegrets: match=180 game=206 running/running/1
+[2026-12-27T13:29:17.391Z]   R55B3 CFR NLHE 6max vs NoRegrets: match=180 game=206 running/running/15
+[2026-12-27T13:29:18.899Z]   R55B3 CFR NLHE 6max vs NoRegrets: match=180 game=206 completed/completed/20
+[2026-12-27T13:29:18.900Z] RESULT R55B3 CFR NLHE 6max vs NoRegrets: game=206 hands=20 winners=302 stacks={"cfr-a":10100,"noregrets-a":9900}
+[2026-12-27T13:29:18.904Z] ROUND 55 complete. Standings: 1. Aggressive 70 42pts (42W-13L-0D); 2. G5 38pts (38W-17L-0D); 3. Poker Sharingan 30.5pts (30W-24L-1D); 4. NoRegrets 26pts (26W-29L-0D); 5. Calling Station 24.5pts (24W-30L-1D); 6. CFR NLHE 6max 4pts (3W-50L-2D)
+[2026-12-27T13:29:18.909Z] ROUND 56 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:29:18.909Z] CREATE R56B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700550
+[2026-12-27T13:29:18.909Z] CREATE R56B2 G5 vs NoRegrets attempt=1 seed=2026122700551
+[2026-12-27T13:29:19.062Z]   R56B1 Aggressive 70 vs Poker Sharingan: match=181 game=207 running/running/0
+[2026-12-27T13:29:19.102Z]   R56B2 G5 vs NoRegrets: match=182 game=208 running/running/0
+[2026-12-27T13:29:20.563Z]   R56B1 Aggressive 70 vs Poker Sharingan: match=181 game=207 running/running/8
+[2026-12-27T13:29:22.069Z]   R56B1 Aggressive 70 vs Poker Sharingan: match=181 game=207 completed/completed/20
+[2026-12-27T13:29:22.071Z] RESULT R56B1 Aggressive 70 vs Poker Sharingan: game=207 hands=20 winners=201 stacks={"aggressive-70-a":10824,"sharingan-a":9176}
+[2026-12-27T13:29:22.072Z] CREATE R56B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700552
+[2026-12-27T13:29:22.174Z]   R56B3 Calling Station vs CFR NLHE 6max: match=183 game=209 running/queued/0
+[2026-12-27T13:29:23.685Z]   R56B3 Calling Station vs CFR NLHE 6max: match=183 game=209 running/running/0
+[2026-12-27T13:29:49.310Z]   R56B2 G5 vs NoRegrets: match=182 game=208 running/running/9
+[2026-12-27T13:29:50.815Z]   R56B2 G5 vs NoRegrets: match=182 game=208 running/running/13
+[2026-12-27T13:29:52.322Z]   R56B2 G5 vs NoRegrets: match=182 game=208 running/running/17
+[2026-12-27T13:29:53.825Z]   R56B2 G5 vs NoRegrets: match=182 game=208 completed/completed/20
+[2026-12-27T13:29:53.868Z] RESULT R56B2 G5 vs NoRegrets: game=208 hands=20 winners=301 stacks={"g5-a":13877,"noregrets-a":6123}
+[2026-12-27T13:30:19.455Z]   R56B3 Calling Station vs CFR NLHE 6max: match=183 game=209 running/running/4
+[2026-12-27T13:30:20.960Z]   R56B3 Calling Station vs CFR NLHE 6max: match=183 game=209 completed/completed/20
+[2026-12-27T13:30:20.961Z] RESULT R56B3 Calling Station vs CFR NLHE 6max: game=209 hands=20 winners=101 stacks={"calling-station-a":10500,"cfr-a":9500}
+[2026-12-27T13:30:20.965Z] ROUND 56 complete. Standings: 1. Aggressive 70 43pts (43W-13L-0D); 2. G5 39pts (39W-17L-0D); 3. Poker Sharingan 30.5pts (30W-25L-1D); 4. NoRegrets 26pts (26W-30L-0D); 5. Calling Station 25.5pts (25W-30L-1D); 6. CFR NLHE 6max 4pts (3W-51L-2D)
+[2026-12-27T13:30:20.969Z] ROUND 57 pairings: 1) Aggressive 70 vs G5; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:30:20.969Z] CREATE R57B1 Aggressive 70 vs G5 attempt=1 seed=2026122700560
+[2026-12-27T13:30:20.969Z] CREATE R57B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700561
+[2026-12-27T13:30:21.080Z]   R57B1 Aggressive 70 vs G5: match=184 game=210 running/queued/0
+[2026-12-27T13:30:21.135Z]   R57B2 CFR NLHE 6max vs Poker Sharingan: match=185 game=211 running/running/0
+[2026-12-27T13:30:22.583Z]   R57B1 Aggressive 70 vs G5: match=184 game=210 running/running/0
+[2026-12-27T13:30:24.088Z]   R57B1 Aggressive 70 vs G5: match=184 game=210 running/running/5
+[2026-12-27T13:30:25.594Z]   R57B1 Aggressive 70 vs G5: match=184 game=210 completed/completed/8
+[2026-12-27T13:30:25.595Z] RESULT R57B1 Aggressive 70 vs G5: game=210 hands=8 winners=201 stacks={"aggressive-70-a":20000,"g5-a":0}
+[2026-12-27T13:30:25.596Z] CREATE R57B3 Calling Station vs NoRegrets attempt=1 seed=2026122700562
+[2026-12-27T13:30:25.700Z]   R57B3 Calling Station vs NoRegrets: match=186 game=212 running/running/0
+[2026-12-27T13:30:52.881Z]   R57B3 Calling Station vs NoRegrets: match=186 game=212 running/running/8
+[2026-12-27T13:30:54.383Z]   R57B3 Calling Station vs NoRegrets: match=186 game=212 completed/completed/20
+[2026-12-27T13:30:54.384Z] RESULT R57B3 Calling Station vs NoRegrets: game=212 hands=20 winners=101 + 304 stacks={"calling-station-a":10000,"noregrets-a":10000}
+[2026-12-27T13:31:19.974Z]   R57B2 CFR NLHE 6max vs Poker Sharingan: match=185 game=211 completed/completed/20
+[2026-12-27T13:31:19.975Z] RESULT R57B2 CFR NLHE 6max vs Poker Sharingan: game=211 hands=20 winners=303 stacks={"cfr-a":9400,"sharingan-a":10600}
+[2026-12-27T13:31:19.985Z] ROUND 57 complete. Standings: 1. Aggressive 70 44pts (44W-13L-0D); 2. G5 39pts (39W-18L-0D); 3. Poker Sharingan 31.5pts (31W-25L-1D); 4. NoRegrets 26.5pts (26W-30L-1D); 5. Calling Station 26pts (25W-30L-2D); 6. CFR NLHE 6max 4pts (3W-52L-2D)
+[2026-12-27T13:31:19.989Z] ROUND 58 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:31:19.989Z] CREATE R58B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700570
+[2026-12-27T13:31:19.989Z] CREATE R58B2 G5 vs Poker Sharingan attempt=1 seed=2026122700571
+[2026-12-27T13:31:20.103Z]   R58B1 Aggressive 70 vs Calling Station: match=187 game=213 running/queued/0
+[2026-12-27T13:31:20.144Z]   R58B2 G5 vs Poker Sharingan: match=188 game=214 running/running/0
+[2026-12-27T13:31:21.605Z]   R58B1 Aggressive 70 vs Calling Station: match=187 game=213 running/running/17
+[2026-12-27T13:31:21.685Z]   R58B2 G5 vs Poker Sharingan: match=188 game=214 running/running/11
+[2026-12-27T13:31:23.111Z]   R58B1 Aggressive 70 vs Calling Station: match=187 game=213 completed/completed/20
+[2026-12-27T13:31:23.112Z] RESULT R58B1 Aggressive 70 vs Calling Station: game=213 hands=20 winners=101 stacks={"aggressive-70-a":9495,"calling-station-a":10505}
+[2026-12-27T13:31:23.113Z] CREATE R58B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700572
+[2026-12-27T13:31:23.186Z]   R58B3 CFR NLHE 6max vs NoRegrets: match=189 game=215 running/queued/0
+[2026-12-27T13:31:23.227Z]   R58B2 G5 vs Poker Sharingan: match=188 game=214 completed/completed/20
+[2026-12-27T13:31:23.228Z] RESULT R58B2 G5 vs Poker Sharingan: game=214 hands=20 winners=301 stacks={"g5-a":11950,"sharingan-a":8050}
+[2026-12-27T13:31:24.694Z]   R58B3 CFR NLHE 6max vs NoRegrets: match=189 game=215 running/running/0
+[2026-12-27T13:32:17.484Z]   R58B3 CFR NLHE 6max vs NoRegrets: match=189 game=215 running/running/1
+[2026-12-27T13:32:46.126Z]   R58B3 CFR NLHE 6max vs NoRegrets: match=189 game=215 running/running/19
+[2026-12-27T13:32:47.643Z]   R58B3 CFR NLHE 6max vs NoRegrets: match=189 game=215 completed/completed/20
+[2026-12-27T13:32:47.645Z] RESULT R58B3 CFR NLHE 6max vs NoRegrets: game=215 hands=20 winners=304 stacks={"cfr-a":9900,"noregrets-a":10100}
+[2026-12-27T13:32:47.650Z] ROUND 58 complete. Standings: 1. Aggressive 70 44pts (44W-14L-0D); 2. G5 40pts (40W-18L-0D); 3. Poker Sharingan 31.5pts (31W-26L-1D); 4. NoRegrets 27.5pts (27W-30L-1D); 5. Calling Station 27pts (26W-30L-2D); 6. CFR NLHE 6max 4pts (3W-53L-2D)
+[2026-12-27T13:32:47.654Z] ROUND 59 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:32:47.654Z] CREATE R59B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700580
+[2026-12-27T13:32:47.654Z] CREATE R59B2 G5 vs NoRegrets attempt=1 seed=2026122700581
+[2026-12-27T13:32:47.770Z]   R59B1 Aggressive 70 vs Poker Sharingan: match=190 game=216 running/queued/0
+[2026-12-27T13:32:47.805Z]   R59B2 G5 vs NoRegrets: match=191 game=217 running/running/0
+[2026-12-27T13:32:49.272Z]   R59B1 Aggressive 70 vs Poker Sharingan: match=190 game=216 running/running/4
+[2026-12-27T13:32:50.774Z]   R59B1 Aggressive 70 vs Poker Sharingan: match=190 game=216 completed/completed/20
+[2026-12-27T13:32:50.775Z] RESULT R59B1 Aggressive 70 vs Poker Sharingan: game=216 hands=20 winners=303 stacks={"aggressive-70-a":9850,"sharingan-a":10150}
+[2026-12-27T13:32:50.777Z] CREATE R59B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700582
+[2026-12-27T13:32:50.875Z]   R59B3 Calling Station vs CFR NLHE 6max: match=192 game=218 running/running/0
+[2026-12-27T13:33:16.489Z]   R59B2 G5 vs NoRegrets: match=191 game=217 running/running/5
+[2026-12-27T13:33:18.030Z]   R59B2 G5 vs NoRegrets: match=191 game=217 running/running/15
+[2026-12-27T13:33:19.535Z]   R59B2 G5 vs NoRegrets: match=191 game=217 completed/completed/20
+[2026-12-27T13:33:19.576Z] RESULT R59B2 G5 vs NoRegrets: game=217 hands=20 winners=301 stacks={"g5-a":10281,"noregrets-a":9719}
+[2026-12-27T13:33:48.186Z]   R59B3 Calling Station vs CFR NLHE 6max: match=192 game=218 completed/completed/20
+[2026-12-27T13:33:48.187Z] RESULT R59B3 Calling Station vs CFR NLHE 6max: game=218 hands=20 winners=101 stacks={"calling-station-a":10900,"cfr-a":9100}
+[2026-12-27T13:33:48.197Z] ROUND 59 complete. Standings: 1. Aggressive 70 44pts (44W-15L-0D); 2. G5 41pts (41W-18L-0D); 3. Poker Sharingan 32.5pts (32W-26L-1D); 4. Calling Station 28pts (27W-30L-2D); 5. NoRegrets 27.5pts (27W-31L-1D); 6. CFR NLHE 6max 4pts (3W-54L-2D)
+[2026-12-27T13:33:48.203Z] ROUND 60 pairings: 1) Aggressive 70 vs G5; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:33:48.203Z] CREATE R60B1 Aggressive 70 vs G5 attempt=1 seed=2026122700590
+[2026-12-27T13:33:48.203Z] CREATE R60B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700591
+[2026-12-27T13:33:48.315Z]   R60B1 Aggressive 70 vs G5: match=193 game=219 running/queued/0
+[2026-12-27T13:33:48.355Z]   R60B2 CFR NLHE 6max vs Poker Sharingan: match=194 game=220 running/running/0
+[2026-12-27T13:33:49.816Z]   R60B1 Aggressive 70 vs G5: match=193 game=219 running/running/4
+[2026-12-27T13:33:51.320Z]   R60B1 Aggressive 70 vs G5: match=193 game=219 running/running/13
+[2026-12-27T13:33:52.825Z]   R60B1 Aggressive 70 vs G5: match=193 game=219 completed/completed/20
+[2026-12-27T13:33:52.826Z] RESULT R60B1 Aggressive 70 vs G5: game=219 hands=20 winners=201 stacks={"aggressive-70-a":14600,"g5-a":5400}
+[2026-12-27T13:33:52.827Z] CREATE R60B3 Calling Station vs NoRegrets attempt=1 seed=2026122700592
+[2026-12-27T13:33:52.924Z]   R60B3 Calling Station vs NoRegrets: match=195 game=221 running/running/0
+[2026-12-27T13:34:20.100Z]   R60B3 Calling Station vs NoRegrets: match=195 game=221 running/running/12
+[2026-12-27T13:34:21.602Z]   R60B3 Calling Station vs NoRegrets: match=195 game=221 completed/completed/20
+[2026-12-27T13:34:21.603Z] RESULT R60B3 Calling Station vs NoRegrets: game=221 hands=20 winners=304 stacks={"calling-station-a":9400,"noregrets-a":10600}
+[2026-12-27T13:34:44.184Z]   R60B2 CFR NLHE 6max vs Poker Sharingan: match=194 game=220 running/running/17
+[2026-12-27T13:34:45.693Z]   R60B2 CFR NLHE 6max vs Poker Sharingan: match=194 game=220 completed/completed/20
+[2026-12-27T13:34:45.694Z] RESULT R60B2 CFR NLHE 6max vs Poker Sharingan: game=220 hands=20 winners=303 stacks={"cfr-a":9550,"sharingan-a":10450}
+[2026-12-27T13:34:45.698Z] ROUND 60 complete. Standings: 1. Aggressive 70 45pts (45W-15L-0D); 2. G5 41pts (41W-19L-0D); 3. Poker Sharingan 33.5pts (33W-26L-1D); 4. NoRegrets 28.5pts (28W-31L-1D); 5. Calling Station 28pts (27W-31L-2D); 6. CFR NLHE 6max 4pts (3W-55L-2D)
+[2026-12-27T13:34:45.703Z] ROUND 61 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:34:45.703Z] CREATE R61B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700600
+[2026-12-27T13:34:45.703Z] CREATE R61B2 G5 vs Poker Sharingan attempt=1 seed=2026122700601
+[2026-12-27T13:34:45.867Z]   R61B1 Aggressive 70 vs Calling Station: match=196 game=222 running/running/0
+[2026-12-27T13:34:45.947Z]   R61B2 G5 vs Poker Sharingan: match=197 game=223 running/running/0
+[2026-12-27T13:34:47.370Z]   R61B1 Aggressive 70 vs Calling Station: match=196 game=222 completed/completed/10
+[2026-12-27T13:34:47.371Z] RESULT R61B1 Aggressive 70 vs Calling Station: game=222 hands=10 winners=201 stacks={"aggressive-70-a":20000,"calling-station-a":0}
+[2026-12-27T13:34:47.373Z] CREATE R61B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700602
+[2026-12-27T13:34:47.464Z]   R61B3 CFR NLHE 6max vs NoRegrets: match=198 game=224 running/running/0
+[2026-12-27T13:34:47.504Z]   R61B2 G5 vs Poker Sharingan: match=197 game=223 running/running/5
+[2026-12-27T13:34:49.007Z]   R61B2 G5 vs Poker Sharingan: match=197 game=223 running/running/17
+[2026-12-27T13:34:50.508Z]   R61B2 G5 vs Poker Sharingan: match=197 game=223 completed/completed/20
+[2026-12-27T13:34:50.510Z] RESULT R61B2 G5 vs Poker Sharingan: game=223 hands=20 winners=303 stacks={"g5-a":3732,"sharingan-a":16268}
+[2026-12-27T13:35:41.761Z]   R61B3 CFR NLHE 6max vs NoRegrets: match=198 game=224 running/running/1
+[2026-12-27T13:36:08.877Z]   R61B3 CFR NLHE 6max vs NoRegrets: match=198 game=224 completed/completed/20
+[2026-12-27T13:36:08.886Z] RESULT R61B3 CFR NLHE 6max vs NoRegrets: game=224 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T13:36:08.892Z] ROUND 61 complete. Standings: 1. Aggressive 70 46pts (46W-15L-0D); 2. G5 41pts (41W-20L-0D); 3. Poker Sharingan 34.5pts (34W-26L-1D); 4. NoRegrets 29.5pts (29W-31L-1D); 5. Calling Station 28pts (27W-32L-2D); 6. CFR NLHE 6max 4pts (3W-56L-2D)
+[2026-12-27T13:36:08.896Z] ROUND 62 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:36:08.896Z] CREATE R62B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700610
+[2026-12-27T13:36:08.896Z] CREATE R62B2 G5 vs NoRegrets attempt=1 seed=2026122700611
+[2026-12-27T13:36:09.087Z]   R62B1 Aggressive 70 vs Poker Sharingan: match=199 game=225 running/queued/0
+[2026-12-27T13:36:09.101Z]   R62B2 G5 vs NoRegrets: match=200 game=226 running/running/0
+[2026-12-27T13:36:10.589Z]   R62B1 Aggressive 70 vs Poker Sharingan: match=199 game=225 running/running/11
+[2026-12-27T13:36:12.097Z]   R62B1 Aggressive 70 vs Poker Sharingan: match=199 game=225 completed/completed/20
+[2026-12-27T13:36:12.098Z] RESULT R62B1 Aggressive 70 vs Poker Sharingan: game=225 hands=20 winners=201 stacks={"aggressive-70-a":11200,"sharingan-a":8800}
+[2026-12-27T13:36:12.100Z] CREATE R62B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700612
+[2026-12-27T13:36:12.202Z]   R62B3 Calling Station vs CFR NLHE 6max: match=201 game=227 running/running/0
+[2026-12-27T13:36:39.371Z]   R62B2 G5 vs NoRegrets: match=200 game=226 completed/completed/3
+[2026-12-27T13:36:39.372Z] RESULT R62B2 G5 vs NoRegrets: game=226 hands=3 winners=304 stacks={"g5-a":0,"noregrets-a":20000}
+[2026-12-27T13:37:10.983Z]   R62B3 Calling Station vs CFR NLHE 6max: match=201 game=227 completed/completed/20
+[2026-12-27T13:37:10.984Z] RESULT R62B3 Calling Station vs CFR NLHE 6max: game=227 hands=20 winners=101 stacks={"calling-station-a":10300,"cfr-a":9700}
+[2026-12-27T13:37:10.988Z] ROUND 62 complete. Standings: 1. Aggressive 70 47pts (47W-15L-0D); 2. G5 41pts (41W-21L-0D); 3. Poker Sharingan 34.5pts (34W-27L-1D); 4. NoRegrets 30.5pts (30W-31L-1D); 5. Calling Station 29pts (28W-32L-2D); 6. CFR NLHE 6max 4pts (3W-57L-2D)
+[2026-12-27T13:37:10.998Z] ROUND 63 pairings: 1) Aggressive 70 vs G5; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:37:10.998Z] CREATE R63B1 Aggressive 70 vs G5 attempt=1 seed=2026122700620
+[2026-12-27T13:37:10.998Z] CREATE R63B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700621
+[2026-12-27T13:37:11.151Z]   R63B1 Aggressive 70 vs G5: match=202 game=228 running/queued/0
+[2026-12-27T13:37:11.151Z]   R63B2 CFR NLHE 6max vs Poker Sharingan: match=203 game=229 running/running/0
+[2026-12-27T13:37:12.653Z]   R63B1 Aggressive 70 vs G5: match=202 game=228 running/running/2
+[2026-12-27T13:37:14.155Z]   R63B1 Aggressive 70 vs G5: match=202 game=228 running/running/12
+[2026-12-27T13:37:15.662Z]   R63B1 Aggressive 70 vs G5: match=202 game=228 completed/completed/20
+[2026-12-27T13:37:15.663Z] RESULT R63B1 Aggressive 70 vs G5: game=228 hands=20 winners=201 stacks={"aggressive-70-a":14566,"g5-a":5434}
+[2026-12-27T13:37:15.665Z] CREATE R63B3 Calling Station vs NoRegrets attempt=1 seed=2026122700622
+[2026-12-27T13:37:15.761Z]   R63B3 Calling Station vs NoRegrets: match=204 game=230 running/running/0
+[2026-12-27T13:37:39.924Z]   R63B3 Calling Station vs NoRegrets: match=204 game=230 running/running/10
+[2026-12-27T13:37:41.426Z]   R63B3 Calling Station vs NoRegrets: match=204 game=230 completed/completed/20
+[2026-12-27T13:37:41.428Z] RESULT R63B3 Calling Station vs NoRegrets: game=230 hands=20 winners=304 stacks={"calling-station-a":9800,"noregrets-a":10200}
+[2026-12-27T13:38:07.008Z]   R63B2 CFR NLHE 6max vs Poker Sharingan: match=203 game=229 completed/completed/20
+[2026-12-27T13:38:07.008Z] RESULT R63B2 CFR NLHE 6max vs Poker Sharingan: game=229 hands=20 winners=303 stacks={"cfr-a":9400,"sharingan-a":10600}
+[2026-12-27T13:38:07.021Z] ROUND 63 complete. Standings: 1. Aggressive 70 48pts (48W-15L-0D); 2. G5 41pts (41W-22L-0D); 3. Poker Sharingan 35.5pts (35W-27L-1D); 4. NoRegrets 31.5pts (31W-31L-1D); 5. Calling Station 29pts (28W-33L-2D); 6. CFR NLHE 6max 4pts (3W-58L-2D)
+[2026-12-27T13:38:07.025Z] ROUND 64 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:38:07.025Z] CREATE R64B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700630
+[2026-12-27T13:38:07.025Z] CREATE R64B2 G5 vs Poker Sharingan attempt=1 seed=2026122700631
+[2026-12-27T13:38:07.138Z]   R64B1 Aggressive 70 vs Calling Station: match=205 game=231 running/queued/0
+[2026-12-27T13:38:07.173Z]   R64B2 G5 vs Poker Sharingan: match=206 game=232 running/running/0
+[2026-12-27T13:38:08.640Z]   R64B1 Aggressive 70 vs Calling Station: match=205 game=231 running/running/18
+[2026-12-27T13:38:08.715Z]   R64B2 G5 vs Poker Sharingan: match=206 game=232 running/running/4
+[2026-12-27T13:38:10.145Z]   R64B1 Aggressive 70 vs Calling Station: match=205 game=231 completed/completed/20
+[2026-12-27T13:38:10.149Z] RESULT R64B1 Aggressive 70 vs Calling Station: game=231 hands=20 winners=201 stacks={"aggressive-70-a":10799,"calling-station-a":9201}
+[2026-12-27T13:38:10.152Z] CREATE R64B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700632
+[2026-12-27T13:38:10.268Z]   R64B2 G5 vs Poker Sharingan: match=206 game=232 running/running/7
+[2026-12-27T13:38:10.268Z]   R64B3 CFR NLHE 6max vs NoRegrets: match=207 game=233 running/running/0
+[2026-12-27T13:38:11.776Z]   R64B2 G5 vs Poker Sharingan: match=206 game=232 completed/completed/8
+[2026-12-27T13:38:11.817Z] RESULT R64B2 G5 vs Poker Sharingan: game=232 hands=8 winners=303 stacks={"g5-a":0,"sharingan-a":20000}
+[2026-12-27T13:39:03.045Z]   R64B3 CFR NLHE 6max vs NoRegrets: match=207 game=233 running/running/1
+[2026-12-27T13:39:27.156Z]   R64B3 CFR NLHE 6max vs NoRegrets: match=207 game=233 running/running/8
+[2026-12-27T13:39:28.662Z]   R64B3 CFR NLHE 6max vs NoRegrets: match=207 game=233 completed/completed/20
+[2026-12-27T13:39:28.663Z] RESULT R64B3 CFR NLHE 6max vs NoRegrets: game=233 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T13:39:28.680Z] ROUND 64 complete. Standings: 1. Aggressive 70 49pts (49W-15L-0D); 2. G5 41pts (41W-23L-0D); 3. Poker Sharingan 36.5pts (36W-27L-1D); 4. NoRegrets 32.5pts (32W-31L-1D); 5. Calling Station 29pts (28W-34L-2D); 6. CFR NLHE 6max 4pts (3W-59L-2D)
+[2026-12-27T13:39:28.688Z] ROUND 65 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:39:28.688Z] CREATE R65B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700640
+[2026-12-27T13:39:28.688Z] CREATE R65B2 G5 vs NoRegrets attempt=1 seed=2026122700641
+[2026-12-27T13:39:28.881Z]   R65B1 Aggressive 70 vs Poker Sharingan: match=208 game=234 running/running/0
+[2026-12-27T13:39:28.881Z]   R65B2 G5 vs NoRegrets: match=209 game=235 running/running/0
+[2026-12-27T13:39:30.383Z]   R65B1 Aggressive 70 vs Poker Sharingan: match=208 game=234 completed/completed/20
+[2026-12-27T13:39:30.425Z] RESULT R65B1 Aggressive 70 vs Poker Sharingan: game=234 hands=20 winners=201 stacks={"aggressive-70-a":11250,"sharingan-a":8750}
+[2026-12-27T13:39:30.427Z] CREATE R65B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700642
+[2026-12-27T13:39:30.525Z]   R65B3 Calling Station vs CFR NLHE 6max: match=210 game=236 running/running/0
+[2026-12-27T13:39:54.484Z]   R65B2 G5 vs NoRegrets: match=209 game=235 running/running/2
+[2026-12-27T13:39:55.989Z]   R65B2 G5 vs NoRegrets: match=209 game=235 running/running/7
+[2026-12-27T13:39:57.490Z]   R65B2 G5 vs NoRegrets: match=209 game=235 running/running/11
+[2026-12-27T13:39:58.993Z]   R65B2 G5 vs NoRegrets: match=209 game=235 running/running/14
+[2026-12-27T13:40:00.498Z]   R65B2 G5 vs NoRegrets: match=209 game=235 running/running/19
+[2026-12-27T13:40:02.006Z]   R65B2 G5 vs NoRegrets: match=209 game=235 completed/completed/20
+[2026-12-27T13:40:02.007Z] RESULT R65B2 G5 vs NoRegrets: game=235 hands=20 winners=304 stacks={"g5-a":8999,"noregrets-a":11001}
+[2026-12-27T13:40:27.750Z]   R65B3 Calling Station vs CFR NLHE 6max: match=210 game=236 running/running/6
+[2026-12-27T13:40:29.254Z]   R65B3 Calling Station vs CFR NLHE 6max: match=210 game=236 completed/completed/20
+[2026-12-27T13:40:29.255Z] RESULT R65B3 Calling Station vs CFR NLHE 6max: game=236 hands=20 winners=101 stacks={"calling-station-a":10800,"cfr-a":9200}
+[2026-12-27T13:40:29.261Z] ROUND 65 complete. Standings: 1. Aggressive 70 50pts (50W-15L-0D); 2. G5 41pts (41W-24L-0D); 3. Poker Sharingan 36.5pts (36W-28L-1D); 4. NoRegrets 33.5pts (33W-31L-1D); 5. Calling Station 30pts (29W-34L-2D); 6. CFR NLHE 6max 4pts (3W-60L-2D)
+[2026-12-27T13:40:29.269Z] ROUND 66 pairings: 1) Aggressive 70 vs G5; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:40:29.269Z] CREATE R66B1 Aggressive 70 vs G5 attempt=1 seed=2026122700650
+[2026-12-27T13:40:29.269Z] CREATE R66B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700651
+[2026-12-27T13:40:29.418Z]   R66B1 Aggressive 70 vs G5: match=211 game=237 running/queued/0
+[2026-12-27T13:40:29.459Z]   R66B2 CFR NLHE 6max vs Poker Sharingan: match=212 game=238 running/running/0
+[2026-12-27T13:40:30.920Z]   R66B1 Aggressive 70 vs G5: match=211 game=237 running/running/2
+[2026-12-27T13:40:32.424Z]   R66B1 Aggressive 70 vs G5: match=211 game=237 running/running/9
+[2026-12-27T13:40:33.928Z]   R66B1 Aggressive 70 vs G5: match=211 game=237 running/running/16
+[2026-12-27T13:40:35.432Z]   R66B1 Aggressive 70 vs G5: match=211 game=237 completed/completed/20
+[2026-12-27T13:40:35.433Z] RESULT R66B1 Aggressive 70 vs G5: game=237 hands=20 winners=301 stacks={"aggressive-70-a":8336,"g5-a":11664}
+[2026-12-27T13:40:35.434Z] CREATE R66B3 Calling Station vs NoRegrets attempt=1 seed=2026122700652
+[2026-12-27T13:40:35.530Z]   R66B3 Calling Station vs NoRegrets: match=213 game=239 running/running/0
+[2026-12-27T13:40:58.190Z]   R66B3 Calling Station vs NoRegrets: match=213 game=239 running/running/11
+[2026-12-27T13:40:59.693Z]   R66B3 Calling Station vs NoRegrets: match=213 game=239 completed/completed/20
+[2026-12-27T13:40:59.694Z] RESULT R66B3 Calling Station vs NoRegrets: game=239 hands=20 winners=304 stacks={"calling-station-a":9500,"noregrets-a":10500}
+[2026-12-27T13:41:23.788Z]   R66B2 CFR NLHE 6max vs Poker Sharingan: match=212 game=238 running/running/1
+[2026-12-27T13:41:25.293Z]   R66B2 CFR NLHE 6max vs Poker Sharingan: match=212 game=238 completed/completed/20
+[2026-12-27T13:41:25.294Z] RESULT R66B2 CFR NLHE 6max vs Poker Sharingan: game=238 hands=20 winners=303 stacks={"cfr-a":9550,"sharingan-a":10450}
+[2026-12-27T13:41:25.306Z] ROUND 66 complete. Standings: 1. Aggressive 70 50pts (50W-16L-0D); 2. G5 42pts (42W-24L-0D); 3. Poker Sharingan 37.5pts (37W-28L-1D); 4. NoRegrets 34.5pts (34W-31L-1D); 5. Calling Station 30pts (29W-35L-2D); 6. CFR NLHE 6max 4pts (3W-61L-2D)
+[2026-12-27T13:41:25.310Z] ROUND 67 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:41:25.311Z] CREATE R67B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700660
+[2026-12-27T13:41:25.311Z] CREATE R67B2 G5 vs Poker Sharingan attempt=1 seed=2026122700661
+[2026-12-27T13:41:25.560Z]   R67B1 Aggressive 70 vs Calling Station: match=214 game=240 running/running/2
+[2026-12-27T13:41:25.601Z]   R67B2 G5 vs Poker Sharingan: match=215 game=241 running/running/0
+[2026-12-27T13:41:27.140Z]   R67B1 Aggressive 70 vs Calling Station: match=214 game=240 completed/completed/20
+[2026-12-27T13:41:27.141Z]   R67B2 G5 vs Poker Sharingan: match=215 game=241 running/running/10
+[2026-12-27T13:41:27.181Z] RESULT R67B1 Aggressive 70 vs Calling Station: game=240 hands=20 winners=201 stacks={"aggressive-70-a":15978,"calling-station-a":4022}
+[2026-12-27T13:41:27.183Z] CREATE R67B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700662
+[2026-12-27T13:41:27.281Z]   R67B3 CFR NLHE 6max vs NoRegrets: match=216 game=242 running/queued/0
+[2026-12-27T13:41:28.722Z]   R67B2 G5 vs Poker Sharingan: match=215 game=241 completed/completed/20
+[2026-12-27T13:41:28.763Z] RESULT R67B2 G5 vs Poker Sharingan: game=241 hands=20 winners=301 stacks={"g5-a":12450,"sharingan-a":7550}
+[2026-12-27T13:41:28.783Z]   R67B3 CFR NLHE 6max vs NoRegrets: match=216 game=242 running/running/0
+[2026-12-27T13:42:20.053Z]   R67B3 CFR NLHE 6max vs NoRegrets: match=216 game=242 running/running/1
+[2026-12-27T13:42:45.696Z]   R67B3 CFR NLHE 6max vs NoRegrets: match=216 game=242 completed/completed/20
+[2026-12-27T13:42:45.705Z] RESULT R67B3 CFR NLHE 6max vs NoRegrets: game=242 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T13:42:45.710Z] ROUND 67 complete. Standings: 1. Aggressive 70 51pts (51W-16L-0D); 2. G5 43pts (43W-24L-0D); 3. Poker Sharingan 37.5pts (37W-29L-1D); 4. NoRegrets 35.5pts (35W-31L-1D); 5. Calling Station 30pts (29W-36L-2D); 6. CFR NLHE 6max 4pts (3W-62L-2D)
+[2026-12-27T13:42:45.714Z] ROUND 68 pairings: 1) Aggressive 70 vs Poker Sharingan; 2) G5 vs NoRegrets; 3) Calling Station vs CFR NLHE 6max
+[2026-12-27T13:42:45.714Z] CREATE R68B1 Aggressive 70 vs Poker Sharingan attempt=1 seed=2026122700670
+[2026-12-27T13:42:45.714Z] CREATE R68B2 G5 vs NoRegrets attempt=1 seed=2026122700671
+[2026-12-27T13:42:45.940Z]   R68B1 Aggressive 70 vs Poker Sharingan: match=217 game=243 running/running/2
+[2026-12-27T13:42:45.980Z]   R68B2 G5 vs NoRegrets: match=218 game=244 running/running/0
+[2026-12-27T13:42:47.494Z]   R68B1 Aggressive 70 vs Poker Sharingan: match=217 game=243 completed/completed/20
+[2026-12-27T13:42:47.536Z] RESULT R68B1 Aggressive 70 vs Poker Sharingan: game=243 hands=20 winners=201 stacks={"aggressive-70-a":11100,"sharingan-a":8900}
+[2026-12-27T13:42:47.538Z] CREATE R68B3 Calling Station vs CFR NLHE 6max attempt=1 seed=2026122700672
+[2026-12-27T13:42:47.636Z]   R68B3 Calling Station vs CFR NLHE 6max: match=219 game=245 running/running/0
+[2026-12-27T13:43:11.616Z]   R68B2 G5 vs NoRegrets: match=218 game=244 running/running/3
+[2026-12-27T13:43:13.119Z]   R68B2 G5 vs NoRegrets: match=218 game=244 running/running/8
+[2026-12-27T13:43:14.621Z]   R68B2 G5 vs NoRegrets: match=218 game=244 running/running/12
+[2026-12-27T13:43:16.122Z]   R68B2 G5 vs NoRegrets: match=218 game=244 completed/completed/18
+[2026-12-27T13:43:16.123Z] RESULT R68B2 G5 vs NoRegrets: game=244 hands=18 winners=301 stacks={"g5-a":20000,"noregrets-a":0}
+[2026-12-27T13:43:41.852Z]   R68B3 Calling Station vs CFR NLHE 6max: match=219 game=245 running/running/6
+[2026-12-27T13:43:43.357Z]   R68B3 Calling Station vs CFR NLHE 6max: match=219 game=245 completed/completed/20
+[2026-12-27T13:43:43.357Z] RESULT R68B3 Calling Station vs CFR NLHE 6max: game=245 hands=20 winners=101 stacks={"calling-station-a":10200,"cfr-a":9800}
+[2026-12-27T13:43:43.362Z] ROUND 68 complete. Standings: 1. Aggressive 70 52pts (52W-16L-0D); 2. G5 44pts (44W-24L-0D); 3. Poker Sharingan 37.5pts (37W-30L-1D); 4. NoRegrets 35.5pts (35W-32L-1D); 5. Calling Station 31pts (30W-36L-2D); 6. CFR NLHE 6max 4pts (3W-63L-2D)
+[2026-12-27T13:43:43.365Z] ROUND 69 pairings: 1) Aggressive 70 vs G5; 2) CFR NLHE 6max vs Poker Sharingan; 3) Calling Station vs NoRegrets
+[2026-12-27T13:43:43.365Z] CREATE R69B1 Aggressive 70 vs G5 attempt=1 seed=2026122700680
+[2026-12-27T13:43:43.365Z] CREATE R69B2 CFR NLHE 6max vs Poker Sharingan attempt=1 seed=2026122700681
+[2026-12-27T13:43:43.530Z]   R69B1 Aggressive 70 vs G5: match=220 game=246 running/running/0
+[2026-12-27T13:43:43.571Z]   R69B2 CFR NLHE 6max vs Poker Sharingan: match=221 game=247 running/running/0
+[2026-12-27T13:43:45.032Z]   R69B1 Aggressive 70 vs G5: match=220 game=246 running/running/3
+[2026-12-27T13:43:46.535Z]   R69B1 Aggressive 70 vs G5: match=220 game=246 running/running/9
+[2026-12-27T13:43:48.037Z]   R69B1 Aggressive 70 vs G5: match=220 game=246 running/running/15
+[2026-12-27T13:43:49.592Z]   R69B1 Aggressive 70 vs G5: match=220 game=246 completed/completed/20
+[2026-12-27T13:43:49.617Z] RESULT R69B1 Aggressive 70 vs G5: game=246 hands=20 winners=201 stacks={"aggressive-70-a":15904,"g5-a":4096}
+[2026-12-27T13:43:49.619Z] CREATE R69B3 Calling Station vs NoRegrets attempt=1 seed=2026122700682
+[2026-12-27T13:43:49.709Z]   R69B3 Calling Station vs NoRegrets: match=222 game=248 running/running/0
+[2026-12-27T13:44:12.289Z]   R69B3 Calling Station vs NoRegrets: match=222 game=248 running/running/8
+[2026-12-27T13:44:13.791Z]   R69B3 Calling Station vs NoRegrets: match=222 game=248 completed/completed/20
+[2026-12-27T13:44:13.792Z] RESULT R69B3 Calling Station vs NoRegrets: game=248 hands=20 winners=101 + 304 stacks={"calling-station-a":10000,"noregrets-a":10000}
+[2026-12-27T13:44:37.886Z]   R69B2 CFR NLHE 6max vs Poker Sharingan: match=221 game=247 running/running/1
+[2026-12-27T13:44:39.391Z]   R69B2 CFR NLHE 6max vs Poker Sharingan: match=221 game=247 completed/completed/20
+[2026-12-27T13:44:39.392Z] RESULT R69B2 CFR NLHE 6max vs Poker Sharingan: game=247 hands=20 winners=303 stacks={"cfr-a":9850,"sharingan-a":10150}
+[2026-12-27T13:44:39.397Z] ROUND 69 complete. Standings: 1. Aggressive 70 53pts (53W-16L-0D); 2. G5 44pts (44W-25L-0D); 3. Poker Sharingan 38.5pts (38W-30L-1D); 4. NoRegrets 36pts (35W-32L-2D); 5. Calling Station 31.5pts (30W-36L-3D); 6. CFR NLHE 6max 4pts (3W-64L-2D)
+[2026-12-27T13:44:39.402Z] ROUND 70 pairings: 1) Aggressive 70 vs Calling Station; 2) G5 vs Poker Sharingan; 3) CFR NLHE 6max vs NoRegrets
+[2026-12-27T13:44:39.402Z] CREATE R70B1 Aggressive 70 vs Calling Station attempt=1 seed=2026122700690
+[2026-12-27T13:44:39.402Z] CREATE R70B2 G5 vs Poker Sharingan attempt=1 seed=2026122700691
+[2026-12-27T13:44:39.592Z]   R70B1 Aggressive 70 vs Calling Station: match=223 game=249 running/running/0
+[2026-12-27T13:44:39.632Z]   R70B2 G5 vs Poker Sharingan: match=224 game=250 running/running/0
+[2026-12-27T13:44:41.094Z]   R70B1 Aggressive 70 vs Calling Station: match=223 game=249 running/running/17
+[2026-12-27T13:44:41.174Z]   R70B2 G5 vs Poker Sharingan: match=224 game=250 running/running/5
+[2026-12-27T13:44:42.595Z]   R70B1 Aggressive 70 vs Calling Station: match=223 game=249 completed/completed/20
+[2026-12-27T13:44:42.596Z] RESULT R70B1 Aggressive 70 vs Calling Station: game=249 hands=20 winners=201 stacks={"aggressive-70-a":10755,"calling-station-a":9245}
+[2026-12-27T13:44:42.598Z] CREATE R70B3 CFR NLHE 6max vs NoRegrets attempt=1 seed=2026122700692
+[2026-12-27T13:44:42.687Z]   R70B3 CFR NLHE 6max vs NoRegrets: match=225 game=251 running/running/0
+[2026-12-27T13:44:42.727Z]   R70B2 G5 vs Poker Sharingan: match=224 game=250 completed/completed/20
+[2026-12-27T13:44:42.728Z] RESULT R70B2 G5 vs Poker Sharingan: game=250 hands=20 winners=301 stacks={"g5-a":10984,"sharingan-a":9016}
+[2026-12-27T13:45:35.482Z]   R70B3 CFR NLHE 6max vs NoRegrets: match=225 game=251 running/running/1
+[2026-12-27T13:45:58.110Z]   R70B3 CFR NLHE 6max vs NoRegrets: match=225 game=251 running/running/7
+[2026-12-27T13:45:59.613Z]   R70B3 CFR NLHE 6max vs NoRegrets: match=225 game=251 completed/completed/20
+[2026-12-27T13:45:59.614Z] RESULT R70B3 CFR NLHE 6max vs NoRegrets: game=251 hands=20 winners=304 stacks={"cfr-a":9500,"noregrets-a":10500}
+[2026-12-27T13:45:59.619Z] ROUND 70 complete. Standings: 1. Aggressive 70 54pts (54W-16L-0D); 2. G5 45pts (45W-25L-0D); 3. Poker Sharingan 38.5pts (38W-31L-1D); 4. NoRegrets 37pts (36W-32L-2D); 5. Calling Station 31.5pts (30W-37L-3D); 6. CFR NLHE 6max 4pts (3W-65L-2D)
+[2026-12-27T13:45:59.623Z] TOURNAMENT COMPLETE
+[2026-12-27T13:46:50.218Z] Tournament already complete.
