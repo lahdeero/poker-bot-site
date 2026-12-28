@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,7 @@ import sys
 import time
 from typing import Any
 
-from .backends import BackendError, NativeBackend, PythonAverageBackend, _sanitize
+from .backends import AutoBackend, BackendError, NativeBackend, PythonAverageBackend, _sanitize
 from .engine import prepare_hand
 from .protocol import ProtocolError, parse_request_line, response_json
 
@@ -45,19 +46,46 @@ def _path_env(name: str, default: Path) -> Path:
     return path
 
 
+def _cache_dir() -> Path | None:
+    raw = os.environ.get("CFR_POLICY_CACHE")
+    if raw is None:
+        return Path.home() / ".cache" / "cfr-nlhe-6max"
+    raw = raw.strip()
+    if raw.lower() in ("", "off", "none", "false", "no", "0"):
+        return None
+    return Path(raw).expanduser()
+
+
+def _log_backend(backend: Any, cache_dir: Path | None) -> None:
+    sys.stderr.write(
+        f"cfr-adapter: preset={getattr(backend, 'preset', 'unknown')} "
+        f"backend={getattr(backend, 'backend_name', 'unknown')} "
+        f"model={getattr(backend, 'name', 'unknown')} "
+        f"cache={'enabled' if cache_dir else 'disabled'}\n"
+    )
+    sys.stderr.flush()
+
+
 def make_backend() -> tuple[Any, dict[str, Any]]:
-    preset = os.environ.get("CFR_MODEL", "hu20").strip().lower()
+    preset = os.environ.get("CFR_MODEL", "auto").strip().lower()
     assets = _path_env("CFR_ASSETS_DIR", DEFAULT_ASSETS)
     upstream = _path_env("CFR_UPSTREAM_DIR", DEFAULT_UPSTREAM)
+    cache_dir = _cache_dir()
     debug = _env_bool("CFR_ADAPTER_DEBUG")
     base: dict[str, Any] = {"preset": preset, "debug": debug}
     if preset in ("hu20", "hu100"):
         if preset == "hu20":
             model = _path_env("CFR_HU20_MODEL", assets / "hu20-v0.4.2" / HU20_MODEL_NAME)
-            backend = PythonAverageBackend("hu20", assets, str(model))
+            backend = PythonAverageBackend("hu20", assets, str(model), cache_dir=cache_dir)
         else:
             bundle = _path_env("CFR_HU100_BUNDLE", assets / "hu100-v0.5.3")
-            backend = PythonAverageBackend("hu100", assets, str(bundle))
+            backend = PythonAverageBackend("hu100", assets, str(bundle), cache_dir=cache_dir)
+        _log_backend(backend, cache_dir)
+        return backend, base
+    if preset == "auto":
+        hu20_model = _path_env("CFR_HU20_MODEL", assets / "hu20-v0.4.2" / HU20_MODEL_NAME)
+        hu100_bundle = _path_env("CFR_HU100_BUNDLE", assets / "hu100-v0.5.3")
+        backend = AutoBackend(assets, hu20_model, hu100_bundle, cache_dir=cache_dir)
         return backend, base
     if preset == "native":
         alias = os.environ.get("CFR_NATIVE_POLICY", "model").strip()
@@ -88,14 +116,46 @@ def make_backend() -> tuple[Any, dict[str, Any]]:
             request_timeout_ms=request_timeout,
         )
         base["policy"] = alias
+        _log_backend(backend, cache_dir)
         return backend, base
-    raise BackendError("CFR_MODEL must be hu20, hu100, or native")
+    raise BackendError("CFR_MODEL must be auto, hu20, hu100, or native")
 
 
 def run(backend: Any, options: dict[str, Any]) -> int:
     base_seed = _env_uint("CFR_SEED", 0, minimum=0, maximum=2**64 - 1)
     debug = bool(options.get("debug"))
     line_number = 0
+    stats: dict[str, Any] = {
+        "requests": 0,
+        "trained": 0,
+        "fallback": 0,
+        "fallback_reasons": Counter(),
+        "actions": Counter(),
+        "hands": set(),
+        "vpip_hands": set(),
+        "pfr_hands": set(),
+    }
+
+    def emit_summary() -> None:
+        if stats["requests"] == 0:
+            return
+        summary = {
+            "requests": stats["requests"],
+            "trained": stats["trained"],
+            "fallback": stats["fallback"],
+            "fallback_reasons": dict(stats["fallback_reasons"]),
+            "actions": dict(stats["actions"]),
+            "hands": len(stats["hands"]),
+            "vpip_hands": len(stats["vpip_hands"]),
+            "pfr_hands": len(stats["pfr_hands"]),
+        }
+        if stats["fallback"] == stats["requests"]:
+            summary["warning"] = "all decisions used fallback"
+        sys.stderr.write(
+            "cfr-adapter: summary " + json.dumps(summary, separators=(",", ":")) + "\n"
+        )
+        sys.stderr.flush()
+
     try:
         for raw_line in sys.stdin:
             line_number += 1
@@ -108,6 +168,20 @@ def run(backend: Any, options: dict[str, Any]) -> int:
             response = response_json(parsed.request_id, kind, total)
             sys.stdout.write(json.dumps(response, separators=(",", ":")) + "\n")
             sys.stdout.flush()
+            stats["requests"] += 1
+            stats["actions"][kind] += 1
+            hand_key = (parsed.game_id, parsed.hand_id)
+            stats["hands"].add(hand_key)
+            if parsed.street == "preflop":
+                if kind in ("call", "bet", "raise_to", "all_in"):
+                    stats["vpip_hands"].add(hand_key)
+                if kind in ("bet", "raise_to", "all_in"):
+                    stats["pfr_hands"].add(hand_key)
+            if meta.get("fallback_reason"):
+                stats["fallback"] += 1
+                stats["fallback_reasons"][meta["fallback_reason"]] += 1
+            elif meta.get("trained"):
+                stats["trained"] += 1
             if debug:
                 elapsed_ms = (time.monotonic() - started) * 1000.0
                 record = {
@@ -129,6 +203,7 @@ def run(backend: Any, options: dict[str, Any]) -> int:
         sys.stderr.flush()
         return 1
     finally:
+        emit_summary()
         try:
             backend.close()
         except Exception:

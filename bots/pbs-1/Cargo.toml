@@ -1,0 +1,22 @@
+[package]
+name = "pbs-1"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "PBS-1: CFR-blueprint, bounded-search, opponent-adaptive Protocol v1 poker bot"
+
+[lib]
+name = "pbs_1"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pbs-1"
+path = "src/main.rs"
+
+[dependencies]
+poker-core = { path = "../../poker-core" }
+serde_json = "1"
+
+[[example]]
+name = "pbs1_selfplay"
+path = "examples/pbs1_selfplay.rs"

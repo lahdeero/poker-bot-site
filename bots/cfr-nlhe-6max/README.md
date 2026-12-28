@@ -18,7 +18,7 @@ outside the repository (default `~/poker-external/...`) and are never committed.
   `previous_hands` is accepted/ignored: the released policies are per-hand
   blueprint averages with no cross-hand opponent model.
 - **Pinned presets tested on this host:**
-  - `hu20` (default): HU20 v0.4.2, two players, 50/100 blinds, 2,000-chip initial
+  - `hu20`: HU20 v0.4.2, two players, 50/100 blinds, 2,000-chip initial
     stacks. Model file 249,237,403 B, SHA-256 `15736cc6…95d4bae`.
   - `hu100`: HU100 v0.5.3, two players, 50/100 blinds, 10,000-chip initial
     stacks. Three-part 3,196,291,551 B model, SHA-256 `c3a8edc4…b6fcfc8e`, plus
@@ -34,19 +34,30 @@ outside the repository (default `~/poker-external/...`) and are never committed.
   ~6.28 GB model + 1.38 GB tables, 16 GB machine, ~25 GB disk and a first-start
   cache build) and 3-player v0.6.0/v0.6.1 (~14.15 GB per seed, 32 GB+ RAM, 35 GB
   disk per seed). They need explicitly pinned assets and a larger machine.
+- **Auto preset selection:** `CFR_MODEL=auto` (default) reads the first request:
+  exact 2,000-chip heads-up 50/100 hands select `hu20`; exact 10,000-chip
+  heads-up 50/100 hands select `hu100`; any other game uses the heuristic
+  fallback directly without loading a mismatched model. Explicit `hu20` or
+  `hu100` still works, and a preset mismatch now falls back to the heuristic
+  instead of silently check/folding.
 - **Menu/fallback:** released policies use the fixed
   `min-pot-conditional-jam-v1` menu (fold/check, call, minimum raise, pot raise,
   conditional all-in within 2× pot when offered). Off-menu opponent wagers are
-  replayed faithfully; where a policy has no trained key for the public history
-  it falls back to uniform over its retained legal menu (HU100 first tries the
-  release's pinned action translation and uses uniform when no witness exists).
-  Native `nplayer-policy-v1` policies also return uniform on missing keys.
-- **Preset limits:** the policies are calibrated only for equal starting stacks
-  at the preset depth and 50/100 blinds. `hu20`/`hu100` still produce legal menu
-  actions while chips move across hands in a BFF match, logging
-  `in_preset_stack=false` on off-preset decisions. The native backend refuses
-  off-preset hands with a legal safe fallback (check if legal else fold) and
-  records `fallback_reason` instead of asking the fixed native policy table.
+  replayed faithfully. Where the released policy has no trained key, returns a
+  uniform (missing/zero-mass) distribution, or the hand is off-preset, the
+  adapter uses a deterministic heuristic fallback (`adapter/cfr_adapter/fallback.py`)
+  based on rough hand strength and pot odds rather than check/fold or the first
+  menu entry (`fold`).
+- **Preset limits:** the published stores are calibrated only for equal starting
+  stacks at the preset depth (`reset_each_hand`, 50/100 blinds). After chips
+  move across hands in a multi-hand game, `hu20`/`hu100` log a fallback reason
+  and use the heuristic for those decisions. Native `nplayer-policy-v1`
+  policies have the same fixed-stack limitation and also use the heuristic on
+  preset mismatches or uniform/missing-key responses.
+- **Model cache:** the adapter uses upstream's verified compact average cache
+  (`CFR_POLICY_CACHE`, default `~/.cache/cfr-nlhe-6max`) so parsed policy arrays
+  are mapped on later process starts instead of re-reading millions of gzipped
+  rows. First load still verifies and writes the cache.
 
 ## Install, build, and test
 
@@ -99,24 +110,26 @@ CFR_MODEL=hu20 ADMIN_BIND=127.0.0.1:8080 ADMIN_DB=/tmp/cfr.sqlite \
 ```
 
 Create a match with `bot_ids: ["cfr-a", "cs-1"]`, `initial_stack: "2000"`,
-`small_blind: "50"`, `big_blind: "100"`, and `hands: 5` (or more). For the HU100
-preset use `initial_stack: "10000"` and allow a long startup timeout (the first
-load verifies/reads the 3.2 GB model). BFF keeps stacks across hands; the models
-are trained at the preset equal stacks and use off-preset/missing-key fallback
-after chips move.
+`small_blind: "50"`, `big_blind: "100"`, and `hands: 5` (or more). With
+`CFR_MODEL=auto` (default) a 10,000-chip match selects HU100 automatically. The
+first uncached HU100 load verifies/reads the 3.2 GB model (~760 s), so raise
+`ADMIN_BOT_STARTUP_TIMEOUT_MS` accordingly (e.g. 1,800,000 ms); later starts use
+the compact cache. BFF keeps stacks across hands; the models are trained at the
+preset equal stacks and use the heuristic fallback after chips move.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `CFR_MODEL` | `hu20` | `hu20`, `hu100`, or `native` (native `nplayer-policy-v1` export). |
+| `CFR_MODEL` | `auto` | `auto`, `hu20`, `hu100`, or `native` (native `nplayer-policy-v1` export). `auto` matches exact 2,000/10,000-chip heads-up 50/100 presets and otherwise uses the heuristic fallback. |
 | `CFR_UPSTREAM_DIR` | `~/poker-external/CFR-NLHE-6max` | Pinned checkout and its `.venv`. |
 | `CFR_ASSETS_DIR` | `~/poker-external/cfr-nlhe-6max-assets` | Downloaded release assets. |
 | `CFR_HU20_MODEL` | `$CFR_ASSETS_DIR/hu20-v0.4.2/O10B-…jsonl.gz` | HU20 pinned model override path. |
 | `CFR_HU100_BUNDLE` | `$CFR_ASSETS_DIR/hu100-v0.5.3` | HU100 v0.5.3 verified bundle directory. |
 | `CFR_PYTHON` | `$CFR_UPSTREAM_DIR/.venv/bin/python` | Python 3.11 interpreter. |
-| `CFR_ADAPTER_DEBUG` | unset | `1`/`true` writes sanitized per-decision metadata/timing to stderr (never cards or stdout). |
-| `CFR_SEED` | `0` | Unsigned seed passed to policy requests (deterministic argmax selection ignores sampling). |
+| `CFR_POLICY_CACHE` | `~/.cache/cfr-nlhe-6max` | Verified compact policy cache directory; set `off`/`none`/`0` to disable. |
+| `CFR_ADAPTER_DEBUG` | unset | `1`/`true` writes sanitized per-decision metadata/timing to stderr (never cards or stdout). A per-process JSON summary is always written to stderr at exit. |
+| `CFR_SEED` | `0` | Unsigned seed passed to policy requests and deterministic fallback/tie-break selection. |
 | `CFR_NATIVE_POLICY` | `model` | Alias for the native policy (`CFR_MODEL=native`). |
 | `CFR_NATIVE_MODEL` | none | Path to a native `nplayer-policy-v1` policy file. |
 | `CFR_NATIVE_MODEL_SHA256` | none | Required 64-char lowercase SHA-256 pin for the native policy. |
@@ -165,11 +178,21 @@ fail explicitly.
   `nplayer_serve` (`op: decide`, `agent: policy:NAME`, `expect` legal/players),
   selects the argmax of the returned legal menu probabilities, and maps the
   result through the same authoritative action mapper. Invalid engine/parity
-  errors fail nonzero; a fixed-table preset mismatch uses the legal safe fallback
-  and logs the reason.
-- **Determinism:** decisions use deterministic argmax over the policy's legal
-  menu probabilities (ties choose the earliest menu entry); no sampling/search
-  is performed.
+  errors fail nonzero; preset mismatches, missing keys, and uniform responses
+  use the heuristic fallback and log the reason.
+- **Heuristic fallback:** used for off-preset stacks/players/blinds, missing
+  policy keys, and uniform (zero-mass) distributions. It estimates preflop hand
+  strength and postflop made-hand/draw strength from public state plus own hole
+  cards, then chooses fold/check/call/raise using pot odds and deterministic
+  seeded thresholds. Every fallback action is still re-checked against the
+  authoritative `legal_actions`.
+- **Determinism and telemetry:** trained decisions use deterministic argmax over
+  the policy's legal menu probabilities; equal maxima are broken with a
+  deterministic request-derived seed. Missing-key/uniform distributions never
+  deterministically select the first menu entry. The adapter emits a compact
+  stderr summary at exit with request/trained/fallback counts, fallback reasons,
+  action frequencies, hands, VPIP hands, and PFR hands, plus a warning when all
+  decisions used fallback.
 
 ## Privacy, process lifecycle, and resource limits
 
@@ -188,8 +211,10 @@ fail explicitly.
 
 Measured on this 16-core / 15 GiB host:
 
-- **HU20 v0.4.2:** startup/model load ~52–53 s; VmHWM 760,260 KiB (~743 MiB);
-  warm decisions p50 ~0.4 ms, p95 ~0.7 ms; 249 MB model download.
+- **HU20 v0.4.2:** cold startup/model load ~52–53 s; with the compact cache
+  the full adapter test suite loads and runs in a few seconds. Cache size on
+  this host is ~400 MB. VmHWM 760,260 KiB (~743 MiB); warm decisions p50 ~0.4 ms,
+  p95 ~0.7 ms; 249 MB model download.
 - **HU100 v0.5.3:** 4.6 GB downloads + 3.0 GB assembled model; verification and
   load ~760 s (~12.7 min); VmHWM 5,718,092 KiB (~5.45 GiB); warm lookup ~0.7 ms.
 - **Native `nplayer_serve`:** built from pinned source; startup verifies each

@@ -28,8 +28,16 @@ if str(ADAPTER) not in sys.path:
 if str(UPSTREAM) not in sys.path:
     sys.path.insert(0, str(UPSTREAM))
 
-from cfr_adapter.backends import BackendError, NativeService  # noqa: E402
+from cfr_adapter import main as adapter_main  # noqa: E402
+from cfr_adapter.backends import (  # noqa: E402
+    AutoBackend,
+    BackendError,
+    NativeService,
+    PythonAverageBackend,
+    _distribution_index,
+)
 from cfr_adapter.engine import prepare_hand  # noqa: E402
+from cfr_adapter.fallback import heuristic_decision, select_preset  # noqa: E402
 from cfr_adapter.protocol import (  # noqa: E402
     ProtocolError,
     map_raise_target,
@@ -256,6 +264,118 @@ class ProtocolAndEngineTests(unittest.TestCase):
         self.assertEqual(validate_action_for_request(facing_allin, "call", None), ("call", None))
 
 
+class PresetAndFallbackTests(unittest.TestCase):
+    def test_preset_selection_from_initial_stacks(self):
+        def request_for(name):
+            return parse_request_line(json.dumps(CASES[name]["request"]))
+
+        self.assertEqual(select_preset(request_for("preflop_open")), "hu20")
+        self.assertEqual(select_preset(request_for("hu100_preflop_open")), "hu100")
+        self.assertIsNone(select_preset(request_for("multiway_three_players")))
+        changed = copy.deepcopy(CASES["preflop_open"]["request"])
+        for entry in changed["hand"]["starting_stacks"]:
+            entry["stack"] = "3000"
+        for player in changed["observation"]["players"]:
+            player["stack"] = "2950" if player["id"] == "101" else "2900"
+        changed["observation"]["legal_actions"]["max_raise_to"] = "3000"
+        self.assertIsNone(select_preset(parse_request_line(json.dumps(changed))))
+
+    def test_heuristic_fallback_is_legal_and_deterministic(self):
+        observed_kinds = set()
+        for name, case in CASES.items():
+            with self.subTest(case=name):
+                parsed = parse_request_line(json.dumps(case["request"]))
+                action, meta = heuristic_decision(parsed, 0)
+                self.assertEqual(validate_action_for_request(parsed, *action), action)
+                self.assertEqual(meta["fallback_policy"], "heuristic")
+                self.assertGreaterEqual(meta["strength_estimate"], 0.0)
+                self.assertLessEqual(meta["strength_estimate"], 1.0)
+                observed_kinds.add(action[0])
+                retried = copy.deepcopy(case["request"])
+                retried["request_id"] = case["request"]["request_id"] + "-retry"
+                second, _ = heuristic_decision(parse_request_line(json.dumps(retried)), 0)
+                self.assertEqual(action, second)
+        self.assertTrue({"call", "raise_to", "fold", "check"} <= observed_kinds)
+
+    def test_uniform_distribution_uses_heuristic_instead_of_first_menu_entry(self):
+        prepared = prepare_hand(parse_request_line(json.dumps(CASES["hu100_preflop_open"]["request"])))
+        self.assertIsNone(_distribution_index([0.25, 0.25, 0.25, 0.25], 4, prepared, 0))
+        self.assertEqual(_distribution_index([0.05, 0.65, 0.30], 3, prepared, 0), 1)
+        tied = _distribution_index([0.0, 0.5, 0.5], 3, prepared, 0)
+        self.assertIn(tied, (1, 2))
+
+    def test_off_preset_and_multiway_fall_back_to_heuristic(self):
+        parsed = parse_request_line(json.dumps(CASES["preflop_open"]["request"]))
+        prepared = prepare_hand(parsed)
+        backend = object.__new__(PythonAverageBackend)
+        backend.preset = "hu20"
+        backend.backend_name = "python-average"
+        backend.policy = None
+        backend.name = "fake"
+        backend.players = 2
+        backend.small_blind = 50
+        backend.big_blind = 100
+        backend.preset_stack = 10000
+        action, meta = backend.decide(prepared, 0)
+        self.assertEqual(validate_action_for_request(parsed, *action), action)
+        self.assertEqual(meta["fallback_reason"], "model expects exact starting stacks")
+        self.assertEqual(meta["fallback_policy"], "heuristic")
+        self.assertFalse(meta["trained"])
+
+        multiway = parse_request_line(json.dumps(CASES["multiway_three_players"]["request"]))
+        prepared_multiway = prepare_hand(multiway)
+        action, meta = backend.decide(prepared_multiway, 0)
+        self.assertEqual(validate_action_for_request(multiway, *action), action)
+        self.assertEqual(meta["fallback_reason"], "model expects 2 players")
+        self.assertEqual(meta["fallback_policy"], "heuristic")
+
+    def test_auto_backend_uses_heuristic_when_no_preset_matches(self):
+        backend = AutoBackend(
+            Path("/nonexistent-assets"),
+            Path("/nonexistent-hu20"),
+            Path("/nonexistent-hu100"),
+            cache_dir=None,
+        )
+        parsed = parse_request_line(json.dumps(CASES["multiway_three_players"]["request"]))
+        prepared = prepare_hand(parsed)
+        action, meta = backend.decide(prepared, 0)
+        self.assertEqual(validate_action_for_request(parsed, *action), action)
+        self.assertEqual(backend.preset, "heuristic")
+        self.assertEqual(meta["backend"], "heuristic")
+        self.assertEqual(meta["fallback_reason"], "no matching CFR preset")
+        backend.close()
+
+    def test_default_auto_preset_uses_heuristic_for_unmatched_game(self):
+        env = adapter_env(CFR_POLICY_CACHE="off")
+        env.pop("CFR_MODEL", None)
+        result = subprocess.run(
+            [str(ROOT / "run.sh")],
+            input=json.dumps(CASES["multiway_three_players"]["request"]) + "\n",
+            capture_output=True, text=True, env=env, cwd=str(REPO), timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        responses = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual(len(responses), 1)
+        assert_legal_response(self, CASES["multiway_three_players"]["request"], responses[0])
+        self.assertIn("preset=heuristic", result.stderr)
+        self.assertIn('"warning":"all decisions used fallback"', result.stderr)
+
+    def test_cache_directory_configuration(self):
+        old = os.environ.get("CFR_POLICY_CACHE")
+        try:
+            os.environ.pop("CFR_POLICY_CACHE", None)
+            self.assertEqual(adapter_main._cache_dir(), Path.home() / ".cache" / "cfr-nlhe-6max")
+            os.environ["CFR_POLICY_CACHE"] = "off"
+            self.assertIsNone(adapter_main._cache_dir())
+            os.environ["CFR_POLICY_CACHE"] = str(ROOT / "tmp-cache")
+            self.assertEqual(adapter_main._cache_dir(), ROOT / "tmp-cache")
+        finally:
+            if old is None:
+                os.environ.pop("CFR_POLICY_CACHE", None)
+            else:
+                os.environ["CFR_POLICY_CACHE"] = old
+
+
 class NativeServiceUnitTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -363,14 +483,12 @@ class NativeServiceUnitTests(unittest.TestCase):
             line = readline_with_timeout(process.stdout, 15.0)
             response = json.loads(line)
             assert_legal_response(self, CASES["hu100_preflop_open"]["request"], response)
-            self.assertEqual(response["action"]["kind"], "fold")
 
             off_preset = json.dumps(CASES["preflop_open"]["request"]) + "\n"
             first.write(off_preset)
             first.flush()
             response = json.loads(readline_with_timeout(process.stdout, 5.0))
             assert_legal_response(self, CASES["preflop_open"]["request"], response)
-            self.assertEqual(response["action"]["kind"], "fold")
 
             flop = json.dumps(CASES["hu100_flop_check_offmenu_bet"]["request"]) + "\n"
             first.write(flop)
@@ -384,6 +502,7 @@ class NativeServiceUnitTests(unittest.TestCase):
             self.assertNotIn("Traceback", stderr)
             self.assertIn('"backend":"native-service"', stderr)
             self.assertIn('"fallback_reason":"model expects exact starting stacks"', stderr)
+            self.assertIn('"fallback_policy":"heuristic"', stderr)
             self.assertIsNone(CARD_PATTERN.search(stderr))
         finally:
             if process.poll() is None:
@@ -494,6 +613,15 @@ class Hu20IntegrationTests(unittest.TestCase):
             if marker >= 0:
                 debug_records.append(json.loads(line[marker + len("cfr-adapter: "):]))
         self.assertEqual(len(debug_records), len(TWO_PLAYER_CASES) * 2)
+        summary_records = []
+        for line in stderr.splitlines():
+            marker = line.find("cfr-adapter: summary ")
+            if marker >= 0:
+                summary_records.append(json.loads(line[marker + len("cfr-adapter: summary "):]))
+        self.assertEqual(len(summary_records), 1)
+        self.assertEqual(summary_records[0]["requests"], len(TWO_PLAYER_CASES) * 2)
+        self.assertIn("actions", summary_records[0])
+        self.assertIn("fallback_reasons", summary_records[0])
         self.assertTrue(all(record["backend"] == "python-average" for record in debug_records))
         self.assertTrue(all(record["preset"] == "hu20" for record in debug_records))
         self.assertTrue(all("elapsed_ms" in record for record in debug_records))

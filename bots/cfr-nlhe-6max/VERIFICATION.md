@@ -68,6 +68,46 @@ Pinned upstream: `dberweger2017/CFR-NLHE-6max` commit
    - VPIP 61.0%, PFR 46.0%, EV +25,650 chips (+128.25 BB/100), scripted
      baseline only.
 
+## POK-51 follow-up improvements (2026-12-27)
+
+Changes made in response to the tournament CFR 3-65-2 result:
+
+- `CFR_MODEL` default is now `auto`: full 2,000-chip heads-up 50/100 hands select
+  HU20, full 10,000-chip heads-up 50/100 hands select HU100, and unmatched games
+  use the heuristic fallback without loading a mismatched model. Explicit
+  `CFR_MODEL=hu20|hu100|native` remains supported and logs the resolved preset
+  and model at startup.
+- Off-preset stacks/players/blinds, missing policy keys, and uniform/zero-mass
+  distributions now use the deterministic public-state heuristic fallback in
+  `adapter/cfr_adapter/fallback.py` (rough hand strength + pot odds, checked
+  against `legal_actions`) instead of check/fold or the first uniform menu
+  entry. Stacks that move after hand 1 still hit the fixed-stack fallback by
+  design, but now play a real strategy.
+- Enabled upstream's verified compact average cache via `CFR_POLICY_CACHE`
+  (default `~/.cache/cfr-nlhe-6max`). Measured HU20 cached load: **0.70 s**
+  (cold load was ~52 s); cache size ~400 MB on this host. Cache loading still
+  verifies model and cache hashes.
+- The adapter now always emits an exit summary on stderr with request/trained/
+  fallback counts, fallback reasons, action counts, hands, VPIP hands, PFR
+  hands, and an `all decisions used fallback` warning.
+
+Verification commands run:
+
+```sh
+bots/cfr-nlhe-6max/scripts/test.sh
+```
+
+- Build passed; `unittest` suite: **19 tests OK, 1 skipped** (opt-in heavy HU100
+  test). New coverage: preset selection (`hu20`/`hu100`/unmatched), heuristic
+  legality/determinism across all fixtures, uniform-distribution fallback,
+  off-preset/multiway and stack-change fallback, auto-default unmatched game,
+  cache directory configuration, and exit summary fields. Existing HU20
+  subprocess conformance/privacy/lifecycle and native-service tests also pass,
+  now exercising the heuristic on off-preset/missing-key requests.
+- The opt-in HU100 integration test was not rerun in this follow-up (it requires
+  loading the 3.2 GB model, ~12.7 min cold before cache build); its cached
+  loader path mirrors the pinned v0.5.3 validation used by `load_policy`.
+
 ## Resource notes measured
 
 - **HU20 v0.4.2:** startup/load ~52–53 s; VmHWM 760,260 KiB (~743 MiB);
