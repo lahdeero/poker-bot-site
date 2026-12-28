@@ -13,7 +13,7 @@ This glossary defines terms used across the Poker Bot Site. Use it when writing 
 - **Poker Core** (`poker-core/`): The rules engine and hand evaluator. It is the sole authority for Hold'em rules, legality, chips, and settlement.
 - **Protocol v1**: The versioned JSON Lines contract between `matcher`/Admin BFF and bot processes.
 - **Play session**: A single game started from the Admin UI `/play` flow where one seat is the local human (**You**) and the other seats are selected registered bots. Play sessions use the same matcher, poker-core rules, SQLite persistence, match rows, completed-hand storage, and hand viewer as bot-only games. The browser holds a per-session capability token in `sessionStorage`; the Admin BFF delivers human-only table snapshots over a targeted `play.*` channel, and in-progress opponent hole cards never cross the wire.
-- **Hero**: The human seat in a Play session (displayed as **You**), always anchored in the bottom-middle seat. The hero sees their own hole cards while a hand is live; opponents' cards are revealed only when a showdown or all-in result is shown.
+- **Hero**: The human seat in a Play session (displayed as **You**), always anchored in the bottom-middle seat in the live table and the post-session completed-hand viewer. The hero sees their own hole cards while a hand is live; opponents' cards are revealed only when a showdown or all-in result is shown.
 
 ## Match and game terminology
 

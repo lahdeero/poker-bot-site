@@ -13,7 +13,6 @@ export function PlaySetupPage() {
   const navigate = useNavigate();
   const [bots, setBots] = useState<Bot[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [hands, setHands] = useState("100");
   const [stack, setStack] = useState("100");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -53,10 +52,6 @@ export function PlaySetupPage() {
       setError("Choose at most five bot opponents.");
       return;
     }
-    if (!/^[1-9]\d*$/.test(hands) || Number(hands) > 100000) {
-      setError("Max hands must be a whole number from 1 to 100000.");
-      return;
-    }
     if (!/^[1-9]\d*$/.test(stack) || BigInt(stack) * 2n > 9223372036854775807n) {
       setError("Starting stack must be a positive whole number of big blinds that fits match storage.");
       return;
@@ -65,7 +60,6 @@ export function PlaySetupPage() {
     try {
       const body = await socket!.request<PlayCreateResponse>("play.create", {
         bot_ids: selected,
-        hands: Number(hands),
         initial_stack: (BigInt(stack) * 2n).toString(),
         small_blind: "1",
         big_blind: "2",
@@ -140,12 +134,11 @@ export function PlaySetupPage() {
             <span className="step">03</span>
             <div>
               <h2>Session settings</h2>
-              <p>Set the session length and starting stack. Blinds stay at 1 / 2 for this flow.</p>
+              <p>Set the starting stack. Blinds stay at 1 / 2, and play continues until you leave or one player has all the chips.</p>
             </div>
           </div>
           <div className="settings-grid">
             <label>Starting stack (big blinds)<input type="number" min="1" value={stack} onChange={event => setStack(event.target.value)}/><small>100 BB = 200 chips at 1 / 2 blinds</small></label>
-            <label>Max hands<input type="number" min="1" max="100000" value={hands} onChange={event => setHands(event.target.value)}/><small>The session ends after 1–100,000 hands or when one player remains</small></label>
           </div>
         </section>
       </div>
@@ -155,7 +148,7 @@ export function PlaySetupPage() {
         <p>Review your table before the first hand is dealt.</p>
         <div className="review-line"><span>Players</span><strong>{selectedSeats.length + 1}</strong></div>
         <div className="review-line"><span>Opponents</span><strong>{selectedSeats.length || "—"}</strong></div>
-        <div className="review-line"><span>Max hands</span><strong>{hands || "—"}</strong></div>
+        <div className="review-line"><span>Session</span><strong>Open-ended</strong></div>
         <div className="review-line"><span>Starting stack</span><strong>{stack ? `${stack} BB` : "—"}</strong></div>
         <div className="review-line"><span>Blinds</span><strong>1 / 2</strong></div>
         <button className="button primary full" disabled={submitting || loading || selected.length < 1} type="submit">

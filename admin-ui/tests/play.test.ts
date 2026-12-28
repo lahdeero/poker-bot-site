@@ -171,13 +171,12 @@ test("replay and live adapters produce equivalent table render inputs for the sa
 
 test("legal action controls mirror server bounds and validate decimal totals", () => {
   const facingBet: PlayLegalActions = { to_call: "4", can_fold: true, can_check: false, can_call: true, min_raise_to: "8", max_raise_to: "100" };
-  const controls = deriveLegalControls(facingBet, { currentBet: "4", heroStack: "96", heroStreetContribution: "0" });
+  const controls = deriveLegalControls(facingBet, { currentBet: "4", heroStack: "96", heroStreetContribution: "0", street: "flop", pot: "40" });
   assert.equal(controls.canFold, true);
   assert.equal(controls.canCheck, false);
   assert.equal(controls.canCall, true);
   assert.equal(controls.canBet, false);
   assert.equal(controls.canRaise, true);
-  assert.equal(controls.canAllIn, true);
   assert.equal(controls.raiseKind, "raise_to");
   assert.equal(controls.raiseLabel, "Raise to");
   assert.equal(controls.defaultTotal, "8");
@@ -207,12 +206,21 @@ test("legal action controls mirror server bounds and validate decimal totals", (
   const passiveControls = deriveLegalControls(passive, { currentBet: "0", heroStack: "0", heroStreetContribution: "0" });
   assert.equal(passiveControls.canBet, false);
   assert.equal(passiveControls.canRaise, false);
-  assert.equal(passiveControls.canAllIn, false);
 
   const shortCall: PlayLegalActions = { to_call: "10", can_fold: true, can_check: false, can_call: true, min_raise_to: null, max_raise_to: null };
   const shortControls = deriveLegalControls(shortCall, { currentBet: "10", heroStack: "5", heroStreetContribution: "0" });
-  assert.equal(shortControls.canAllIn, true);
+  assert.equal(shortControls.canCall, true);
   assert.equal(shortControls.canRaise, false);
+
+  assert.equal(openControls.defaultTotal, "2");
+  assert.equal(deriveLegalControls(opening, { currentBet: "0", street: "preflop", pot: "3" }).defaultTotal, "2");
+  for (const street of ["flop", "turn", "river"]) {
+    assert.equal(deriveLegalControls(opening, { currentBet: "0", street, pot: "40" }).defaultTotal, "20");
+  }
+  assert.equal(deriveLegalControls(opening, { currentBet: "0", street: "flop", pot: "3" }).defaultTotal, "2");
+  assert.equal(deriveLegalControls(opening, { currentBet: "0", street: "flop", pot: "400" }).defaultTotal, "50");
+  assert.equal(deriveLegalControls(opening, { currentBet: "0", street: "flop", pot: "7" }).defaultTotal, "3");
+  assert.equal(deriveLegalControls(facingBet, { currentBet: "4", street: "flop", pot: "40" }).defaultTotal, "8");
 });
 
 test("live result mapping keeps chip totals in BigInt and handles split awards", () => {

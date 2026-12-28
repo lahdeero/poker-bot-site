@@ -177,5 +177,7 @@ test("shows one match and reveals its three games when clicked", async ({ page }
   await gameRows.first().click();
   await expect(page).toHaveURL(/\/games\/\d+(\?.*)?$/);
   await expect(page.locator(".detail-heading h1")).toContainText(/^Game \d+$/);
-  await expect(page.locator(".detail-heading .eyebrow")).toContainText(/MATCH #\d+ \/ GAME #\d+/);
+  await expect(page.locator(".detail-heading .breadcrumb")).toContainText(/MATCH #\d+$/);
+  await expect(page.locator(".detail-heading .breadcrumb")).not.toContainText(/GAME #/);
+  await expect(page.locator(".detail-heading .eyebrow")).toHaveCount(0);
 });

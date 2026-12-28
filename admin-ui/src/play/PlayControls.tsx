@@ -45,7 +45,9 @@ export function PlayControls({
     currentBet: currentBet.toString(),
     heroStack: hero?.stack ?? "0",
     heroStreetContribution: hero?.street_contribution ?? "0",
-  }) : null, [play.turn, currentBet, hero?.stack, hero?.street_contribution]);
+    street: play.street,
+    pot: play.pot,
+  }) : null, [play.turn, play.street, play.pot, currentBet, hero?.stack, hero?.street_contribution]);
   const turnRequestId = play.turn?.request_id ?? null;
   const ended = play.status === "completed" || play.status === "stopped" || play.status === "failed";
 
@@ -137,10 +139,6 @@ export function PlayControls({
     const disabled = submitting || actionSentFor === play.turn.request_id || connectionLost;
     return (
       <section className="play-turn" aria-label="Your turn">
-        <div className="play-turn-prompt" ref={promptRef} tabIndex={-1} data-request-id={play.turn.request_id}>
-          <strong>Your turn</strong>
-          <span>{STREET_LABELS[play.street as keyof typeof STREET_LABELS] ?? play.street} · pot {play.pot}{currentBet > 0n ? ` · to call ${controls.toCall}` : ""}</span>
-        </div>
         <div className="play-actions">
           {controls.canFold && <button type="button" className="play-action secondary" disabled={disabled} onClick={() => void submitMove("fold")}>Fold</button>}
           {controls.canCheck && <button type="button" className="play-action primary" disabled={disabled} onClick={() => void submitMove("check")}>Check</button>}
@@ -164,10 +162,8 @@ export function PlayControls({
                 <button type="button" className="play-quick" disabled={disabled || !controls.minRaiseTo} onClick={() => setRaiseInput(controls.minRaiseTo ?? "")}>Min</button>
                 <button type="button" className="play-quick" disabled={disabled || !controls.maxRaiseTo} onClick={() => setRaiseInput(controls.maxRaiseTo ?? "")}>Max</button>
               </div>
-              <small className="play-range">Min {controls.minRaiseTo ?? "—"} · Max {controls.maxRaiseTo ?? "—"} chips</small>
             </div>
           )}
-          {controls.canAllIn && <button type="button" className="play-action secondary" disabled={disabled} onClick={() => void submitMove("all_in")}>All-in</button>}
         </div>
         {actionError && <div className="error" role="alert">{actionError}</div>}
       </section>

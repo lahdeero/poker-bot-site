@@ -98,7 +98,7 @@ The screen is the opponent-selection step requested by the task.
   - Show selected seats as a summary (`You`, then each selected bot seat in seat order).
 - **Session settings** (compact, sensible defaults):
   - Starting stack: 100 BB (200 chips at 1/2), editable using the same validation as New match.
-  - Max hands: default 100, editable 1–100,000.
+  - Open-ended session: no max-hands setting; play continues until the user leaves or fewer than two players have chips.
   - Blinds: keep 1 / 2 fixed for this flow unless a compact control is added; reuse the same decimal/stack validation.
 - Primary button: `Take a seat` (enabled with >= 1 opponent).
 - Submitting calls `play.create` with selected bot IDs and settings, stores the returned session token in `sessionStorage` keyed by `game_id`, and navigates to `/play/:gameId`.
@@ -125,9 +125,9 @@ The screen is the opponent-selection step requested by the task.
     - Never derive legality only in the browser; controls mirror `legal_actions`, and the server/matcher/poker-core remain authoritative.
 - **Hand result and next hand**:
   - After the hand settles, show the shared result frame (awards/winners, board, revealed cards per the completion payload) and a `Next hand` button (plus `Leave table`). The table stays on the result until the next hand is requested.
-  - The server pauses at the between-hands gate; `Next hand` sends `play.continue` and the next hand starts. If max hands or hero bust ends the session, show a session summary with links to view hands and matches instead of `Next hand`.
+  - The server pauses at the between-hands gate; `Next hand` sends `play.continue` and the next hand starts. If hero bust or fewer than two players have chips ends the session, show a session summary with links to view hands and matches instead of `Next hand`.
 - **Completed hands**:
-  - Show a compact `Hands played` list using the shared `HandSummaryRow`, updated from completed-hand snapshots/events. It is read-only during play; full replay/review remains on `/games/:gameId` after leaving or ending the session.
+  - Show a compact `Hands played` list using the shared `HandSummaryRow`, updated from completed-hand snapshots/events. Selecting a hand opens the in-session History tab replay (see the follow-up below); the game viewer at `/games/:gameId` remains available after leaving or ending the session.
 - **Leave table**:
   - Confirm or immediately call `play.leave`, then navigate to the game viewer or matches. Server behavior is defined below; completed hands stay reviewable.
 - **Responsive/accessibility**:
@@ -217,7 +217,6 @@ Payload:
 ```json
 {
   "bot_ids": ["calling-station-a", "aggressive-70-a"],
-  "hands": 100,
   "initial_stack": "200",
   "small_blind": "1",
   "big_blind": "2",
@@ -226,7 +225,7 @@ Payload:
 ```
 
 - `bot_ids` is required, unique, resolved from `ADMIN_BOT_REGISTRY`, with `1..=5` entries (2–6 players including hero). Reuse existing registry/game validation and extract shared helpers with `create_game`.
-- `hands` defaults to 100 and is validated like existing create commands (1–100,000). Stack/blinds use the same positive/BigInt/decimal-string checks; seed optional and auto-generated as today.
+- Play sessions are open-ended: there is no max-hands setting. `hands` is ignored if a legacy client sends it, and the session continues until the user leaves or fewer than two players have chips. Stack/blinds use the same positive/BigInt/decimal-string checks; seed optional and auto-generated as today.
 - Allocate a human player ID that does not collide with any registry bot or stored player (for example a reserved high range or the smallest unused positive ID), with name `You`. Reserve a single-game match/game row through the existing storage flow (`players`/`game_players`/`games`) so archive queries work unchanged.
 - Start a game worker whose seat 0 is `HumanAgent` and remaining seats are `ProcessAgent`s from the selected registry entries. Assign seats deterministically (hero seat 0, bots in selected order; button rotation remains `poker-core`'s job).
 - Response: `{ accepted: true, game_id, match_id, play_id, player_id: "1000001", token: "<opaque-high-entropy-token>" }`. Return the token only in this response.
@@ -313,7 +312,7 @@ Keep existing bot-only behavior unchanged:
 
 ### Rust tests
 
-- `play.create` validates registry IDs, unique IDs, 1–5 bots, hand/stack/blind/seed bounds, allocates a non-colliding human player, reserves a single-game match, and returns a token once.
+- `play.create` validates registry IDs, unique IDs, 1–5 bots, stack/blind/seed bounds, creates an open-ended session regardless of any legacy `hands` value, allocates a non-colliding human player, reserves a single-game match, and returns a token once.
 - `play.subscribe` returns the current snapshot and registers targeted updates; wrong token, missing game, and ended/unknown sessions return structured errors. Snapshot contains only hero hole cards during a live hand; opponent cards are absent.
 - `play.act` applies fold/check/call/bet/raise_to/all_in with decimal `total`, rejects stale request IDs, duplicate submits, invalid kinds/totals, and out-of-bounds amounts, and keeps the pending turn open after validation errors.
 - `HumanAgent` blocks on the pending decision; `play.continue` releases the next-hand gate; `play.leave` folds a pending turn, finishes/stops gracefully, persists the game as `stopped` with completed hands readable, and does not mark it failed.
@@ -345,7 +344,7 @@ Keep existing bot-only behavior unchanged:
 
 ## Decisions to confirm during review
 
-- **Session shape:** proposed a single game per Play session (appearing as a single-game match in Matches), defaults 100 hands, 100 BB starting stack, 1/2 blinds, with editable stack/hands and fixed blinds.
+- **Session shape:** proposed a single game per Play session (appearing as a single-game match in Matches), open-ended with no max hands, 100 BB starting stack, 1/2 blinds, editable stack, and fixed blinds.
 - **Next-hand pacing:** proposed an explicit `Next hand` button with the game paused at the result; an automatic delay (for example 3 seconds) is an alternative.
 - **Disconnect behavior:** proposed pausing indefinitely at a pending human turn/between-hands gate until reconnect or `Leave table`, rather than auto-check/fold after a timeout.
 - **Table size:** proposed hero plus 1–5 bots (2–6 players), matching the existing viewer's 2–6 seat layout. Allow more seats later if `poker-core`/table layout supports it.
@@ -358,3 +357,41 @@ Keep existing bot-only behavior unchanged:
 - Opponent hole cards stay face-down unless the hand reaches showdown or an all-in result; fold wins reveal only the hero's cards.
 - Legal action controls sit immediately under the table, and the redundant street/current-hand/pot/action-trail information row below the table is removed.
 - The `Next hand` button is removed; after a brief result display the UI automatically sends `play.continue` and starts the next hand.
+
+## Follow-up: view previous hands during play
+
+- Add a tab-like `Live` / `History` switch in the top-left corner of the table view on `/play/:gameId`. `Live` keeps the live table and action controls; `History` opens an in-session replay of completed hands without leaving the session or unsubscribing from `play.updated`.
+- Keep the live panel mounted while `History` is selected so pending hand results still auto-continue and switching back to `Live` resumes the current table immediately.
+- Replay previous hands with the shared viewer building blocks: select a completed hand from the hands-played rail, load it through `hands.get`, build its timeline with `buildHandTimeline`, and render `PokerTable` plus `ReplayControls` with step, street, action-trail, and keyboard navigation.
+- Keep older completed hands reachable beyond the newest 50 through `hands.list` `before_hand_number` pagination. History exposes only completed hands; in-progress opponent hole cards stay private.
+
+## Follow-up: open-ended Play sessions
+
+- Remove the max-hands input from `/play` and the `hands` field from the Play setup request. Play sessions continue until the user leaves the table or fewer than two players have chips.
+- `play.create` creates open-ended Play sessions and ignores any legacy `hands` field; bot-only `games.create`/`matches.create` keep their configured hand limits.
+- Store open-ended Play sessions with the maximum `u32` requested-hands value so Matcher keeps dealing until leave or bust, and display those games as open-ended in the Matches list and game viewer instead of showing a numeric hand cap.
+
+## Follow-up: hero seat in post-session viewer
+
+- After leaving or ending a Play session, the completed-hand viewer at `/games/:gameId` keeps the human (**You**) anchored in the bottom-middle seat, matching the live Play table.
+- Persist the human marker on the player row (`players.kind = 'human'`), expose it as `is_human` on game snapshot participants, and pass that participant as the table's `heroPlayerId` in the viewer. Bot-only games and non-Play viewer sessions keep their existing seating.
+- Verify the post-session viewer places the `You` seat bottom-middle in Playwright coverage alongside the existing viewer suite.
+
+## Follow-up: dealer button placement
+
+- Move the `D` dealer button off the side of the player info box onto the table-facing top/bottom edge of the seat (above bottom-half seats, below top-half seats), offset clear of hole cards and staged bet/award stacks for every seat orientation.
+- Cover the dealer button placement and overlap avoidance in Playwright tests and update the UI docs.
+
+## Follow-up: full-width play table and card layering
+
+- Remove the completed-hands side rail from `/play/:gameId` and let the play stage span the full width; the **History** tab keeps completed-hand replay with `ArrowUp`/`ArrowDown` hand navigation.
+- Stack each seat so its hole cards and seat box render in front of staged bet and award chip stacks, preventing cards from being hidden behind chips.
+- Move the top and bottom seats farther from the table center and push the bottom seat's bet/award offset past its hole cards toward the center, while keeping the top seat's bet/award stack just below its player box with room clear of the community board.
+- Update Playwright coverage for the removed rail, keyboard history hand selection, and card/bet layer order, plus the admin UI docs.
+
+## Follow-up: action menu improvements
+
+- Remove the `Min … · Max … chips` hint and the separate `All-in` button from the live action controls; all-in remains reachable as the maximum legal bet/raise total.
+- Default the postflop `Bet` total to half the pot, clamped to `legal_actions.min_raise_to`/`max_raise_to`.
+- Center the live action menu beneath the table.
+- Cover the hidden hint/button and half-pot postflop default in unit and Playwright tests, and update the admin UI docs.

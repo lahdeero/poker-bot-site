@@ -9,7 +9,6 @@ export type LegalControlState = {
   canCall: boolean;
   canBet: boolean;
   canRaise: boolean;
-  canAllIn: boolean;
   toCall: string;
   minRaiseTo: string | null;
   maxRaiseTo: string | null;
@@ -20,21 +19,21 @@ export type LegalControlState = {
 
 export function deriveLegalControls(
   legal: PlayLegalActions,
-  options: { currentBet?: string; heroStack?: string; heroStreetContribution?: string } = {},
+  options: { currentBet?: string; heroStack?: string; heroStreetContribution?: string; street?: string; pot?: string } = {},
 ): LegalControlState {
   const toCall = parseChips(legal.to_call);
   const currentBet = options.currentBet !== undefined ? parseChips(options.currentBet) : toCall > 0n ? 1n : 0n;
   const hasRaise = legal.min_raise_to !== null && legal.max_raise_to !== null;
   const canBet = hasRaise && currentBet === 0n;
   const canRaise = hasRaise && currentBet > 0n;
-  let canAllIn: boolean;
-  if (options.heroStack !== undefined && options.heroStreetContribution !== undefined) {
-    const maxTotal = parseChips(options.heroStreetContribution) + parseChips(options.heroStack);
-    if (maxTotal === 0n) canAllIn = false;
-    else if (maxTotal > currentBet) canAllIn = legal.max_raise_to !== null;
-    else canAllIn = legal.can_call;
-  } else {
-    canAllIn = legal.can_call || legal.max_raise_to !== null;
+  let defaultTotal = legal.min_raise_to ?? "";
+  const postflop = options.street === "flop" || options.street === "turn" || options.street === "river";
+  if (canBet && postflop && legal.min_raise_to !== null && legal.max_raise_to !== null) {
+    const min = parseChips(legal.min_raise_to);
+    const max = parseChips(legal.max_raise_to);
+    const halfPot = parseChips(options.pot) / 2n;
+    const target = halfPot < min ? min : halfPot > max ? max : halfPot;
+    defaultTotal = target.toString();
   }
   return {
     canFold: legal.can_fold,
@@ -42,13 +41,12 @@ export function deriveLegalControls(
     canCall: legal.can_call,
     canBet,
     canRaise,
-    canAllIn,
     toCall: legal.to_call,
     minRaiseTo: legal.min_raise_to,
     maxRaiseTo: legal.max_raise_to,
     raiseKind: canBet ? "bet" : canRaise ? "raise_to" : null,
     raiseLabel: canBet ? "Bet" : "Raise to",
-    defaultTotal: legal.min_raise_to ?? "",
+    defaultTotal,
   };
 }
 

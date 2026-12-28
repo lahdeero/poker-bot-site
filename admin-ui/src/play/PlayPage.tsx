@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Bot, Envelope, HandSummary, HandsPage, PlayState } from "../api";
 import { STREET_LABELS } from "../components/ActionTrail";
-import { HandSummaryRow } from "../components/HandSummaryRow";
 import { ErrorBox, Shell, Status } from "../components/Layout";
 import { PokerTable } from "../components/PokerTable";
 import { parseChips, sortHandSummaries } from "../hand/timeline";
 import { useAdminSocket } from "../hooks/useAdminSocket";
 import { buildLiveTableModel } from "./liveFrame";
 import { PlayControls } from "./PlayControls";
+import { PlayHistory } from "./PlayHistory";
 import { loadPlayToken } from "./session";
 
 function mergeSummaries(...lists: HandSummary[][]): HandSummary[] {
@@ -50,6 +50,8 @@ function PlaySessionPage({ gameId }: { gameId: string }) {
   const [retryToken, setRetryToken] = useState(0);
   const [bots, setBots] = useState<Record<string, Bot>>({});
   const [summaries, setSummaries] = useState<HandSummary[]>([]);
+  const [viewMode, setViewMode] = useState<"live" | "history">("live");
+  const [historyHandNumber, setHistoryHandNumber] = useState<number | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState("");
 
@@ -115,7 +117,9 @@ function PlaySessionPage({ gameId }: { gameId: string }) {
     if (!socket || !play) return;
     let active = true;
     void socket.request<HandsPage>("hands.list", { game_id: gameId, limit: 50 })
-      .then(body => { if (active) setSummaries(previous => mergeSummaries(previous, body.hands)); })
+      .then(body => {
+        if (active) setSummaries(previous => mergeSummaries(previous, body.hands));
+      })
       .catch(() => undefined);
     return () => { active = false; };
   }, [socket, gameId, play?.result?.hand_number, play?.status]);
@@ -128,6 +132,20 @@ function PlaySessionPage({ gameId }: { gameId: string }) {
   }, [play?.players, bots]);
   const model = useMemo(() => play && play.hand_number !== "0" ? buildLiveTableModel(play, names) : null, [play, names]);
   const orderedHands = useMemo(() => sortHandSummaries(summaries, "hand_number"), [summaries]);
+
+  useEffect(() => {
+    if (viewMode !== "history" || historyHandNumber !== null || !orderedHands.length) return;
+    setHistoryHandNumber(orderedHands[orderedHands.length - 1].hand_number);
+  }, [viewMode, historyHandNumber, orderedHands]);
+
+  const openHistory = () => {
+    setViewMode("history");
+    if (historyHandNumber === null && orderedHands.length) setHistoryHandNumber(orderedHands[orderedHands.length - 1].hand_number);
+  };
+  const openHistoryHand = (handNumber: number) => {
+    setViewMode("history");
+    setHistoryHandNumber(handNumber);
+  };
 
   const leaveTable = async () => {
     if (!socket || !token || leaving) return;
@@ -190,9 +208,8 @@ function PlaySessionPage({ gameId }: { gameId: string }) {
 
   return <Shell>
     <div className="breadcrumb"><Link to="/play">PLAY</Link><span>/</span><span>TABLE #{play.game_id}</span></div>
-    <section className="detail-heading">
-      <div>
-        <div className="eyebrow">PLAY / LIVE TABLE</div>
+    <section className="detail-heading play-heading">
+      <div className="play-heading-line">
         <h1>{play.hand_number !== "0" ? `Hand ${play.hand_number}` : "Play with bots"}</h1>
         <p>Blinds {play.small_blind} / {play.big_blind} · You{opponents.length ? ` vs ${opponents.join(", ")}` : ""}</p>
       </div>
@@ -209,32 +226,51 @@ function PlaySessionPage({ gameId }: { gameId: string }) {
     {error && <ErrorBox message={error}/>}
     {leaveError && <ErrorBox message={leaveError}/>}
     <div className="play-layout">
-      <section className="viewer-stage play-stage" aria-label="Live play table">
-        {play.hand_number === "0" ? <div className="loading"><span className="spinner"/>Waiting for the first hand…</div> : model ? <>
-          <PokerTable model={model} bots={bots} heroPlayerId={play.human_player_id}/>
-        </> : null}
-        <PlayControls play={play} socket={socket} gameId={gameId} token={token} connectionLost={connectionLost}/>
+      <section className="viewer-stage play-stage" aria-label="Play table">
+        <div className="play-view-tabs" role="tablist" aria-label="Table view">
+          <button
+            type="button"
+            role="tab"
+            id="play-tab-live"
+            aria-selected={viewMode === "live"}
+            aria-controls="play-live-panel"
+            className={viewMode === "live" ? "active" : ""}
+            onClick={() => setViewMode("live")}
+          >
+            Live
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="play-tab-history"
+            aria-selected={viewMode === "history"}
+            aria-controls="play-history-panel"
+            className={viewMode === "history" ? "active" : ""}
+            onClick={openHistory}
+          >
+            History
+          </button>
+        </div>
+        <div className="play-live-panel" id="play-live-panel" role="tabpanel" aria-labelledby="play-tab-live" hidden={viewMode !== "live"}>
+          {play.hand_number === "0" ? <div className="loading"><span className="spinner"/>Waiting for the first hand…</div> : model ? <>
+            <PokerTable model={model} bots={bots} heroPlayerId={play.human_player_id}/>
+          </> : null}
+          <PlayControls play={play} socket={socket} gameId={gameId} token={token} connectionLost={connectionLost}/>
+        </div>
+        <div className="play-history-panel" id="play-history-panel" role="tabpanel" aria-labelledby="play-tab-history" hidden={viewMode !== "history"}>
+          <PlayHistory
+            socket={socket}
+            gameId={gameId}
+            selectedHandNumber={historyHandNumber}
+            summaries={summaries}
+            names={names}
+            bots={bots}
+            heroPlayerId={play.human_player_id}
+            active={viewMode === "history"}
+            onSelectHand={openHistoryHand}
+          />
+        </div>
       </section>
-      <aside className="hand-rail play-hands" aria-label="Hands played">
-        <div className="rail-heading">
-          <div>
-            <div className="eyebrow">COMPLETED HANDS</div>
-            <h2>Hands played <span className="rail-count">{orderedHands.length}</span></h2>
-          </div>
-        </div>
-        <div className="rail-rows" role="list" aria-label="Completed hands">
-          {orderedHands.length ? orderedHands.map(summary => (
-            <HandSummaryRow
-              key={summary.hand_number}
-              summary={summary}
-              names={names}
-              bots={bots}
-              readOnly
-              className="play-hand-row"
-            />
-          )) : <div className="rail-empty">No completed hands yet.</div>}
-        </div>
-      </aside>
     </div>
     <div className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div>
   </Shell>;

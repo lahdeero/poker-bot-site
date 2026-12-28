@@ -1,0 +1,31 @@
+round,board,status,match_id,game_id,seat0,seat1,winner,result,hands,requested_hands,stop_reason,seed,seat0_final_stack,seat1_final_stack,seat0_chip_delta,seat1_chip_delta
+1,1,completed,227,253,Aggressive 70,Calling Station,201,Aggressive 70 beat Calling Station,20,20,RequestedHandsComplete,2026122710000,14157,5843,4157,-4157
+1,2,completed,228,254,CFR NLHE 6max,G5,301,G5 beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710001,8500,11500,-1500,1500
+1,3,completed,229,255,NoRegrets,PBS-1,304,NoRegrets beat PBS-1,20,20,RequestedHandsComplete,2026122710002,16916,3084,6916,-6916
+2,1,completed,230,256,Aggressive 70,NoRegrets,201,Aggressive 70 beat NoRegrets,20,20,RequestedHandsComplete,2026122710010,11086,8914,1086,-1086
+2,2,completed,231,257,Calling Station,CFR NLHE 6max,101,Calling Station beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710011,10400,9600,400,-400
+2,3,completed,232,258,G5,Poker Sharingan,301,G5 beat Poker Sharingan,20,20,RequestedHandsComplete,2026122710012,11266,8734,1266,-1266
+3,1,completed,233,259,G5,Aggressive 70,201,Aggressive 70 beat G5,20,20,RequestedHandsComplete,2026122710020,8617,11383,-1383,1383
+3,2,completed,234,260,Calling Station,NoRegrets,304,NoRegrets beat Calling Station,20,20,RequestedHandsComplete,2026122710021,9100,10900,-900,900
+3,3,completed,235,261,PBS-1,Poker Sharingan,401,PBS-1 beat Poker Sharingan,20,20,RequestedHandsComplete,2026122710022,11200,8800,1200,-1200
+4,1,completed,236,262,PBS-1,Aggressive 70,201,Aggressive 70 beat PBS-1,20,20,RequestedHandsComplete,2026122710030,4772,15228,-5228,5228
+4,2,completed,237,263,Poker Sharingan,CFR NLHE 6max,303,Poker Sharingan beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710031,10300,9700,300,-300
+4,3,completed,238,264,NoRegrets,G5,304,NoRegrets beat G5,1,20,FewerThanTwoPlayersWithChips,2026122710032,20000,0,10000,-10000
+5,1,completed,239,265,Poker Sharingan,Aggressive 70,303,Poker Sharingan beat Aggressive 70,20,20,RequestedHandsComplete,2026122710040,11400,8600,1400,-1400
+5,2,completed,240,266,Calling Station,PBS-1,401,PBS-1 beat Calling Station,20,20,RequestedHandsComplete,2026122710041,4904,15096,-5096,5096
+5,3,completed,241,267,CFR NLHE 6max,NoRegrets,304,NoRegrets beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710042,9600,10400,-400,400
+6,1,completed,242,268,Aggressive 70,CFR NLHE 6max,201,Aggressive 70 beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710050,11300,8700,1300,-1300
+6,2,completed,243,269,Poker Sharingan,Calling Station,303,Poker Sharingan beat Calling Station,20,20,RequestedHandsComplete,2026122710051,14264,5736,4264,-4264
+6,3,completed,244,270,G5,PBS-1,301,G5 beat PBS-1,20,20,RequestedHandsComplete,2026122710052,16930,3070,6930,-6930
+7,1,completed,245,271,Calling Station,G5,301,G5 beat Calling Station,20,20,RequestedHandsComplete,2026122710060,6956,13044,-3044,3044
+7,2,completed,246,272,CFR NLHE 6max,PBS-1,401,PBS-1 beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710061,8650,11350,-1350,1350
+7,3,completed,247,273,NoRegrets,Poker Sharingan,303,Poker Sharingan beat NoRegrets,20,20,RequestedHandsComplete,2026122710062,5886,14114,-4114,4114
+8,1,completed,248,274,Aggressive 70,Calling Station,201,Aggressive 70 beat Calling Station,20,20,RequestedHandsComplete,2026122710070,11245,8755,1245,-1245
+8,2,completed,249,275,G5,Poker Sharingan,303,Poker Sharingan beat G5,20,20,RequestedHandsComplete,2026122710071,6817,13183,-3183,3183
+8,3,completed,250,276,PBS-1,NoRegrets,401,PBS-1 beat NoRegrets,20,20,RequestedHandsComplete,2026122710072,17175,2825,7175,-7175
+9,1,completed,251,277,NoRegrets,Aggressive 70,304,NoRegrets beat Aggressive 70,20,20,RequestedHandsComplete,2026122710080,16522,3478,6522,-6522
+9,2,completed,252,278,CFR NLHE 6max,G5,301,G5 beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710081,8500,11500,-1500,1500
+9,3,completed,253,279,PBS-1,Poker Sharingan,401,PBS-1 beat Poker Sharingan,20,20,RequestedHandsComplete,2026122710082,10600,9400,600,-600
+10,1,completed,254,280,Aggressive 70,PBS-1,201,Aggressive 70 beat PBS-1,12,20,FewerThanTwoPlayersWithChips,2026122710090,20000,0,10000,-10000
+10,2,completed,255,281,Calling Station,NoRegrets,101,Calling Station beat NoRegrets,20,20,RequestedHandsComplete,2026122710091,10600,9400,600,-600
+10,3,completed,256,282,Poker Sharingan,CFR NLHE 6max,303,Poker Sharingan beat CFR NLHE 6max,20,20,RequestedHandsComplete,2026122710092,10300,9700,300,-300

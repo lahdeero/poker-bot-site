@@ -1,0 +1,1447 @@
+{
+  "tournament": "POK-62 10-Round Swiss Heads-Up Bot Tournament",
+  "format": "Swiss, 7 bots, heads-up, one game per bot per round with one bye",
+  "settings": {
+    "hands": 20,
+    "initial_stack": "10000",
+    "small_blind": "50",
+    "big_blind": "100"
+  },
+  "roundsRequested": 10,
+  "completed": true,
+  "createdAt": "2026-12-28T12:56:38.800Z",
+  "updatedAt": "2026-12-28T13:02:11.891Z",
+  "bots": [
+    {
+      "id": "calling-station-a",
+      "name": "Calling Station",
+      "playerId": "101"
+    },
+    {
+      "id": "aggressive-70-a",
+      "name": "Aggressive 70",
+      "playerId": "201"
+    },
+    {
+      "id": "g5-a",
+      "name": "G5",
+      "playerId": "301"
+    },
+    {
+      "id": "sharingan-a",
+      "name": "Poker Sharingan",
+      "playerId": "303"
+    },
+    {
+      "id": "cfr-a",
+      "name": "CFR NLHE 6max",
+      "playerId": "302"
+    },
+    {
+      "id": "noregrets-a",
+      "name": "NoRegrets",
+      "playerId": "304"
+    },
+    {
+      "id": "pbs-1-a",
+      "name": "PBS-1",
+      "playerId": "401"
+    }
+  ],
+  "pairings": [
+    {
+      "round": 1,
+      "board": 1,
+      "botA": "aggressive-70-a",
+      "botB": "calling-station-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "259",
+          "gameId": "285",
+          "seed": "2026122810000",
+          "startedAt": "2026-12-28T12:56:38.853Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:56:40.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "259",
+      "gameId": "285",
+      "seed": "2026122810000",
+      "result": {
+        "winnerIds": [
+          "201"
+        ],
+        "finalStacks": {
+          "aggressive-70-a": 10491,
+          "calling-station-a": 9509
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:56:40.000Z"
+      },
+      "resultText": "Aggressive 70 beat Calling Station"
+    },
+    {
+      "round": 1,
+      "board": 2,
+      "botA": "cfr-a",
+      "botB": "g5-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "260",
+          "gameId": "286",
+          "seed": "2026122810001",
+          "startedAt": "2026-12-28T12:56:38.853Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:57:02.000Z",
+          "completedHands": 1,
+          "stopReason": "FewerThanTwoPlayersWithChips"
+        }
+      ],
+      "matchId": "260",
+      "gameId": "286",
+      "seed": "2026122810001",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "cfr-a": 0,
+          "g5-a": 20000
+        },
+        "completedHands": 1,
+        "requestedHands": 20,
+        "stopReason": "FewerThanTwoPlayersWithChips",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:57:02.000Z"
+      },
+      "resultText": "G5 beat CFR NLHE 6max"
+    },
+    {
+      "round": 1,
+      "board": 3,
+      "botA": "noregrets-a",
+      "botB": "pbs-1-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "261",
+          "gameId": "287",
+          "seed": "2026122810002",
+          "startedAt": "2026-12-28T12:56:40.757Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:57:14.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "261",
+      "gameId": "287",
+      "seed": "2026122810002",
+      "result": {
+        "winnerIds": [
+          "304"
+        ],
+        "finalStacks": {
+          "noregrets-a": 10327,
+          "pbs-1-a": 9673
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:57:14.000Z"
+      },
+      "resultText": "NoRegrets beat PBS-1"
+    },
+    {
+      "round": 2,
+      "board": 1,
+      "botA": "g5-a",
+      "botB": "aggressive-70-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "262",
+          "gameId": "288",
+          "seed": "2026122810010",
+          "startedAt": "2026-12-28T12:57:15.079Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:57:19.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "262",
+      "gameId": "288",
+      "seed": "2026122810010",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "g5-a": 11072,
+          "aggressive-70-a": 8928
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:57:19.000Z"
+      },
+      "resultText": "G5 beat Aggressive 70"
+    },
+    {
+      "round": 2,
+      "board": 2,
+      "botA": "sharingan-a",
+      "botB": "noregrets-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "263",
+          "gameId": "289",
+          "seed": "2026122810011",
+          "startedAt": "2026-12-28T12:57:15.079Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:57:44.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "263",
+      "gameId": "289",
+      "seed": "2026122810011",
+      "result": {
+        "winnerIds": [
+          "303"
+        ],
+        "finalStacks": {
+          "sharingan-a": 12313,
+          "noregrets-a": 7687
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:57:44.000Z"
+      },
+      "resultText": "Poker Sharingan beat NoRegrets"
+    },
+    {
+      "round": 2,
+      "board": 3,
+      "botA": "calling-station-a",
+      "botB": "pbs-1-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "264",
+          "gameId": "290",
+          "seed": "2026122810012",
+          "startedAt": "2026-12-28T12:57:19.304Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:57:20.000Z",
+          "completedHands": 6,
+          "stopReason": "FewerThanTwoPlayersWithChips"
+        }
+      ],
+      "matchId": "264",
+      "gameId": "290",
+      "seed": "2026122810012",
+      "result": {
+        "winnerIds": [
+          "401"
+        ],
+        "finalStacks": {
+          "calling-station-a": 0,
+          "pbs-1-a": 20000
+        },
+        "completedHands": 6,
+        "requestedHands": 20,
+        "stopReason": "FewerThanTwoPlayersWithChips",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:57:20.000Z"
+      },
+      "resultText": "PBS-1 beat Calling Station"
+    },
+    {
+      "round": 3,
+      "board": 1,
+      "botA": "g5-a",
+      "botB": "sharingan-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "265",
+          "gameId": "291",
+          "seed": "2026122810020",
+          "startedAt": "2026-12-28T12:57:44.586Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:57:46.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "265",
+      "gameId": "291",
+      "seed": "2026122810020",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "g5-a": 10700,
+          "sharingan-a": 9300
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:57:46.000Z"
+      },
+      "resultText": "G5 beat Poker Sharingan"
+    },
+    {
+      "round": 3,
+      "board": 2,
+      "botA": "aggressive-70-a",
+      "botB": "noregrets-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "266",
+          "gameId": "292",
+          "seed": "2026122810021",
+          "startedAt": "2026-12-28T12:57:44.586Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:58:15.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "266",
+      "gameId": "292",
+      "seed": "2026122810021",
+      "result": {
+        "winnerIds": [
+          "304"
+        ],
+        "finalStacks": {
+          "aggressive-70-a": 6978,
+          "noregrets-a": 13022
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:58:15.000Z"
+      },
+      "resultText": "NoRegrets beat Aggressive 70"
+    },
+    {
+      "round": 3,
+      "board": 3,
+      "botA": "pbs-1-a",
+      "botB": "cfr-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "267",
+          "gameId": "293",
+          "seed": "2026122810022",
+          "startedAt": "2026-12-28T12:57:47.032Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:58:10.000Z",
+          "completedHands": 16,
+          "stopReason": "FewerThanTwoPlayersWithChips"
+        }
+      ],
+      "matchId": "267",
+      "gameId": "293",
+      "seed": "2026122810022",
+      "result": {
+        "winnerIds": [
+          "401"
+        ],
+        "finalStacks": {
+          "pbs-1-a": 20000,
+          "cfr-a": 0
+        },
+        "completedHands": 16,
+        "requestedHands": 20,
+        "stopReason": "FewerThanTwoPlayersWithChips",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:58:10.000Z"
+      },
+      "resultText": "PBS-1 beat CFR NLHE 6max"
+    },
+    {
+      "round": 4,
+      "board": 1,
+      "botA": "noregrets-a",
+      "botB": "g5-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "268",
+          "gameId": "294",
+          "seed": "2026122810030",
+          "startedAt": "2026-12-28T12:58:15.827Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:58:53.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "268",
+      "gameId": "294",
+      "seed": "2026122810030",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "noregrets-a": 8157,
+          "g5-a": 11843
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:58:53.000Z"
+      },
+      "resultText": "G5 beat NoRegrets"
+    },
+    {
+      "round": 4,
+      "board": 2,
+      "botA": "pbs-1-a",
+      "botB": "sharingan-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "269",
+          "gameId": "295",
+          "seed": "2026122810031",
+          "startedAt": "2026-12-28T12:58:15.827Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:58:17.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "269",
+      "gameId": "295",
+      "seed": "2026122810031",
+      "result": {
+        "winnerIds": [
+          "401"
+        ],
+        "finalStacks": {
+          "pbs-1-a": 11400,
+          "sharingan-a": 8600
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:58:17.000Z"
+      },
+      "resultText": "PBS-1 beat Poker Sharingan"
+    },
+    {
+      "round": 4,
+      "board": 3,
+      "botA": "calling-station-a",
+      "botB": "cfr-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "270",
+          "gameId": "296",
+          "seed": "2026122810032",
+          "startedAt": "2026-12-28T12:58:18.097Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:58:41.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "270",
+      "gameId": "296",
+      "seed": "2026122810032",
+      "result": {
+        "winnerIds": [
+          "101"
+        ],
+        "finalStacks": {
+          "calling-station-a": 11485,
+          "cfr-a": 8515
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:58:41.000Z"
+      },
+      "resultText": "Calling Station beat CFR NLHE 6max"
+    },
+    {
+      "round": 5,
+      "board": 1,
+      "botA": "g5-a",
+      "botB": "pbs-1-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "271",
+          "gameId": "297",
+          "seed": "2026122810040",
+          "startedAt": "2026-12-28T12:58:53.612Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:58:59.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "271",
+      "gameId": "297",
+      "seed": "2026122810040",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "g5-a": 14073,
+          "pbs-1-a": 5927
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:58:59.000Z"
+      },
+      "resultText": "G5 beat PBS-1"
+    },
+    {
+      "round": 5,
+      "board": 2,
+      "botA": "sharingan-a",
+      "botB": "calling-station-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "272",
+          "gameId": "298",
+          "seed": "2026122810041",
+          "startedAt": "2026-12-28T12:58:53.612Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:58:58.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "272",
+      "gameId": "298",
+      "seed": "2026122810041",
+      "result": {
+        "winnerIds": [
+          "303"
+        ],
+        "finalStacks": {
+          "sharingan-a": 11288,
+          "calling-station-a": 8712
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:58:58.000Z"
+      },
+      "resultText": "Poker Sharingan beat Calling Station"
+    },
+    {
+      "round": 5,
+      "board": 3,
+      "botA": "cfr-a",
+      "botB": "aggressive-70-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "273",
+          "gameId": "299",
+          "seed": "2026122810042",
+          "startedAt": "2026-12-28T12:58:58.398Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:59:20.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "273",
+      "gameId": "299",
+      "seed": "2026122810042",
+      "result": {
+        "winnerIds": [
+          "302"
+        ],
+        "finalStacks": {
+          "cfr-a": 13182,
+          "aggressive-70-a": 6818
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:59:20.000Z"
+      },
+      "resultText": "CFR NLHE 6max beat Aggressive 70"
+    },
+    {
+      "round": 6,
+      "board": 1,
+      "botA": "calling-station-a",
+      "botB": "g5-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "274",
+          "gameId": "300",
+          "seed": "2026122810050",
+          "startedAt": "2026-12-28T12:59:20.711Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:59:24.000Z",
+          "completedHands": 10,
+          "stopReason": "FewerThanTwoPlayersWithChips"
+        }
+      ],
+      "matchId": "274",
+      "gameId": "300",
+      "seed": "2026122810050",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "calling-station-a": 0,
+          "g5-a": 20000
+        },
+        "completedHands": 10,
+        "requestedHands": 20,
+        "stopReason": "FewerThanTwoPlayersWithChips",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:59:24.000Z"
+      },
+      "resultText": "G5 beat Calling Station"
+    },
+    {
+      "round": 6,
+      "board": 2,
+      "botA": "aggressive-70-a",
+      "botB": "sharingan-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "275",
+          "gameId": "301",
+          "seed": "2026122810051",
+          "startedAt": "2026-12-28T12:59:20.711Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T12:59:24.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "275",
+      "gameId": "301",
+      "seed": "2026122810051",
+      "result": {
+        "winnerIds": [
+          "201"
+        ],
+        "finalStacks": {
+          "aggressive-70-a": 12650,
+          "sharingan-a": 7350
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T12:59:24.000Z"
+      },
+      "resultText": "Aggressive 70 beat Poker Sharingan"
+    },
+    {
+      "round": 6,
+      "board": 3,
+      "botA": "cfr-a",
+      "botB": "noregrets-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "276",
+          "gameId": "302",
+          "seed": "2026122810052",
+          "startedAt": "2026-12-28T12:59:24.468Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:00:10.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "276",
+      "gameId": "302",
+      "seed": "2026122810052",
+      "result": {
+        "winnerIds": [
+          "302"
+        ],
+        "finalStacks": {
+          "cfr-a": 15750,
+          "noregrets-a": 4250
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:00:10.000Z"
+      },
+      "resultText": "CFR NLHE 6max beat NoRegrets"
+    },
+    {
+      "round": 7,
+      "board": 1,
+      "botA": "pbs-1-a",
+      "botB": "aggressive-70-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "277",
+          "gameId": "303",
+          "seed": "2026122810060",
+          "startedAt": "2026-12-28T13:00:10.584Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:00:12.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "277",
+      "gameId": "303",
+      "seed": "2026122810060",
+      "result": {
+        "winnerIds": [
+          "401"
+        ],
+        "finalStacks": {
+          "pbs-1-a": 14342,
+          "aggressive-70-a": 5658
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:00:12.000Z"
+      },
+      "resultText": "PBS-1 beat Aggressive 70"
+    },
+    {
+      "round": 7,
+      "board": 2,
+      "botA": "noregrets-a",
+      "botB": "calling-station-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "278",
+          "gameId": "304",
+          "seed": "2026122810061",
+          "startedAt": "2026-12-28T13:00:10.584Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:00:43.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "278",
+      "gameId": "304",
+      "seed": "2026122810061",
+      "result": {
+        "winnerIds": [
+          "101"
+        ],
+        "finalStacks": {
+          "noregrets-a": 9000,
+          "calling-station-a": 11000
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:00:43.000Z"
+      },
+      "resultText": "Calling Station beat NoRegrets"
+    },
+    {
+      "round": 7,
+      "board": 3,
+      "botA": "sharingan-a",
+      "botB": "cfr-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "279",
+          "gameId": "305",
+          "seed": "2026122810062",
+          "startedAt": "2026-12-28T13:00:12.400Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:00:40.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "279",
+      "gameId": "305",
+      "seed": "2026122810062",
+      "result": {
+        "winnerIds": [
+          "303"
+        ],
+        "finalStacks": {
+          "sharingan-a": 10513,
+          "cfr-a": 9487
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:00:40.000Z"
+      },
+      "resultText": "Poker Sharingan beat CFR NLHE 6max"
+    },
+    {
+      "round": 8,
+      "board": 1,
+      "botA": "aggressive-70-a",
+      "botB": "g5-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "280",
+          "gameId": "306",
+          "seed": "2026122810070",
+          "startedAt": "2026-12-28T13:00:43.417Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:00:45.000Z",
+          "completedHands": 7,
+          "stopReason": "FewerThanTwoPlayersWithChips"
+        }
+      ],
+      "matchId": "280",
+      "gameId": "306",
+      "seed": "2026122810070",
+      "result": {
+        "winnerIds": [
+          "201"
+        ],
+        "finalStacks": {
+          "aggressive-70-a": 20000,
+          "g5-a": 0
+        },
+        "completedHands": 7,
+        "requestedHands": 20,
+        "stopReason": "FewerThanTwoPlayersWithChips",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:00:45.000Z"
+      },
+      "resultText": "Aggressive 70 beat G5"
+    },
+    {
+      "round": 8,
+      "board": 2,
+      "botA": "cfr-a",
+      "botB": "pbs-1-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "281",
+          "gameId": "307",
+          "seed": "2026122810071",
+          "startedAt": "2026-12-28T13:00:43.417Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:01:09.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "281",
+      "gameId": "307",
+      "seed": "2026122810071",
+      "result": {
+        "winnerIds": [
+          "401"
+        ],
+        "finalStacks": {
+          "cfr-a": 9496,
+          "pbs-1-a": 10504
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:01:09.000Z"
+      },
+      "resultText": "PBS-1 beat CFR NLHE 6max"
+    },
+    {
+      "round": 8,
+      "board": 3,
+      "botA": "noregrets-a",
+      "botB": "sharingan-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "282",
+          "gameId": "308",
+          "seed": "2026122810072",
+          "startedAt": "2026-12-28T13:00:45.623Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:01:18.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "282",
+      "gameId": "308",
+      "seed": "2026122810072",
+      "result": {
+        "winnerIds": [
+          "303"
+        ],
+        "finalStacks": {
+          "noregrets-a": 9175,
+          "sharingan-a": 10825
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:01:18.000Z"
+      },
+      "resultText": "Poker Sharingan beat NoRegrets"
+    },
+    {
+      "round": 9,
+      "board": 1,
+      "botA": "g5-a",
+      "botB": "cfr-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "283",
+          "gameId": "309",
+          "seed": "2026122810080",
+          "startedAt": "2026-12-28T13:01:18.912Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:01:43.000Z",
+          "completedHands": 8,
+          "stopReason": "FewerThanTwoPlayersWithChips"
+        }
+      ],
+      "matchId": "283",
+      "gameId": "309",
+      "seed": "2026122810080",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "g5-a": 20000,
+          "cfr-a": 0
+        },
+        "completedHands": 8,
+        "requestedHands": 20,
+        "stopReason": "FewerThanTwoPlayersWithChips",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:01:43.000Z"
+      },
+      "resultText": "G5 beat CFR NLHE 6max"
+    },
+    {
+      "round": 9,
+      "board": 2,
+      "botA": "pbs-1-a",
+      "botB": "sharingan-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "284",
+          "gameId": "310",
+          "seed": "2026122810081",
+          "startedAt": "2026-12-28T13:01:18.912Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:01:20.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "284",
+      "gameId": "310",
+      "seed": "2026122810081",
+      "result": {
+        "winnerIds": [
+          "401"
+        ],
+        "finalStacks": {
+          "pbs-1-a": 10550,
+          "sharingan-a": 9450
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:01:20.000Z"
+      },
+      "resultText": "PBS-1 beat Poker Sharingan"
+    },
+    {
+      "round": 9,
+      "board": 3,
+      "botA": "calling-station-a",
+      "botB": "aggressive-70-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "285",
+          "gameId": "311",
+          "seed": "2026122810082",
+          "startedAt": "2026-12-28T13:01:20.702Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:01:22.000Z",
+          "completedHands": 19,
+          "stopReason": "FewerThanTwoPlayersWithChips"
+        }
+      ],
+      "matchId": "285",
+      "gameId": "311",
+      "seed": "2026122810082",
+      "result": {
+        "winnerIds": [
+          "201"
+        ],
+        "finalStacks": {
+          "calling-station-a": 0,
+          "aggressive-70-a": 20000
+        },
+        "completedHands": 19,
+        "requestedHands": 20,
+        "stopReason": "FewerThanTwoPlayersWithChips",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:01:22.000Z"
+      },
+      "resultText": "Aggressive 70 beat Calling Station"
+    },
+    {
+      "round": 10,
+      "board": 1,
+      "botA": "sharingan-a",
+      "botB": "g5-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "286",
+          "gameId": "312",
+          "seed": "2026122810090",
+          "startedAt": "2026-12-28T13:01:43.298Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:01:45.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "286",
+      "gameId": "312",
+      "seed": "2026122810090",
+      "result": {
+        "winnerIds": [
+          "301"
+        ],
+        "finalStacks": {
+          "sharingan-a": 8750,
+          "g5-a": 11250
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:01:45.000Z"
+      },
+      "resultText": "G5 beat Poker Sharingan"
+    },
+    {
+      "round": 10,
+      "board": 2,
+      "botA": "calling-station-a",
+      "botB": "pbs-1-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "287",
+          "gameId": "313",
+          "seed": "2026122810091",
+          "startedAt": "2026-12-28T13:01:43.298Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:01:47.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "287",
+      "gameId": "313",
+      "seed": "2026122810091",
+      "result": {
+        "winnerIds": [
+          "401"
+        ],
+        "finalStacks": {
+          "calling-station-a": 3550,
+          "pbs-1-a": 16450
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:01:47.000Z"
+      },
+      "resultText": "PBS-1 beat Calling Station"
+    },
+    {
+      "round": 10,
+      "board": 3,
+      "botA": "aggressive-70-a",
+      "botB": "noregrets-a",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "matchId": "288",
+          "gameId": "314",
+          "seed": "2026122810092",
+          "startedAt": "2026-12-28T13:01:45.535Z",
+          "status": "completed",
+          "finishedAt": "2026-12-28T13:02:11.000Z",
+          "completedHands": 20,
+          "stopReason": "RequestedHandsComplete"
+        }
+      ],
+      "matchId": "288",
+      "gameId": "314",
+      "seed": "2026122810092",
+      "result": {
+        "winnerIds": [
+          "304"
+        ],
+        "finalStacks": {
+          "aggressive-70-a": 8310,
+          "noregrets-a": 11690
+        },
+        "completedHands": 20,
+        "requestedHands": 20,
+        "stopReason": "RequestedHandsComplete",
+        "status": "completed",
+        "finishedAt": "2026-12-28T13:02:11.000Z"
+      },
+      "resultText": "NoRegrets beat Aggressive 70"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "status": "completed",
+      "startedAt": "2026-12-28T12:56:38.851Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 1,
+          "botId": "sharingan-a",
+          "playerId": "303",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T12:57:15.078Z"
+    },
+    {
+      "round": 2,
+      "status": "completed",
+      "startedAt": "2026-12-28T12:57:15.078Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 2,
+          "botId": "cfr-a",
+          "playerId": "302",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T12:57:44.586Z"
+    },
+    {
+      "round": 3,
+      "status": "completed",
+      "startedAt": "2026-12-28T12:57:44.586Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 3,
+          "botId": "calling-station-a",
+          "playerId": "101",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T12:58:15.826Z"
+    },
+    {
+      "round": 4,
+      "status": "completed",
+      "startedAt": "2026-12-28T12:58:15.827Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 4,
+          "botId": "aggressive-70-a",
+          "playerId": "201",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T12:58:53.611Z"
+    },
+    {
+      "round": 5,
+      "status": "completed",
+      "startedAt": "2026-12-28T12:58:53.611Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 5,
+          "botId": "noregrets-a",
+          "playerId": "304",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T12:59:20.711Z"
+    },
+    {
+      "round": 6,
+      "status": "completed",
+      "startedAt": "2026-12-28T12:59:20.711Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 6,
+          "botId": "pbs-1-a",
+          "playerId": "401",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T13:00:10.583Z"
+    },
+    {
+      "round": 7,
+      "status": "completed",
+      "startedAt": "2026-12-28T13:00:10.584Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 7,
+          "botId": "g5-a",
+          "playerId": "301",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T13:00:43.416Z"
+    },
+    {
+      "round": 8,
+      "status": "completed",
+      "startedAt": "2026-12-28T13:00:43.416Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 8,
+          "botId": "calling-station-a",
+          "playerId": "101",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T13:01:18.911Z"
+    },
+    {
+      "round": 9,
+      "status": "completed",
+      "startedAt": "2026-12-28T13:01:18.912Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 9,
+          "botId": "noregrets-a",
+          "playerId": "304",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T13:01:43.297Z"
+    },
+    {
+      "round": 10,
+      "status": "completed",
+      "startedAt": "2026-12-28T13:01:43.298Z",
+      "pairings": [
+        1,
+        2,
+        3
+      ],
+      "byes": [
+        {
+          "round": 10,
+          "botId": "cfr-a",
+          "playerId": "302",
+          "points": 1
+        }
+      ],
+      "finishedAt": "2026-12-28T13:02:11.891Z"
+    }
+  ],
+  "byes": [
+    {
+      "round": 1,
+      "botId": "sharingan-a",
+      "playerId": "303",
+      "points": 1
+    },
+    {
+      "round": 2,
+      "botId": "cfr-a",
+      "playerId": "302",
+      "points": 1
+    },
+    {
+      "round": 3,
+      "botId": "calling-station-a",
+      "playerId": "101",
+      "points": 1
+    },
+    {
+      "round": 4,
+      "botId": "aggressive-70-a",
+      "playerId": "201",
+      "points": 1
+    },
+    {
+      "round": 5,
+      "botId": "noregrets-a",
+      "playerId": "304",
+      "points": 1
+    },
+    {
+      "round": 6,
+      "botId": "pbs-1-a",
+      "playerId": "401",
+      "points": 1
+    },
+    {
+      "round": 7,
+      "botId": "g5-a",
+      "playerId": "301",
+      "points": 1
+    },
+    {
+      "round": 8,
+      "botId": "calling-station-a",
+      "playerId": "101",
+      "points": 1
+    },
+    {
+      "round": 9,
+      "botId": "noregrets-a",
+      "playerId": "304",
+      "points": 1
+    },
+    {
+      "round": 10,
+      "botId": "cfr-a",
+      "playerId": "302",
+      "points": 1
+    }
+  ]
+}

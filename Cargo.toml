@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["poker-core", "matcher", "admin-bff", "bots/calling-station", "bots/aggressive-70", "bots/sharingan/bridge"]
+members = ["poker-core", "matcher", "admin-bff", "bots/calling-station", "bots/aggressive-70", "bots/pbs-1", "bots/sharingan/bridge"]
 
 [workspace.package]
 edition = "2021"

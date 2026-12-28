@@ -6,19 +6,41 @@ import { BotAvatar } from "./BotAvatar";
 import { ChipStack } from "./ChipStack";
 import { PlayingCard } from "./PlayingCard";
 
+function dealerOffsets(cos: number, sin: number): { x: number; y: number } {
+  if (Math.abs(sin) >= Math.abs(cos)) {
+    return { x: 70, y: (sin >= 0 ? -1 : 1) * 59.5 };
+  }
+  return {
+    x: cos >= 0 ? -114.5 : 114.5,
+    y: sin === 0 ? -40 : (sin > 0 ? 40 : -40),
+  };
+}
+
 function seatPosition(index: number, count: number, anchorBottom: boolean): CSSProperties {
   if (count <= 1) {
-    return { left: "50%", top: "86%", ["--bet-x" as string]: "0px", ["--bet-y" as string]: "-84px" } as CSSProperties;
+    const dealer = dealerOffsets(0, 1);
+    return {
+      left: "50%",
+      top: "86%",
+      ["--bet-x" as string]: "0px",
+      ["--bet-y" as string]: "-84px",
+      ["--dealer-x" as string]: `${dealer.x}px`,
+      ["--dealer-y" as string]: `${dealer.y}px`,
+    } as CSSProperties;
   }
   const angle = (((anchorBottom ? 90 : -90) + (360 * index) / count) * Math.PI) / 180;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
-  const betDistance = (140 * Math.abs(cos) + 71 * Math.abs(sin)) + 8;
+  const verticalReach = sin > 0 ? 120 : 71;
+  const betDistance = (140 * Math.abs(cos) + verticalReach * Math.abs(sin)) + 8;
+  const dealer = dealerOffsets(cos, sin);
   return {
     left: `${50 + cos * 36}%`,
-    top: `${50 + sin * 36.5}%`,
+    top: `${50 + sin * 40}%`,
     ["--bet-x" as string]: `${(-cos * betDistance).toFixed(1)}px`,
     ["--bet-y" as string]: `${(-sin * betDistance).toFixed(1)}px`,
+    ["--dealer-x" as string]: `${dealer.x}px`,
+    ["--dealer-y" as string]: `${dealer.y}px`,
   } as CSSProperties;
 }
 
@@ -89,31 +111,33 @@ export function PokerTable({ model, bots, heroPlayerId }: { model: TableModel; b
             data-hero={id === heroPlayerId ? "true" : undefined}
             data-seat-state={isWinner ? "winner" : isFolded ? "folded" : isAllIn ? "all-in" : isActor ? "active" : "default"}
           >
-            <div className="seat-identity">
-              <BotAvatar playerId={id} name={nameOf(id)} bots={bots} size={34} state={state} />
-              <div className="seat-name">
-                <strong>{nameOf(id)}</strong>
-                <small>SEAT {String(player.seat + 1).padStart(2, "0")}</small>
-              </div>
-            </div>
             <div className="seat-cards" data-testid={`hole-cards-${id}`} aria-label={`${nameOf(id)} hole cards`}>
               {holes.length
-                ? holes.map((card, cardIndex) => <PlayingCard key={`${card}-${cardIndex}`} card={card} size="md" />)
-                : [0, 1].map(cardIndex => <PlayingCard key={cardIndex} faceDown size="md" />)}
+                ? holes.map((card, cardIndex) => <PlayingCard key={`${card}-${cardIndex}`} card={card} size="lg" />)
+                : [0, 1].map(cardIndex => <PlayingCard key={cardIndex} faceDown size="lg" />)}
             </div>
-            <div className="seat-info">
-              <div className="seat-stack" data-testid={`seat-stack-${id}`} aria-label={`${nameOf(id)} stack ${formatBigBlinds(frame.stacks[id] ?? 0n, model.bigBlind)}`}>
-                <strong>{formatBigBlinds(frame.stacks[id] ?? 0n, model.bigBlind)}</strong>
+            <div className="seat-box">
+              <div className="seat-identity">
+                <BotAvatar playerId={id} name={nameOf(id)} bots={bots} size={34} state={state} />
+                <div className="seat-name">
+                  <strong>{nameOf(id)}</strong>
+                  <small>SEAT {String(player.seat + 1).padStart(2, "0")}</small>
+                </div>
               </div>
-              <div className="seat-markers">
-                {id === model.buttonPlayerId && <span className="seat-marker dealer-marker" title="Dealer button" aria-label="Dealer button">D</span>}
-                {blind && <span className="seat-marker blind-marker" title={blind === "BB" ? "Big blind" : "Small blind"}>{blind}</span>}
-                {isActor && <span className="seat-status active-status">ACTING</span>}
-                {isFolded && <span className="seat-status folded-status">FOLDED</span>}
-                {isAllIn && <span className="seat-status allin-status">ALL IN</span>}
-                {isWinner && <span className="seat-status winner-status">WINNER</span>}
+              <div className="seat-info">
+                <div className="seat-stack" data-testid={`seat-stack-${id}`} aria-label={`${nameOf(id)} stack ${formatBigBlinds(frame.stacks[id] ?? 0n, model.bigBlind)}`}>
+                  <strong>{formatBigBlinds(frame.stacks[id] ?? 0n, model.bigBlind)}</strong>
+                </div>
+                <div className="seat-markers">
+                  {blind && <span className="seat-marker blind-marker" title={blind === "BB" ? "Big blind" : "Small blind"}>{blind}</span>}
+                  {isActor && <span className="seat-status active-status">ACTING</span>}
+                  {isFolded && <span className="seat-status folded-status">FOLDED</span>}
+                  {isAllIn && <span className="seat-status allin-status">ALL IN</span>}
+                  {isWinner && <span className="seat-status winner-status">WINNER</span>}
+                </div>
               </div>
             </div>
+            {id === model.buttonPlayerId && <span className="seat-marker dealer-marker" title="Dealer button" aria-label="Dealer button">D</span>}
             {contribution > 0n && !frame.isResult && (
               <div className="seat-bet" data-testid={`seat-bet-${id}`} data-bet-amount={contribution.toString()}>
                 <ChipStack amount={contribution} />

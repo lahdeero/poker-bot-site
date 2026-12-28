@@ -44,24 +44,58 @@ test("replays steps, streets, hands, and guards keyboard input", async ({ page }
   const topBetBottom = await page.locator("[data-testid='seat-bet-101']").evaluate(node => node.getBoundingClientRect().bottom);
   const boardTop = await page.locator(".board-row").evaluate(node => node.getBoundingClientRect().top);
   expect(topBetBottom).toBeLessThan(boardTop);
+  const cardBetOverlaps = await page.locator(".table-seat").evaluateAll(seats => seats.map(seat => {
+    const cards = seat.querySelector(".seat-cards")!.getBoundingClientRect();
+    const bet = seat.querySelector(".seat-bet")!.getBoundingClientRect();
+    return !(cards.right <= bet.left || bet.right <= cards.left || cards.bottom <= bet.top || bet.bottom <= cards.top);
+  }));
+  expect(cardBetOverlaps.every(overlap => !overlap)).toBe(true);
   await expect(page.locator("[data-testid='hole-cards-101']").getByRole("img", { name: "Queen of spades" })).toBeVisible();
   await expect(page.locator("[data-testid='hole-cards-102']").getByRole("img", { name: "Jack of diamonds" })).toBeVisible();
-  const seatCardWidth = await page.locator("[data-testid='hole-cards-101'] .playing-card").first().evaluate(node => node.getBoundingClientRect().width);
-  expect(seatCardWidth).toBeGreaterThanOrEqual(34);
-  await expect(page.locator('.table-seat[data-player-id="101"] .seat-info')).toContainText("D");
+  const boardCardSize = await page.locator(".board-row .playing-card").first().evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return { width: rect.width, height: rect.height };
+  });
+  const seatCardSize = await page.locator("[data-testid='hole-cards-101'] .playing-card").first().evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return { width: rect.width, height: rect.height };
+  });
+  expect(seatCardSize).toEqual(boardCardSize);
+  await expect(page.locator('.table-seat[data-player-id="101"] .seat-info')).not.toContainText("D");
   await expect(page.locator('.table-seat[data-player-id="101"] .seat-info')).toContainText("SB");
   await expect(page.locator('.table-seat[data-player-id="101"] .seat-info')).toContainText("BB");
   const seatLayout = await page.locator('.table-seat[data-player-id="101"]').evaluate(seat => {
+    const box = seat.querySelector(".seat-box")!.getBoundingClientRect();
     const identity = seat.querySelector(".seat-identity")!.getBoundingClientRect();
-    const cards = seat.querySelector(".seat-cards")!.getBoundingClientRect();
     const info = seat.querySelector(".seat-info")!.getBoundingClientRect();
+    const stack = seat.querySelector(".seat-stack")!.getBoundingClientRect();
+    const markers = seat.querySelector(".seat-markers")!.getBoundingClientRect();
+    const cards = seat.querySelector(".seat-cards")!.getBoundingClientRect();
+    const dealer = seat.querySelector(".dealer-marker")!.getBoundingClientRect();
+    const bet = seat.querySelector(".seat-bet")?.getBoundingClientRect();
+    const overlaps = (left: DOMRect, right: DOMRect) => !(left.right <= right.left || right.right <= left.left || left.bottom <= right.top || right.bottom <= left.top);
     return {
-      nameAboveCards: identity.bottom <= cards.top,
-      infoAlignedWithCards: info.top >= cards.top - 1 && info.bottom <= cards.bottom + 1,
+      cardsVisibleAboveBox: (box.top - cards.top) / cards.height,
+      cardsOverlapBoxBy: (cards.bottom - box.top) / cards.height,
+      dealerBelowBox: dealer.top >= box.bottom,
+      dealerClearOfCards: !overlaps(dealer, cards),
+      dealerClearOfBet: bet ? !overlaps(dealer, bet) : true,
+      dealerInsideInfo: seat.querySelector(".seat-info")!.contains(seat.querySelector(".dealer-marker")),
+      infoAlignedLeft: [info, stack, markers].every(rect => Math.abs(rect.left - identity.left) <= 1),
     };
   });
-  expect(seatLayout.nameAboveCards).toBe(true);
-  expect(seatLayout.infoAlignedWithCards).toBe(true);
+  expect(seatLayout.cardsVisibleAboveBox).toBeGreaterThan(0.75);
+  expect(seatLayout.cardsVisibleAboveBox).toBeLessThan(0.85);
+  expect(seatLayout.cardsOverlapBoxBy).toBeGreaterThan(0.15);
+  expect(seatLayout.cardsOverlapBoxBy).toBeLessThan(0.25);
+  expect(seatLayout.dealerBelowBox).toBe(true);
+  expect(seatLayout.dealerClearOfCards).toBe(true);
+  expect(seatLayout.dealerClearOfBet).toBe(true);
+  expect(seatLayout.dealerInsideInfo).toBe(false);
+  expect(seatLayout.infoAlignedLeft).toBe(true);
+  const cardLayer = await page.locator("[data-testid='hole-cards-101']").evaluate(node => Number(getComputedStyle(node).zIndex));
+  const betLayer = await page.locator("[data-testid='seat-bet-101']").evaluate(node => Number(getComputedStyle(node).zIndex));
+  expect(cardLayer).toBeGreaterThan(betLayer);
   const suitCards = await page.locator("[data-testid^='hole-cards-'] .playing-card").evaluateAll(cards =>
     cards.map(card => ({
       suit: [...card.classList].find(name => name.startsWith("suit-")),

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { type Bot, type Envelope, type Game, type GameSnapshot, type HandAward, type HandDetail, type HandEvent, type HandSummary, type HandsPage, type Participant } from "../api";
+import { UNLIMITED_HANDS, type Bot, type Envelope, type Game, type GameSnapshot, type HandAward, type HandDetail, type HandEvent, type HandSummary, type HandsPage, type Participant } from "../api";
 import { buildHandTimeline, clampFrameIndex, currentStreetLabel, formatBigBlinds, nextStreetFrameIndex, parseChips, previousStreetFrameIndex, sortHandSummaries, tableModelFromTimeline, type HandSortMode } from "../hand/timeline";
 import { BotAvatar } from "../components/BotAvatar";
 import { ErrorBox, Shell, Status, time } from "../components/Layout";
@@ -131,6 +131,7 @@ function GameViewer({ gameId }: { gameId: string }) {
   const frame = timeline ? timeline.frames[safeFrameIndex] : null;
   const tableModel = useMemo(() => timeline && frame ? tableModelFromTimeline(timeline, frame, names) : null, [timeline, frame, names]);
   const selectedSummary = selectedHandNumber === null ? undefined : summaries.find(summary => summary.hand_number === selectedHandNumber);
+  const heroPlayerId = useMemo(() => participants.find(participant => participant.is_human)?.player_id ?? null, [participants]);
   const partial = game ? game.status === "running" || game.status === "queued" : false;
 
   const loadDetail = useCallback(async (handNumber: number, force = false): Promise<HandDetail | null> => {
@@ -619,10 +620,9 @@ function GameViewer({ gameId }: { gameId: string }) {
   const selectedButton = selectedSummary ? nameOf(selectedSummary.button_player_id) : null;
 
   return <Shell>
-    <div className="breadcrumb"><Link to="/matches">MATCHES</Link><span>/</span>{game.match_id && <><Link to={`/matches/${game.match_id}`}>MATCH #{game.match_id}</Link><span>/</span></>}<span>GAME #{game.game_id}</span></div>
-    <section className="detail-heading">
-      <div>
-        <div className="eyebrow">{game.match_id ? `MATCH #${game.match_id} / GAME #${game.game_id}` : `GAME SUMMARY / #${game.game_id}`}</div>
+    <section className="detail-heading game-heading">
+      <div className="game-heading-line">
+        <div className="breadcrumb"><Link to="/matches">MATCHES</Link>{game.match_id && <><span>/</span><Link to={`/matches/${game.match_id}`}>MATCH #{game.match_id}</Link></>}</div>
         <h1>Game {game.game_id}</h1>
         <p>Created {time(game.created_at)} {game.finished_at ? `· Finished ${time(game.finished_at)}` : ""}</p>
       </div>
@@ -631,7 +631,7 @@ function GameViewer({ gameId }: { gameId: string }) {
     {game.failure && <ErrorBox message={game.failure}/>}
     {connectionLost && <div className="notice" role="status">Connection lost. Reconnecting…</div>}
     <div className="metric-grid">
-      <div className="metric"><span>HANDS PLAYED</span><strong>{game.completed_hands}<small> / {game.requested_hands}</small></strong></div>
+      <div className="metric"><span>HANDS PLAYED</span><strong>{game.completed_hands}<small>{game.requested_hands === UNLIMITED_HANDS ? " · open-ended" : ` / ${game.requested_hands}`}</small></strong></div>
       <div className="metric"><span>BLINDS</span><strong>{game.small_blind} <small>/</small> {game.big_blind}</strong></div>
       <div className="metric"><span>STARTING STACK</span><strong>{formatBigBlinds(game.initial_stack, game.big_blind)}</strong></div>
       <div className="metric"><span>SEED</span><strong className="mono">{game.seed}</strong></div>
@@ -658,7 +658,7 @@ function GameViewer({ gameId }: { gameId: string }) {
             <span className="detail-hand-id" data-testid="hand-uuid" title="Hand UUID">UUID {activeDetail?.uuid ?? selectedSummary?.uuid ?? "—"}</span>
           </div>
           {activeDetail && timeline && frame && tableModel ? <>
-            <PokerTable model={tableModel} bots={bots}/>
+            <PokerTable model={tableModel} bots={bots} heroPlayerId={heroPlayerId}/>
             <ReplayControls timeline={timeline} frame={frame} frameIndex={safeFrameIndex} onFrame={goToFrame} names={names} bots={bots}/>
           </> : detailError ? <div className="stage-error">
             <ErrorBox message={detailError}/>

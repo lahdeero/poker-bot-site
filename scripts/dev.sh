@@ -4,7 +4,7 @@ set -euo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_dir"
 
-cargo build -p calling-station -p aggressive-70 -p admin-bff
+cargo build -p calling-station -p aggressive-70 -p pbs-1 -p admin-bff
 if [[ ! -d "$repo_dir/admin-ui/node_modules" ]]; then
   npm ci --prefix "$repo_dir/admin-ui"
 fi
@@ -92,6 +92,7 @@ if [[ -z "${ADMIN_BOT_REGISTRY:-}" ]]; then
   add_bot calling-station-b "Calling Station B" 102 "$repo_dir/target/debug/calling-station" "Checks or calls with every hand and never raises."
   add_bot aggressive-70-a "Aggressive 70 A" 201 "$repo_dir/target/debug/aggressive-70" "Loose-aggressive profile targeting about 70% preflop entry with value raises."
   add_bot aggressive-70-b "Aggressive 70 B" 202 "$repo_dir/target/debug/aggressive-70" "Loose-aggressive profile targeting about 70% preflop entry with value raises."
+  add_bot pbs-1-a "PBS-1 A" 401 "$repo_dir/target/debug/pbs-1" "Mixed preflop blueprint, bounded postflop search, and opponent-adaptive Protocol v1 bot."
 
   g5_data="${G5_DATA_DIR:-$repo_dir/bots/g5/dist}"
   g5_data="${g5_data/#\~/$HOME}"
