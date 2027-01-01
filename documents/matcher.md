@@ -1,5 +1,56 @@
 # Matcher
 
-`matcher` coordinates seeded multi-hand games, calls player agents, and persists match data in SQLite. It delegates hand rules and settlement to `poker-core`.
+`matcher` coordinates seeded multi-hand Hold'em games, builds pruned public context for player agents, and persists games and hands in SQLite. It delegates all rules, legal-action calculation, chip accounting, evaluation, and settlement to `poker-core`.
 
-Run the sample game with `cargo run -p matcher --example play_game`.
+See [`../matcher/README.md`](../matcher/README.md) for package details and examples. This document maps the implementation and persistence contract.
+
+## Source layout
+
+The crate lives in [`../matcher/src/lib.rs`](../matcher/src/lib.rs), with tests under `matcher/tests/`:
+
+- Public types and contract: `GameConfig`, `GamePlayer`, `PlayerObservation`, `PlayerAgent`, `AgentError`, `HandSummary`, `GameResult`, `MatchError`.
+- Public hand context: `HandContext`, `PreviousHandSummary`, `PublicAction`, `PublicActionKind`, `PublicPlayerStack`, `MAX_PREVIOUS_HANDS = 10`, plus serializers `hand_context_json`, `previous_hand_json`, `public_action_json`, `public_hand_json`.
+- Deterministic deck generation: `DeckRng` (xorshift + Fisher-Yates), seeded per game and advanced per hand; `revealed_hole_cards` reconstructs completed-hand cards for legacy rows from seed/hand metadata.
+- Orchestration: `play_game(GameConfig, Vec<GamePlayer>, &dyn MatchRepository)` starts a hand, calls each acting agent's `choose_action` with a privacy-scoped observation and public context, applies actions through `poker-core`, settles and records each hand, and stops on hand limit, elimination, agent error, or player leave.
+- Persistence: `MatchRepository` trait and `SqliteRepository` (`open`, `in_memory`, migrations, hand UUID backfill, record/finish methods).
+- Tests: UUID persistence/backfill (`hand_uuid.rs`), Play control hooks (`play_control.rs`), protocol schema/fixture validation (`protocol_fixtures.rs`), public context flows (`public_context.rs`), and revealed-hole-card recovery (`revealed_hole_cards.rs`).
+- Examples: `examples/play_game.rs` (sample seeded game) and `examples/evaluate_bots.rs` (batch evaluation of real Protocol v1 bot subprocesses with strategy/chip metrics).
+
+## Agent and context contract
+
+`PlayerAgent` is the runtime player boundary:
+
+- Each agent receives only its own `PlayerObservation`, current `LegalActions`, and additive public context. Agents never receive the authoritative `Game`, opponent hole cards, private showdown ranks, or engine handles.
+- `hand` (`HandContext`) carries hand number/ID, button, blinds, starting stacks, and ordered public actions with resulting street totals (including blinds). Street totals reset on each street; a short-stack call that goes all-in remains kind `call` with its actual total.
+- `previous_hands` is optional and bounded to the last 10 completed public hand summaries in chronological order (`hand_number`, `hand_id`, button, blinds, starting stacks, final board, ordered actions, awards, final stacks). The BFF includes it only when `ADMIN_BOT_PREVIOUS_HANDS` is set.
+- An agent error or rejected action stops the match with hand/player context. An agent can request leaving via `take_leave_request`; if fewer than two stacks remain positive the match stops early.
+
+`MatchRepository` persistence hooks:
+
+- Required: `begin_game`, `record_hand`, `finish_game`.
+- Defaulted no-op hooks used by Play-with-bots: `before_hand` (can return `HandControl::Leave` at a boundary) and `on_hand_state` (observes decision points with public hand context/game view). Default hooks leave bot-only games unchanged.
+- `StopReason::PlayerLeft` records game status `stopped` while preserving completed hands.
+
+## SQLite schema
+
+`SqliteRepository` migrations create and evolve:
+
+- `schema_migrations` - applied migration versions.
+- `players` - stable IDs, names, and `kind` (`agent` or `human`), created timestamp.
+- `matches` - match grouping (`status`, `requested_games`, created/finished timestamps).
+- `games` - one multi-hand session (`status`, `variant`, `requested_hands`, `completed_hands`, blinds, `initial_stack`, `seed`, optional `stop_reason`, timestamps, optional `failure_message`, `match_id`).
+- `game_players` - seat membership per game with starting/final stacks and chip delta; unique `(game_id, seat)`.
+- `hands` - per-hand rows keyed by `(game_id, hand_number)` with a unique indexed `uuid` (UUID v4, backfilled for existing rows), `core_hand_id`, `button_player_id`, status, versioned `public_json` summary, and legacy diagnostic columns (`result_debug`, `event_log`) that are never exposed publicly.
+
+`public_json` stores board/actions/awards/final stacks and revealed completed-hand cards for BFF reads. Legacy debug columns remain for diagnostics only. Seeds are stored on the game row for deterministic replay; agents and credentials remain runtime-only.
+
+## Conventions and commands
+
+- Seeds are supplied by the caller or generated by the BFF; the same seed produces identical deck order independent of platform RNG.
+- Bot batch evaluation and examples require building the bot executables first; see `matcher/README.md`.
+
+```sh
+cargo test -p matcher
+cargo run -p matcher --example play_game
+cargo run -p matcher --example evaluate_bots -- --hands 1500 --game-hands 10 --table-size 6
+```

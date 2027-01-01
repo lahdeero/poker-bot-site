@@ -1,6 +1,6 @@
 # calling-station
 
-Minimal Rust bot implementing Protocol v1 from `../../documents/plans/Bot Standard Structure Plan.md`.
+Minimal Rust bot implementing Protocol v1 from [`documents/bots.md`](../../documents/bots.md) and [`documents/protocol/protocol-v1.schema.json`](../../documents/protocol/protocol-v1.schema.json).
 It reads one JSON Lines `decision_request` at a time from stdin and writes one `decision`
 response with the matching `request_id` to stdout. Diagnostics go to stderr.
 

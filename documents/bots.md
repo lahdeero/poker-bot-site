@@ -1,6 +1,23 @@
 # Bot Development Guide
 
-This guide describes how bots in this repository are expected to behave and where their code belongs. It applies to new bots and changes to existing bots. The versioned wire contract is defined in [the Bot Standard Structure and Matcher Protocol Plan](plans/Bot%20Standard%20Structure%20Plan.md); update that contract when a protocol change is explicitly intended.
+This guide describes how bots in this repository are expected to behave and where their code belongs. It applies to new bots and changes to existing bots. The machine-readable Protocol v1 contract lives in [`protocol/protocol-v1.schema.json`](protocol/protocol-v1.schema.json) with conformance fixtures in [`protocol/fixtures/context-cases.json`](protocol/fixtures/context-cases.json); update those artifacts, this guide, and affected code/tests when a protocol change is explicitly intended.
+
+## Repository bot layout
+
+```text
+bots/
+|-- calling-station/    Minimal Rust Protocol v1 example (check-or-call)
+|-- aggressive-70/      Rust loose-aggressive strategy bot
+|-- pbs-1/              Rust blueprint/search/opponent-adaptive bot (+ assets)
+|-- g5/                 External C#/.NET G5 adapter (scripts + gitignored upstream/dist)
+|-- sharingan/          External Poker Sharingan HTTP bridge + Rust bridge crate
+|-- cfr-nlhe-6max/      External Python CFR-NLHE-6max adapter
+`-- noregrets/          External NoRegrets Rust upstream patch/adapter
+```
+
+Each bot package has its own README with purpose, strategy, protocol requirements, build/run commands, and preset assumptions. External adapters also keep `UPSTREAM.md` (pinned provenance/checksums/licenses) and, where applicable, `VERIFICATION.md` and smoke tests. Retain upstream source, model weights, and other fetched artifacts outside git in their documented locations.
+
+`scripts/dev.sh` builds and registers the in-repo bots (`calling-station`, `aggressive-70`, `pbs-1`) and automatically registers optional external bots when their local artifacts/scripts are present. The BFF never lets clients submit executables or paths; only `ADMIN_BOT_REGISTRY` entries are launchable.
 
 ## Where bot code belongs
 
@@ -12,14 +29,14 @@ This guide describes how bots in this repository are expected to behave and wher
 
 ## Process and protocol behavior
 
-Bots communicate with Matcher using Protocol v1 JSON Lines over stdin and stdout:
+Bots communicate with Matcher/BFF using Protocol v1 JSON Lines over stdin and stdout:
 
 1. Read one complete UTF-8 JSON request line from stdin for each turn.
 2. Validate that the message type and protocol version are supported.
 3. Decide from the supplied current observation and return exactly one JSON response line.
 4. Copy the request's `request_id` into the response and flush stdout.
 
-The protocol fields, action encoding, and examples are documented in the protocol plan. Keep these rules in mind:
+The schema, action encoding, and fixtures define the contract. Keep these rules in mind:
 
 - Reserve stdout for protocol responses. Send logs, warnings, and debugging details to stderr.
 - Never print banners, progress messages, or extra JSON objects to stdout.
@@ -37,7 +54,7 @@ Protocol v1 `decision_request` messages may include additive context fields. Exi
 - `hand`: public current-hand metadata and ordered public actions. Fields: `hand_number`, `hand_id`, `button_player_id`, `small_blind`, `big_blind`, `starting_stacks` (`[{player_id, seat, stack}]`, sorted by seat), and `actions`. Each action is `{street, player_id, kind, total}` with street in `preflop|flop|turn|river`, kind in `post_small_blind|post_big_blind|fold|check|call|bet|raise_to|all_in`, and `total` as the player's resulting contribution on that street. Street totals reset when the street advances; blind posts are included. A short-stack call that goes all-in stays kind `call` with its actual `total`; the player view shows `all_in`.
 - `previous_hands`: optional bounded array (maximum 10, chronological oldest to newest) of completed public hand summaries with `hand_number`, `hand_id`, `button_player_id`, `small_blind`, `big_blind`, `starting_stacks`, final `board`, ordered `actions` (same shape as above), `awards` (`[{amount, winners}]`), and `final_stacks` (`[{player_id, seat, stack}]`). The BFF omits `previous_hands` by default and includes it only when `ADMIN_BOT_PREVIOUS_HANDS` enables it. Bots must tolerate both its absence and an empty array.
 
-Use these fields to reconstruct the public node/ranges and update cross-hand models even when a bot folded earlier. They never contain opponent hole cards, private showdown ranks, or engine handles. All IDs, hand numbers, blinds, stacks, and amounts are decimal strings; parse them without floating-point intermediates. The exact schema and conformance fixtures live in [`protocol-v1.schema.json`](protocol/protocol-v1.schema.json) and [`fixtures/context-cases.json`](protocol/fixtures/context-cases.json). Bots should test both legacy requests (no `hand`/`previous_hands`) and requests carrying context.
+Use these fields to reconstruct the public node/ranges and update cross-hand models even when a bot folded earlier. They never contain opponent hole cards, private showdown ranks, or engine handles. All IDs, hand numbers, blinds, stacks, and amounts are decimal strings; parse them without floating-point intermediates. Bots should test both legacy requests (no `hand`/`previous_hands`) and requests carrying context.
 
 ## Information boundaries
 
@@ -50,7 +67,7 @@ Use these fields to reconstruct the public node/ranges and update cross-hand mod
 
 - Make the decision policy explicit and bounded by the supplied observation. Keep strategic heuristics in the bot package rather than changing shared rules to accommodate one strategy.
 - Handle every legal action shape the bot claims to support. If an action cannot be represented or selected, report the problem instead of manufacturing a response.
-- Keep per-turn processing finite so the bot can respond within Matcher’s configured deadline.
+- Keep per-turn processing finite so the bot can respond within the configured deadline (the BFF enforces startup and per-decision timeouts and bounds output to 64 KiB).
 - Avoid requiring a separate SDK: a bot should be able to parse and emit the documented JSON directly. Helpers are fine when they do not change the wire contract.
 
 ## Build and run
@@ -64,5 +81,4 @@ When adding a bot, document its purpose, strategy, supported protocol version, b
 - Preserve Protocol v1 behavior for existing bots. Add a field only if old consumers can safely ignore it and its meaning is optional.
 - Changes to required fields, types, action meanings, or privacy boundaries require an explicit protocol version change and corresponding updates to Matcher, fixtures, and documentation.
 - Keep transport concerns out of bot strategy and `poker-core`; Matcher owns the process adapter and validates bot output.
-- If a task changes protocol behavior, update the protocol plan and relevant conformance fixtures along with the implementation.
-
+- If a task changes protocol behavior, update the protocol schema/fixtures, this guide, `documents/admin-bff.md`, and relevant tests with the implementation.

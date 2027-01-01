@@ -1,8 +1,9 @@
 # PBS-1
 
 PBS-1 is a new in-repo Texas Hold'em Protocol v1 bot implementing the
-hybrid blueprint/search/opponent-adaptation design from
-[`documents/plans/PBS-1 Bot Plan.md`](../../documents/plans/PBS-1%20Bot%20Plan.md).
+hybrid blueprint/search/opponent-adaptation design. The original design is kept in
+[`documents/plans/PBS-1 Bot Plan.md`](../../documents/plans/PBS-1%20Bot%20Plan.md)
+as an initial work document; current project documentation lives in [`documents/`](../../documents/README.md).
 It is an independent Rust package under `bots/pbs-1/` and does not modify
 `poker-core`, `matcher`, Protocol v1, or existing bot packages.
 

@@ -8,7 +8,7 @@ strategy profile, not a guarantee of positive expected value against every
 field.
 
 The bot follows [Bot Development Guide](../../documents/bots.md) and Protocol v1
-from [Bot Standard Structure Plan](../../documents/plans/Bot%20Standard%20Structure%20Plan.md).
+from [`documents/protocol/protocol-v1.schema.json`](../../documents/protocol/protocol-v1.schema.json).
 It does not modify `calling-station`, the wire contract, `poker-core`, or the
 `matcher` runtime/orchestration behavior.
 

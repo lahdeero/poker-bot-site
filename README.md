@@ -78,8 +78,8 @@ npm run test:e2e
 npm run test:unit
 ```
 
-The browser test starts its own Admin BFF and Vite server on isolated ports with a temporary SQLite database; `npm run test:unit` runs the pure hand-timeline tests with Node's built-in runner. See [`documents/plans/End-to-End Testing Plan.md`](documents/plans/End-to-End%20Testing%20Plan.md) for the full plan.
+The browser test starts its own Admin BFF and Vite server on isolated ports with a temporary SQLite database; `npm run test:unit` runs the pure hand-timeline tests with Node's built-in runner. See [`documents/README.md`](documents/README.md) for the project architecture and documentation map, and [`admin-ui/README.md`](admin-ui/README.md) for detailed UI test coverage.
 
-## Project notes
+## Project documentation
 
-Plans and design notes live in [`documents/plans/`](documents/plans/).
+Current project documentation lives in the [`documents/`](documents/) root, starting with [`documents/README.md`](documents/README.md). Files in [`documents/plans/`](documents/plans/) are initial work/design plans kept for history, not the current contract.
