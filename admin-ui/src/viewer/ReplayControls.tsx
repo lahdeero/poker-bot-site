@@ -102,7 +102,7 @@ export function ReplayControls({
         <span className="id-label">ACTION TRAIL</span>
         <span className="keyboard-legend">←/→ Step · ↑/↓ Hand · Shift+←/→ Street</span>
       </div>
-      <ActionTrail frames={timeline.frames} activeIndex={frameIndex} onSelect={onFrame} names={names} bots={bots} autoScroll={false} />
+      <ActionTrail frames={timeline.frames} activeIndex={frameIndex} onSelect={onFrame} names={names} bots={bots} bigBlind={timeline.bigBlind} autoScroll={false} />
     </div>
   );
 }

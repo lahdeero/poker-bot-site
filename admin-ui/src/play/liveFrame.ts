@@ -1,5 +1,5 @@
 import type { HandAward, PlayState } from "../api";
-import { parseChips } from "../hand/timeline.ts";
+import { formatBigBlinds, parseChips } from "../hand/timeline.ts";
 import type { TableBlind, TableFrame, TableModel, TableStreet } from "../poker/tableModel";
 
 const ACTIVE_STREETS: TableStreet[] = ["preflop", "flop", "turn", "river"];
@@ -8,11 +8,11 @@ function activeStreet(value: string): TableStreet {
   return (ACTIVE_STREETS as string[]).includes(value) ? (value as TableStreet) : "preflop";
 }
 
-function resultDescription(awards: HandAward[], winners: string[], total: bigint, nameOf: (id: string) => string): string {
+function resultDescription(awards: HandAward[], winners: string[], total: bigint, nameOf: (id: string) => string, bigBlind: bigint): string {
   if (!awards.length && !winners.length) return "Hand completed";
   const names = winners.length ? winners : [...new Set(awards.flatMap(award => award.winners))];
-  if (awards.length === 1 && awards[0].winners.length === 1) return `${nameOf(awards[0].winners[0])} wins ${awards[0].amount}`;
-  return `${names.map(nameOf).join(" & ")} win${names.length > 1 ? "" : "s"} ${total.toString()}`;
+  if (awards.length === 1 && awards[0].winners.length === 1) return `${nameOf(awards[0].winners[0])} wins ${formatBigBlinds(awards[0].amount, bigBlind)}`;
+  return `${names.map(nameOf).join(" & ")} win${names.length > 1 ? "" : "s"} ${formatBigBlinds(total, bigBlind)}`;
 }
 
 function blindsFromActions(play: PlayState): TableBlind[] {
@@ -22,6 +22,8 @@ function blindsFromActions(play: PlayState): TableBlind[] {
 }
 
 export function buildLiveTableModel(play: PlayState, names: Record<string, string> = {}): TableModel {
+  const smallBlind = parseChips(play.small_blind);
+  const bigBlind = parseChips(play.big_blind);
   const players = [...play.players].sort((left, right) => left.seat - right.seat);
   const nameOf = (id: string) => names[id] ?? players.find(player => player.player_id === id)?.name ?? `Player ${id}`;
   const tablePlayers = players.map(player => ({ playerId: player.player_id, seat: player.seat, name: nameOf(player.player_id) }));
@@ -70,7 +72,7 @@ export function buildLiveTableModel(play: PlayState, names: Record<string, strin
       winners,
       isResult: true,
       boardDealt: board.length > 0,
-      description: resultDescription(awards, winners, pot, nameOf),
+      description: resultDescription(awards, winners, pot, nameOf, bigBlind),
     };
   } else {
     const street = activeStreet(play.street);
@@ -109,8 +111,8 @@ export function buildLiveTableModel(play: PlayState, names: Record<string, strin
   return {
     players: tablePlayers,
     buttonPlayerId: play.button_player_id,
-    smallBlind: parseChips(play.small_blind),
-    bigBlind: parseChips(play.big_blind),
+    smallBlind,
+    bigBlind,
     holeCards,
     frame,
   };

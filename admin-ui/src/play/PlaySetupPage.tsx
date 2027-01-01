@@ -5,8 +5,13 @@ import { type Bot, type PlayCreateResponse } from "../api";
 import { BotPicker } from "../components/BotPicker";
 import { BotAvatar } from "../components/BotAvatar";
 import { ErrorBox, Shell } from "../components/Layout";
+import { formatBigBlinds } from "../hand/timeline";
 import { useAdminSocket } from "../hooks/useAdminSocket";
 import { savePlayToken } from "./session";
+
+const SMALL_BLIND = "1";
+const BIG_BLIND = "2";
+const BLINDS_LABEL = `${formatBigBlinds(SMALL_BLIND, BIG_BLIND)} / ${formatBigBlinds(BIG_BLIND, BIG_BLIND)}`;
 
 export function PlaySetupPage() {
   const { socket } = useAdminSocket();
@@ -61,8 +66,8 @@ export function PlaySetupPage() {
       const body = await socket!.request<PlayCreateResponse>("play.create", {
         bot_ids: selected,
         initial_stack: (BigInt(stack) * 2n).toString(),
-        small_blind: "1",
-        big_blind: "2",
+        small_blind: SMALL_BLIND,
+        big_blind: BIG_BLIND,
       });
       savePlayToken(body.game_id, body.token);
       navigate(`/play/${body.game_id}`);
@@ -134,11 +139,11 @@ export function PlaySetupPage() {
             <span className="step">03</span>
             <div>
               <h2>Session settings</h2>
-              <p>Set the starting stack. Blinds stay at 1 / 2, and play continues until you leave or one player has all the chips.</p>
+              <p>Set the starting stack. Blinds stay at {BLINDS_LABEL}, and play continues until you leave or one player has all the chips.</p>
             </div>
           </div>
           <div className="settings-grid">
-            <label>Starting stack (big blinds)<input type="number" min="1" value={stack} onChange={event => setStack(event.target.value)}/><small>100 BB = 200 chips at 1 / 2 blinds</small></label>
+            <label>Starting stack (big blinds)<input type="number" min="1" value={stack} onChange={event => setStack(event.target.value)}/><small>100 BB starting stack with blinds at {BLINDS_LABEL}</small></label>
           </div>
         </section>
       </div>
@@ -150,7 +155,7 @@ export function PlaySetupPage() {
         <div className="review-line"><span>Opponents</span><strong>{selectedSeats.length || "—"}</strong></div>
         <div className="review-line"><span>Session</span><strong>Open-ended</strong></div>
         <div className="review-line"><span>Starting stack</span><strong>{stack ? `${stack} BB` : "—"}</strong></div>
-        <div className="review-line"><span>Blinds</span><strong>1 / 2</strong></div>
+        <div className="review-line"><span>Blinds</span><strong>{BLINDS_LABEL}</strong></div>
         <button className="button primary full" disabled={submitting || loading || selected.length < 1} type="submit">
           {submitting ? <><span className="spinner dark"/>Taking your seat…</> : "Take a seat →"}
         </button>

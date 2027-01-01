@@ -10,6 +10,7 @@ export function HandRail({
   onSelect,
   names,
   bots,
+  bigBlind,
   hasOlder,
   hasNewer,
   onLoadOlder,
@@ -25,6 +26,7 @@ export function HandRail({
   onSelect: (handNumber: number) => void;
   names: Record<string, string>;
   bots: Record<string, Bot>;
+  bigBlind: bigint | string;
   hasOlder: boolean;
   hasNewer: boolean;
   onLoadOlder: () => void;
@@ -88,6 +90,7 @@ export function HandRail({
             summary={summary}
             names={names}
             bots={bots}
+            bigBlind={bigBlind}
             active={summary.hand_number === selectedHandNumber}
             onSelect={onSelect}
             rowRef={summary.hand_number === selectedHandNumber ? selectedRowRef : undefined}

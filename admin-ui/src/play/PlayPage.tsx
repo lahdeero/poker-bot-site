@@ -4,7 +4,7 @@ import type { Bot, Envelope, HandSummary, HandsPage, PlayState } from "../api";
 import { STREET_LABELS } from "../components/ActionTrail";
 import { ErrorBox, Shell, Status } from "../components/Layout";
 import { PokerTable } from "../components/PokerTable";
-import { parseChips, sortHandSummaries } from "../hand/timeline";
+import { formatBigBlinds, parseChips, sortHandSummaries } from "../hand/timeline";
 import { useAdminSocket } from "../hooks/useAdminSocket";
 import { buildLiveTableModel } from "./liveFrame";
 import { PlayControls } from "./PlayControls";
@@ -200,19 +200,15 @@ function PlaySessionPage({ gameId }: { gameId: string }) {
 
   const opponents = play.players.filter(player => !player.is_human).map(player => player.name);
   const streetLabel = STREET_LABELS[play.street as keyof typeof STREET_LABELS] ?? play.street;
-  let announcement = `Hand ${play.hand_number}, ${streetLabel}, pot ${play.pot}`;
+  let announcement = `Hand ${play.hand_number}, ${streetLabel}, pot ${formatBigBlinds(play.pot, play.big_blind)}`;
   if (play.turn) announcement += ". Your turn";
   else if (play.actor_player_id) announcement += `. Waiting for ${names[play.actor_player_id] ?? `Player ${play.actor_player_id}`}`;
   if (play.result) announcement += `. ${model?.frame.description ?? "Hand complete"}`;
   if (connectionLost) announcement += ". Connection lost. Reconnecting";
 
   return <Shell>
-    <div className="breadcrumb"><Link to="/play">PLAY</Link><span>/</span><span>TABLE #{play.game_id}</span></div>
-    <section className="detail-heading play-heading">
-      <div className="play-heading-line">
-        <h1>{play.hand_number !== "0" ? `Hand ${play.hand_number}` : "Play with bots"}</h1>
-        <p>Blinds {play.small_blind} / {play.big_blind} · You{opponents.length ? ` vs ${opponents.join(", ")}` : ""}</p>
-      </div>
+    <div className="play-topbar">
+      <div className="breadcrumb"><Link to="/play">PLAY</Link><span>/</span><span>TABLE #{play.game_id}</span></div>
       <div className="detail-heading-actions">
         <span className="connection-badge" role="status">{connectionLost ? "Reconnecting…" : "Live"}</span>
         <Status value={play.status}/>
@@ -220,36 +216,42 @@ function PlaySessionPage({ gameId }: { gameId: string }) {
           {leaving ? "Leaving…" : "Leave table"}
         </button>
       </div>
-    </section>
+    </div>
     {connectionLost && <div className="notice" role="status">Connection lost. Reconnecting… Your pending turn stays open until you return.</div>}
     {play.failure && <ErrorBox message={play.failure}/>}
     {error && <ErrorBox message={error}/>}
     {leaveError && <ErrorBox message={leaveError}/>}
     <div className="play-layout">
       <section className="viewer-stage play-stage" aria-label="Play table">
-        <div className="play-view-tabs" role="tablist" aria-label="Table view">
-          <button
-            type="button"
-            role="tab"
-            id="play-tab-live"
-            aria-selected={viewMode === "live"}
-            aria-controls="play-live-panel"
-            className={viewMode === "live" ? "active" : ""}
-            onClick={() => setViewMode("live")}
-          >
-            Live
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="play-tab-history"
-            aria-selected={viewMode === "history"}
-            aria-controls="play-history-panel"
-            className={viewMode === "history" ? "active" : ""}
-            onClick={openHistory}
-          >
-            History
-          </button>
+        <div className="play-stage-header">
+          <div className="play-table-heading">
+            <h1>{play.hand_number !== "0" ? `Hand ${play.hand_number}` : "Play with bots"}</h1>
+            <p>Blinds {formatBigBlinds(play.small_blind, play.big_blind)} / {formatBigBlinds(play.big_blind, play.big_blind)} · You{opponents.length ? ` vs ${opponents.join(", ")}` : ""}</p>
+          </div>
+          <div className="play-view-tabs" role="tablist" aria-label="Table view">
+            <button
+              type="button"
+              role="tab"
+              id="play-tab-live"
+              aria-selected={viewMode === "live"}
+              aria-controls="play-live-panel"
+              className={viewMode === "live" ? "active" : ""}
+              onClick={() => setViewMode("live")}
+            >
+              Live
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="play-tab-history"
+              aria-selected={viewMode === "history"}
+              aria-controls="play-history-panel"
+              className={viewMode === "history" ? "active" : ""}
+              onClick={openHistory}
+            >
+              History
+            </button>
+          </div>
         </div>
         <div className="play-live-panel" id="play-live-panel" role="tabpanel" aria-labelledby="play-tab-live" hidden={viewMode !== "live"}>
           {play.hand_number === "0" ? <div className="loading"><span className="spinner"/>Waiting for the first hand…</div> : model ? <>

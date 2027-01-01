@@ -8,8 +8,10 @@ import {
   clampFrameIndex,
   findStreetBoundary,
   formatBigBlinds,
+  formatBigBlindValue,
   nextFrameIndex,
   nextStreetFrameIndex,
+  parseBigBlindsToChips,
   parseChips,
   previousFrameIndex,
   previousStreetFrameIndex,
@@ -75,7 +77,7 @@ test("preflop fold has only preflop and result street boundaries and clamps navi
   assert.equal(timeline.frames[2].street, "result");
   assert.deepEqual(timeline.frames[2].stacks, { "101": 99n, "102": 101n });
   assert.equal(timeline.frames[2].pot, 3n);
-  assert.equal(timeline.frames[2].description, "Calling Station B wins 3");
+  assert.equal(timeline.frames[2].description, "Calling Station B wins 1.5 BB");
 
   assert.deepEqual(timeline.streetBoundaries, [
     { street: "preflop", frameIndex: 0 },
@@ -184,9 +186,9 @@ test("all-in runout, decorative events, unknown events, and split side pots repl
   const timeline = buildHandTimeline(hand(events, awards, starting, finalStacks, "201"), names);
   assert.equal(timeline.frames.length, 9);
   assert.equal(timeline.frames[1].kind, "action");
-  assert.equal(timeline.frames[1].description, "Aggressive 70 A raises to 10");
+  assert.equal(timeline.frames[1].description, "Aggressive 70 A raises to 5 BB");
   assert.deepEqual(timeline.frames[2].folded, ["101"]);
-  assert.equal(timeline.frames[3].description, "Calling Station B moves all-in for 98");
+  assert.equal(timeline.frames[3].description, "Calling Station B moves all-in for 49 BB");
   assert.deepEqual(timeline.frames[3].allIn, ["102"]);
   assert.equal(timeline.frames[4].actorId, "201");
   assert.deepEqual(timeline.frames[4].contributions, { "101": 1n, "102": 100n, "201": 100n });
@@ -201,7 +203,7 @@ test("all-in runout, decorative events, unknown events, and split side pots repl
   assert.equal(timeline.frames[8].awards.length, 2);
   assert.equal(timeline.frames[8].pot, 201n);
   assert.deepEqual(timeline.frames[8].stacks, { "101": 99n, "102": 101n, "201": 100n });
-  assert.equal(timeline.frames[8].description, "Calling Station B & Aggressive 70 A win 201");
+  assert.equal(timeline.frames[8].description, "Calling Station B & Aggressive 70 A win 100.5 BB");
   for (const frame of timeline.frames.filter(frame => !frame.isResult)) {
     assert.equal(chipSum(frame.stacks) + chipSum(frame.contributions) + frame.pot, 300n);
   }
@@ -245,8 +247,8 @@ test("shows hole cards and moves pending bets into the pot on the next street", 
   };
   const timeline = buildHandTimeline(detail, names);
   assert.deepEqual(timeline.holeCards, { "101": ["Ah", "Ad"], "102": ["Ks", "Kh"] });
-  assert.equal(timeline.frames[0].description, "Preflop start · Calling Station A small blind 1 · Calling Station B big blind 2");
-  assert.equal(timeline.frames[1].description, "Calling Station A bets 10");
+  assert.equal(timeline.frames[0].description, "Preflop start · Calling Station A small blind 0.5 BB · Calling Station B big blind 1 BB");
+  assert.equal(timeline.frames[1].description, "Calling Station A bets 5 BB");
   assert.deepEqual(timeline.frames[1].contributions, { "101": 10n, "102": 2n });
   assert.equal(timeline.frames[1].pot, 0n);
   assert.deepEqual(timeline.frames[2].contributions, { "101": 10n, "102": 10n });
@@ -265,6 +267,16 @@ test("formats stacks in big blinds and sorts hands by pot size", () => {
   assert.equal(formatBigBlinds(1n, 3n), "0.33 BB");
   assert.equal(formatBigBlinds(0n, 2n), "0 BB");
   assert.equal(formatBigBlinds(10n, 0n), "10 BB");
+  assert.equal(formatBigBlinds("-4", "2"), "-2 BB");
+  assert.equal(formatBigBlinds("-3", "2"), "-1.5 BB");
+  assert.equal(formatBigBlindValue("4", "2"), "2");
+  assert.equal(formatBigBlindValue("5", "2"), "2.5");
+  assert.equal(formatBigBlindValue("-1", "2"), "-0.5");
+  assert.deepEqual(parseBigBlindsToChips("2.5", "2"), { ok: true, chips: 5n });
+  assert.deepEqual(parseBigBlindsToChips("0.5", 2n), { ok: true, chips: 1n });
+  assert.deepEqual(parseBigBlindsToChips("4.25", "2"), { ok: false, error: "precision" });
+  assert.deepEqual(parseBigBlindsToChips("-1", "2"), { ok: false, error: "format" });
+  assert.deepEqual(parseBigBlindsToChips("abc", "2"), { ok: false, error: "format" });
   const summaries = [
     { hand_number: 1, hand_id: "1", uuid: "00000000-0000-4000-8000-000000000001", button_player_id: "101", board: [], awards: [], pot: "4" },
     { hand_number: 2, hand_id: "2", uuid: "00000000-0000-4000-8000-000000000002", button_player_id: "101", board: [], awards: [], pot: "40" },

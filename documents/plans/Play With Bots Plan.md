@@ -395,3 +395,14 @@ Keep existing bot-only behavior unchanged:
 - Default the postflop `Bet` total to half the pot, clamped to `legal_actions.min_raise_to`/`max_raise_to`.
 - Center the live action menu beneath the table.
 - Cover the hidden hint/button and half-pot postflop default in unit and Playwright tests, and update the admin UI docs.
+
+## Follow-up: POK-64 play amounts in big blinds
+
+- Show Play setup blinds, live header blinds, announcements, table pot/bets/awards, and winner result text in big-blind units.
+- Display `Call` amounts and the `Bet`/`Raise to` total input, min/max hints, quick min/max values, and validation errors in big-blind units with exact conversion back to integer-chip totals for `play.act`.
+
+## Follow-up: POK-67 hand info in top-left of table view
+
+- Move the live hand number, blinds, and opponent line from the page heading into the top-left corner of the table view header, alongside the Live/History tabs.
+- Keep the breadcrumb, connection badge, status, and Leave table action in a compact toolbar above the table view.
+- Cover the new heading placement in Playwright tests and update the admin UI docs.

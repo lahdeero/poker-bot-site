@@ -1,5 +1,5 @@
 import type { PlayLegalActions } from "../api";
-import { parseChips } from "../hand/timeline.ts";
+import { formatBigBlinds, parseBigBlindsToChips, parseChips } from "../hand/timeline.ts";
 
 export type PlayMoveKind = "fold" | "check" | "call" | "bet" | "raise_to" | "all_in";
 
@@ -52,17 +52,21 @@ export function deriveLegalControls(
 
 export type TotalValidation = { ok: true; total: string } | { ok: false; error: string };
 
-export function validateActionTotal(raw: string, kind: "bet" | "raise_to", legal: PlayLegalActions, currentBet: bigint): TotalValidation {
-  const trimmed = raw.trim();
-  if (!/^\d+$/.test(trimmed)) return { ok: false, error: "Enter a whole-number total." };
-  const total = BigInt(trimmed);
+export function validateActionTotal(raw: string, kind: "bet" | "raise_to", legal: PlayLegalActions, currentBet: bigint, bigBlind: bigint | string): TotalValidation {
+  const parsed = parseBigBlindsToChips(raw, bigBlind);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: parsed.error === "format" ? "Enter a total in big blinds." : `Enter a total in ${formatBigBlinds(1n, bigBlind)} steps.`,
+    };
+  }
   if (kind === "bet" && currentBet !== 0n) return { ok: false, error: "Use Raise to when there is already a bet." };
   if (kind === "raise_to" && currentBet === 0n) return { ok: false, error: "Use Bet when there is no bet yet." };
   if (legal.min_raise_to === null || legal.max_raise_to === null) return { ok: false, error: "That action is not legal right now." };
   const min = parseChips(legal.min_raise_to);
   const max = parseChips(legal.max_raise_to);
-  if (total < min || total > max) return { ok: false, error: `Total must be between ${min.toString()} and ${max.toString()}.` };
-  return { ok: true, total: total.toString() };
+  if (parsed.chips < min || parsed.chips > max) return { ok: false, error: `Total must be between ${formatBigBlinds(min, bigBlind)} and ${formatBigBlinds(max, bigBlind)}.` };
+  return { ok: true, total: parsed.chips.toString() };
 }
 
 export function actionPayload(kind: PlayMoveKind, total?: string): { kind: PlayMoveKind; total?: string } {

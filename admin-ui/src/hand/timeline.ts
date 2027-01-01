@@ -45,23 +45,47 @@ export function parseChips(value: string | null | undefined): bigint {
   return BigInt(value);
 }
 
-export function formatBigBlinds(value: bigint | string, bigBlind: bigint | string): string {
-  const chips = typeof value === "bigint" ? value : parseChips(value);
+function parseSignedChips(value: bigint | string): bigint {
+  if (typeof value === "bigint") return value;
+  return /^-?\d+$/.test(value) ? BigInt(value) : 0n;
+}
+
+export function formatBigBlindValue(value: bigint | string, bigBlind: bigint | string): string {
+  const chips = parseSignedChips(value);
   const blind = typeof bigBlind === "bigint" ? bigBlind : parseChips(bigBlind);
-  if (chips < 0n) return "-" + formatBigBlinds(-chips, blind);
-  if (blind <= 0n) return `${chips.toString()} BB`;
+  if (chips < 0n) return "-" + formatBigBlindValue(-chips, blind);
+  if (blind <= 0n) return chips.toString();
   const whole = chips / blind;
   const remainder = chips % blind;
-  if (remainder === 0n) return `${whole.toString()} BB`;
+  if (remainder === 0n) return whole.toString();
   let rounded = (remainder * 100n + blind / 2n) / blind;
   let units = whole;
   if (rounded >= 100n) {
     units += 1n;
     rounded -= 100n;
   }
-  if (rounded === 0n) return `${units.toString()} BB`;
+  if (rounded === 0n) return units.toString();
   const fraction = rounded.toString().padStart(2, "0").replace(/0+$/, "");
-  return `${units.toString()}.${fraction} BB`;
+  return `${units.toString()}.${fraction}`;
+}
+
+export function formatBigBlinds(value: bigint | string, bigBlind: bigint | string): string {
+  return `${formatBigBlindValue(value, bigBlind)} BB`;
+}
+
+export type BigBlindParseResult = { ok: true; chips: bigint } | { ok: false; error: "format" | "precision" };
+
+export function parseBigBlindsToChips(raw: string, bigBlind: bigint | string): BigBlindParseResult {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 32 || !/^\d+(?:\.\d+)?$/.test(trimmed)) return { ok: false, error: "format" };
+  const blind = typeof bigBlind === "bigint" ? bigBlind : parseChips(bigBlind);
+  if (blind <= 0n) return { ok: false, error: "precision" };
+  const [wholePart, fractionPart = ""] = trimmed.split(".");
+  const scale = 10n ** BigInt(fractionPart.length);
+  const numerator = BigInt(wholePart) * scale + BigInt(fractionPart || "0");
+  const product = numerator * blind;
+  if (product % scale !== 0n) return { ok: false, error: "precision" };
+  return { ok: true, chips: product / scale };
 }
 
 export type HandSortMode = "hand_number" | "pot";
@@ -121,10 +145,10 @@ export function actionLabel(kind: string): string {
   }
 }
 
-function actionDescription(action: FrameAction, contribution: bigint, nameOf: (id: string) => string): string {
+function actionDescription(action: FrameAction, contribution: bigint, nameOf: (id: string) => string, bigBlind: bigint): string {
   const name = nameOf(action.playerId);
-  const paid = action.paid.toString();
-  const total = (action.total ?? contribution).toString();
+  const paid = formatBigBlinds(action.paid, bigBlind);
+  const total = formatBigBlinds(action.total ?? contribution, bigBlind);
   switch (action.kind) {
     case "fold":
       return `${name} folds`;
@@ -143,17 +167,19 @@ function actionDescription(action: FrameAction, contribution: bigint, nameOf: (i
   }
 }
 
-function resultDescription(awards: HandAward[], total: bigint, nameOf: (id: string) => string): string {
+function resultDescription(awards: HandAward[], total: bigint, nameOf: (id: string) => string, bigBlind: bigint): string {
   if (!awards.length) return "Hand completed";
   const names = [...new Set(awards.flatMap(award => award.winners))];
   if (awards.length === 1 && awards[0].winners.length === 1) {
-    return `${nameOf(awards[0].winners[0])} wins ${awards[0].amount}`;
+    return `${nameOf(awards[0].winners[0])} wins ${formatBigBlinds(awards[0].amount, bigBlind)}`;
   }
-  return `${names.map(nameOf).join(" & ")} win${names.length > 1 ? "" : "s"} ${total.toString()}`;
+  return `${names.map(nameOf).join(" & ")} win${names.length > 1 ? "" : "s"} ${formatBigBlinds(total, bigBlind)}`;
 }
 
 export function buildHandTimeline(hand: HandDetail, names: Record<string, string> = {}): HandTimeline {
   const nameOf = (id: string) => names[id] ?? `Player ${id}`;
+  const smallBlind = parseChips(hand.small_blind);
+  const bigBlind = parseChips(hand.big_blind);
   const playerMap = new Map<string, HandStack>();
   for (const entry of hand.starting_stacks ?? []) playerMap.set(entry.player_id, entry);
   for (const entry of hand.final_stacks ?? []) {
@@ -251,7 +277,7 @@ export function buildHandTimeline(hand: HandDetail, names: Record<string, string
     cursor += 1;
   }
   const blindSummary = blinds.length
-    ? blinds.map(blind => `${nameOf(blind.playerId)} ${blind.big ? "big" : "small"} blind ${blind.amount.toString()}`).join(" · ")
+    ? blinds.map(blind => `${nameOf(blind.playerId)} ${blind.big ? "big" : "small"} blind ${formatBigBlinds(blind.amount, bigBlind)}`).join(" · ")
     : "No blinds posted";
   snapshot({ kind: "preflop_start", street: "preflop", description: `Preflop start · ${blindSummary}` });
 
@@ -289,7 +315,7 @@ export function buildHandTimeline(hand: HandDetail, names: Record<string, string
       awards: resolvedAwards,
       winners,
       isResult: true,
-      description: resultDescription(resolvedAwards, finalPot, nameOf),
+      description: resultDescription(resolvedAwards, finalPot, nameOf, bigBlind),
     });
     resultPushed = true;
   };
@@ -326,7 +352,7 @@ export function buildHandTimeline(hand: HandDetail, names: Record<string, string
           street,
           actorId: playerId,
           action,
-          description: actionDescription(action, contributions[playerId] ?? 0n, nameOf),
+          description: actionDescription(action, contributions[playerId] ?? 0n, nameOf, bigBlind),
         });
         break;
       }
@@ -391,8 +417,8 @@ export function buildHandTimeline(hand: HandDetail, names: Record<string, string
     frames,
     streetBoundaries,
     buttonPlayerId: hand.button_player_id,
-    smallBlind: parseChips(hand.small_blind),
-    bigBlind: parseChips(hand.big_blind),
+    smallBlind,
+    bigBlind,
     holeCards,
   };
 }

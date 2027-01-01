@@ -123,7 +123,7 @@ test("buildLiveTableModel maps result snapshots with revealed cards, awards and 
   assert.deepEqual(model.frame.winners, ["101"]);
   assert.deepEqual(model.frame.stacks, { "101": 320n, "201": 80n });
   assert.deepEqual(model.holeCards, { "101": ["Kh", "Qd"], "201": ["8c", "8d"] });
-  assert.match(model.frame.description, /You wins 120/);
+  assert.match(model.frame.description, /You wins 60 BB/);
   assert.equal(model.frame.actorId, null);
 });
 
@@ -180,13 +180,15 @@ test("legal action controls mirror server bounds and validate decimal totals", (
   assert.equal(controls.raiseKind, "raise_to");
   assert.equal(controls.raiseLabel, "Raise to");
   assert.equal(controls.defaultTotal, "8");
-  assert.deepEqual(validateActionTotal("8", "raise_to", facingBet, 4n), { ok: true, total: "8" });
-  assert.equal(validateActionTotal("", "raise_to", facingBet, 4n).ok, false);
-  assert.equal(validateActionTotal("abc", "raise_to", facingBet, 4n).ok, false);
-  assert.equal(validateActionTotal("7", "raise_to", facingBet, 4n).ok, false);
-  assert.equal(validateActionTotal("101", "raise_to", facingBet, 4n).ok, false);
-  assert.equal(validateActionTotal("8", "bet", facingBet, 4n).ok, false);
-  assert.equal(validateActionTotal("8", "raise_to", facingBet, 0n).ok, false);
+  assert.deepEqual(validateActionTotal("4", "raise_to", facingBet, 4n, 2n), { ok: true, total: "8" });
+  assert.deepEqual(validateActionTotal("2.5", "raise_to", facingBet, 4n, 2n), { ok: false, error: "Total must be between 4 BB and 50 BB." });
+  assert.equal(validateActionTotal("", "raise_to", facingBet, 4n, 2n).ok, false);
+  assert.equal(validateActionTotal("abc", "raise_to", facingBet, 4n, 2n).ok, false);
+  assert.equal(validateActionTotal("3.5", "raise_to", facingBet, 4n, 2n).ok, false);
+  assert.equal(validateActionTotal("4.1", "raise_to", facingBet, 4n, 2n).error, "Enter a total in 0.5 BB steps.");
+  assert.equal(validateActionTotal("50.5", "raise_to", facingBet, 4n, 2n).ok, false);
+  assert.equal(validateActionTotal("4", "bet", facingBet, 4n, 2n).ok, false);
+  assert.equal(validateActionTotal("4", "raise_to", facingBet, 0n, 2n).ok, false);
 
   const opening: PlayLegalActions = { to_call: "0", can_fold: true, can_check: true, can_call: false, min_raise_to: "2", max_raise_to: "50" };
   const openControls = deriveLegalControls(opening, { currentBet: "0", heroStack: "50", heroStreetContribution: "0" });
@@ -195,9 +197,10 @@ test("legal action controls mirror server bounds and validate decimal totals", (
   assert.equal(openControls.canRaise, false);
   assert.equal(openControls.raiseKind, "bet");
   assert.equal(openControls.raiseLabel, "Bet");
-  assert.deepEqual(validateActionTotal("2", "bet", opening, 0n), { ok: true, total: "2" });
-  assert.equal(validateActionTotal("2", "raise_to", opening, 0n).ok, false);
-  assert.equal(validateActionTotal("51", "bet", opening, 0n).ok, false);
+  assert.deepEqual(validateActionTotal("1", "bet", opening, 0n, 2n), { ok: true, total: "2" });
+  assert.deepEqual(validateActionTotal("12.5", "bet", opening, 0n, 2n), { ok: true, total: "25" });
+  assert.equal(validateActionTotal("1", "raise_to", opening, 0n, 2n).ok, false);
+  assert.equal(validateActionTotal("25.5", "bet", opening, 0n, 2n).ok, false);
   assert.deepEqual(actionPayload("bet", "12"), { kind: "bet", total: "12" });
   assert.deepEqual(actionPayload("all_in"), { kind: "all_in" });
   assert.deepEqual(actionPayload("check"), { kind: "check" });
@@ -243,6 +246,6 @@ test("live result mapping keeps chip totals in BigInt and handles split awards",
   }), names);
   assert.equal(model.frame.pot, 9n);
   assert.deepEqual(model.frame.winners, ["101", "201"]);
-  assert.match(model.frame.description, /You & Bot A win 9/);
+  assert.match(model.frame.description, /You & Bot A win 4.5 BB/);
   assert.equal(parseChips("205"), 205n);
 });

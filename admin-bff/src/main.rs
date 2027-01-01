@@ -636,6 +636,8 @@ fn create_play(state: &AppState, payload: &Value) -> Result<Value, (&'static str
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db_path = env::var("ADMIN_DB").unwrap_or_else(|_| "poker.sqlite".into());
     let _repository = SqliteRepository::open(&db_path)?;
+    ensure_tournament_schema(&db_path)?;
+    recover_interrupted_tournaments(&db_path)?;
     backfill_legacy_matches(&db_path)?;
     let bots: Vec<BotSpec> = env::var("ADMIN_BOT_REGISTRY").ok().map(|value| serde_json::from_str(&value)).transpose()?.unwrap_or_default();
     let bot_config = bot_runtime_config_from_env()?;
@@ -684,6 +686,9 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
                         "bots.get" => get_bot(&state, &payload),
                         "games.create" => create_game(&state, &payload),
                         "matches.create" => create_match(&state, &payload),
+                        "tournaments.list" => list_tournaments(&state.db_path, &payload),
+                        "tournaments.get" => get_tournament(&state.db_path, &payload),
+                        "tournaments.create" => create_tournament(&state, &payload),
                         "play.create" => create_play(&state, &payload),
                         "play.subscribe" => play_subscribe(&state, &payload, &play_tx, &mut play_subscriptions),
                         "play.unsubscribe" => play_unsubscribe(&state, &payload, &mut play_subscriptions),
@@ -720,7 +725,7 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
             },
             event = receiver.recv() => if let Ok(event) = event {
                 let game_id = event.get("game_id").and_then(Value::as_str).unwrap_or("");
-                if event.get("type").and_then(Value::as_str) == Some("games.changed") || subscribed.contains(game_id) {
+                if matches!(event.get("type").and_then(Value::as_str), Some("games.changed" | "tournaments.changed")) || subscribed.contains(game_id) {
                     if send(&mut socket, event).await.is_err() { break; }
                 }
             }
@@ -756,7 +761,7 @@ fn list_games(path: &str, payload: &Value) -> Result<Value, (&'static str, Strin
 }
 
 fn game_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
-    Ok(json!({"game_id":row.get::<_,i64>(0)?.to_string(),"status":row.get::<_,String>(1)?,"requested_hands":row.get::<_,u32>(2)?,"completed_hands":row.get::<_,u32>(3)?,"created_at":row.get::<_,i64>(4)?,"finished_at":row.get::<_,Option<i64>>(5)?,"stop_reason":row.get::<_,Option<String>>(6)?,"match_id":row.get::<_,Option<i64>>(7)?.map(|value|value.to_string())}))
+    Ok(json!({"game_id":row.get::<_,i64>(0)?.to_string(),"status":row.get::<_,String>(1)?,"requested_hands":row.get::<_,u32>(2)?,"completed_hands":row.get::<_,u32>(3)?,"small_blind":row.get::<_,i64>(8)?.to_string(),"big_blind":row.get::<_,i64>(9)?.to_string(),"created_at":row.get::<_,i64>(4)?,"finished_at":row.get::<_,Option<i64>>(5)?,"stop_reason":row.get::<_,Option<String>>(6)?,"match_id":row.get::<_,Option<i64>>(7)?.map(|value|value.to_string())}))
 }
 
 fn backfill_legacy_matches(path: &str) -> Result<(), Box<dyn std::error::Error>> {
@@ -821,7 +826,7 @@ fn match_players(connection: &Connection, match_id: i64, message: &'static str) 
 
 fn match_games(connection: &Connection, match_id: i64, message: &'static str) -> Result<Vec<Value>, (&'static str, String)> {
     let mut games = {
-        let mut statement = connection.prepare("SELECT id,status,requested_hands,completed_hands,created_at,finished_at,stop_reason,match_id FROM games WHERE match_id=?1 ORDER BY id ASC").map_err(|_| ("storage_error", message.into()))?;
+        let mut statement = connection.prepare("SELECT id,status,requested_hands,completed_hands,created_at,finished_at,stop_reason,match_id,small_blind,big_blind FROM games WHERE match_id=?1 ORDER BY id ASC").map_err(|_| ("storage_error", message.into()))?;
         let rows = statement.query_map([match_id], game_row).map_err(|_| ("storage_error", message.into()))?;
         let mut games = Vec::new();
         for row in rows { games.push(row.map_err(|_| ("storage_error", message.into()))?); }
@@ -1295,6 +1300,822 @@ fn create_match(state: &AppState, payload: &Value) -> Result<Value, (&'static st
     }
     Ok(json!({"accepted":true,"match_id":match_id,"game_ids":game_ids,"status":"queued"}))
 }
+const TOURNAMENT_DEFAULT_ROUNDS: u32 = 3;
+const TOURNAMENT_DEFAULT_HANDS: u32 = 20;
+
+#[derive(Clone, Debug)]
+struct TournamentEntrant {
+    player_id: i64,
+    bot_id: String,
+    name: String,
+}
+
+#[derive(Clone, Debug)]
+struct TournamentRow {
+    id: i64,
+    status: String,
+    format: String,
+    rounds: u32,
+    completed_rounds: u32,
+    hands: u32,
+    initial_stack: i64,
+    small_blind: i64,
+    big_blind: i64,
+    seed: i64,
+    created_at: i64,
+    finished_at: Option<i64>,
+    failure_message: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+struct TournamentPairingRow {
+    round_number: u32,
+    board_number: u32,
+    player_a_id: i64,
+    player_b_id: Option<i64>,
+    bye_player_id: Option<i64>,
+    match_id: Option<i64>,
+    game_id: Option<i64>,
+    status: String,
+}
+
+#[derive(Clone, Debug)]
+struct SwissMatchup {
+    player_a: i64,
+    player_b: Option<i64>,
+}
+
+#[derive(Default)]
+struct PairingHistory {
+    meetings: HashMap<(i64, i64), (u32, u32)>,
+    byes: HashMap<i64, u32>,
+    seat0: HashMap<i64, u32>,
+}
+
+#[derive(Clone, Debug)]
+struct TournamentStanding {
+    entry: TournamentEntrant,
+    played: u32,
+    wins: u32,
+    losses: u32,
+    draws: u32,
+    byes: u32,
+    points2: i64,
+    buchholz2: i64,
+    net_chips: i64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct PairingCost {
+    rematches: u64,
+    recent: u64,
+    gap_sum: i64,
+    gap_max: i64,
+    rank_gap: i64,
+    pairs: Vec<(usize, usize)>,
+}
+
+fn ensure_tournament_schema(path: &str) -> Result<(), rusqlite::Error> {
+    let connection = Connection::open(path)?;
+    connection.busy_timeout(Duration::from_secs(5))?;
+    connection.execute_batch("PRAGMA foreign_keys=ON;
+        CREATE TABLE IF NOT EXISTS tournaments(
+            id INTEGER PRIMARY KEY,
+            status TEXT NOT NULL DEFAULT 'queued',
+            format TEXT NOT NULL DEFAULT 'swiss',
+            rounds INTEGER NOT NULL,
+            completed_rounds INTEGER NOT NULL DEFAULT 0,
+            hands INTEGER NOT NULL,
+            initial_stack INTEGER NOT NULL,
+            small_blind INTEGER NOT NULL,
+            big_blind INTEGER NOT NULL,
+            seed INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            finished_at INTEGER,
+            failure_message TEXT
+        );
+        CREATE TABLE IF NOT EXISTS tournament_entrants(
+            tournament_id INTEGER NOT NULL REFERENCES tournaments(id),
+            player_id INTEGER NOT NULL,
+            bot_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            entrant_order INTEGER NOT NULL,
+            PRIMARY KEY(tournament_id, player_id)
+        );
+        CREATE TABLE IF NOT EXISTS tournament_pairings(
+            tournament_id INTEGER NOT NULL REFERENCES tournaments(id),
+            round_number INTEGER NOT NULL,
+            board_number INTEGER NOT NULL,
+            player_a_id INTEGER NOT NULL,
+            player_b_id INTEGER,
+            bye_player_id INTEGER,
+            match_id INTEGER,
+            game_id INTEGER,
+            status TEXT NOT NULL DEFAULT 'queued',
+            PRIMARY KEY(tournament_id, round_number, board_number)
+        );
+        CREATE INDEX IF NOT EXISTS tournament_pairings_tournament
+            ON tournament_pairings(tournament_id, round_number, board_number);")?;
+    Ok(())
+}
+
+fn recover_interrupted_tournaments(path: &str) -> Result<(), rusqlite::Error> {
+    let connection = Connection::open(path)?;
+    connection.busy_timeout(Duration::from_secs(5))?;
+    connection.execute(
+        "UPDATE tournaments SET status='failed',finished_at=COALESCE(finished_at,unixepoch()),failure_message='Tournament was interrupted by a server restart.' WHERE status IN ('queued','running')",
+        [],
+    )?;
+    Ok(())
+}
+
+fn tournament_db(path: &str) -> Result<Connection, (&'static str, String)> {
+    ensure_tournament_schema(path).map_err(|_| ("storage_error", "Could not initialize tournament storage.".into()))?;
+    let connection = open(path)?;
+    connection.busy_timeout(Duration::from_secs(5)).map_err(|_| ("storage_error", "Could not initialize tournament storage.".into()))?;
+    Ok(connection)
+}
+
+fn load_tournament(connection: &Connection, tournament_id: i64) -> Result<Option<TournamentRow>, (&'static str, String)> {
+    connection.query_row(
+        "SELECT id,status,format,rounds,completed_rounds,hands,initial_stack,small_blind,big_blind,seed,created_at,finished_at,failure_message FROM tournaments WHERE id=?1",
+        [tournament_id],
+        |row| Ok(TournamentRow {
+            id: row.get(0)?,
+            status: row.get(1)?,
+            format: row.get(2)?,
+            rounds: row.get(3)?,
+            completed_rounds: row.get(4)?,
+            hands: row.get(5)?,
+            initial_stack: row.get(6)?,
+            small_blind: row.get(7)?,
+            big_blind: row.get(8)?,
+            seed: row.get(9)?,
+            created_at: row.get(10)?,
+            finished_at: row.get(11)?,
+            failure_message: row.get(12)?,
+        }),
+    )
+    .optional()
+    .map_err(|_| ("storage_error", "Could not read tournament.".into()))
+}
+
+fn load_tournament_entrants(connection: &Connection, tournament_id: i64) -> Result<Vec<TournamentEntrant>, (&'static str, String)> {
+    let mut statement = connection
+        .prepare("SELECT player_id,bot_id,name FROM tournament_entrants WHERE tournament_id=?1 ORDER BY entrant_order ASC")
+        .map_err(|_| ("storage_error", "Could not read tournament entrants.".into()))?;
+    let rows = statement
+        .query_map([tournament_id], |row| Ok(TournamentEntrant { player_id: row.get(0)?, bot_id: row.get(1)?, name: row.get(2)? }))
+        .map_err(|_| ("storage_error", "Could not read tournament entrants.".into()))?;
+    let mut entrants = Vec::new();
+    for row in rows {
+        entrants.push(row.map_err(|_| ("storage_error", "Could not read tournament entrants.".into()))?);
+    }
+    Ok(entrants)
+}
+
+fn load_tournament_pairings(connection: &Connection, tournament_id: i64, before_round: Option<u32>) -> Result<Vec<TournamentPairingRow>, (&'static str, String)> {
+    let before_round: Option<i64> = before_round.map(i64::from);
+    let mut statement = connection
+        .prepare("SELECT tp.round_number,tp.board_number,tp.player_a_id,tp.player_b_id,tp.bye_player_id,tp.match_id,tp.game_id,CASE WHEN tp.bye_player_id IS NOT NULL THEN 'bye' WHEN g.status IS NOT NULL THEN g.status ELSE tp.status END FROM tournament_pairings tp LEFT JOIN games g ON g.id=tp.game_id WHERE tp.tournament_id=?1 AND (?2 IS NULL OR tp.round_number < ?2) ORDER BY tp.round_number ASC,tp.board_number ASC")
+        .map_err(|_| ("storage_error", "Could not read tournament pairings.".into()))?;
+    let rows = statement
+        .query_map(params![tournament_id, before_round], |row| Ok(TournamentPairingRow {
+            round_number: row.get(0)?,
+            board_number: row.get(1)?,
+            player_a_id: row.get(2)?,
+            player_b_id: row.get(3)?,
+            bye_player_id: row.get(4)?,
+            match_id: row.get(5)?,
+            game_id: row.get(6)?,
+            status: row.get(7)?,
+        }))
+        .map_err(|_| ("storage_error", "Could not read tournament pairings.".into()))?;
+    let mut pairings = Vec::new();
+    for row in rows {
+        pairings.push(row.map_err(|_| ("storage_error", "Could not read tournament pairings.".into()))?);
+    }
+    Ok(pairings)
+}
+
+fn pairing_decided(status: &str) -> bool {
+    status == "completed" || status == "stopped"
+}
+
+fn calculate_tournament_standings(
+    connection: &Connection,
+    entrants: &[TournamentEntrant],
+    pairings: &[TournamentPairingRow],
+) -> Result<Vec<TournamentStanding>, (&'static str, String)> {
+    let mut standings: Vec<TournamentStanding> = entrants
+        .iter()
+        .cloned()
+        .map(|entry| TournamentStanding { entry, played: 0, wins: 0, losses: 0, draws: 0, byes: 0, points2: 0, buchholz2: 0, net_chips: 0 })
+        .collect();
+    let index: HashMap<i64, usize> = entrants.iter().enumerate().map(|(position, entrant)| (entrant.player_id, position)).collect();
+    for pairing in pairings {
+        if let Some(bye_player) = pairing.bye_player_id {
+            if let Some(&position) = index.get(&bye_player) {
+                standings[position].byes += 1;
+                standings[position].points2 += 2;
+            }
+            continue;
+        }
+        let (Some(player_a_id), Some(player_b_id)) = (Some(pairing.player_a_id), pairing.player_b_id) else { continue; };
+        let (Some(&position_a), Some(&position_b)) = (index.get(&player_a_id), index.get(&player_b_id)) else { continue; };
+        if let Some(game_id) = pairing.game_id {
+            let mut statement = connection
+                .prepare("SELECT player_id,final_stack-starting_stack FROM game_players WHERE game_id=?1 AND final_stack IS NOT NULL")
+                .map_err(|_| ("storage_error", "Could not read tournament chip results.".into()))?;
+            let rows = statement
+                .query_map([game_id], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))
+                .map_err(|_| ("storage_error", "Could not read tournament chip results.".into()))?;
+            for row in rows {
+                let (player_id, delta) = row.map_err(|_| ("storage_error", "Could not read tournament chip results.".into()))?;
+                if player_id == player_a_id {
+                    standings[position_a].net_chips += delta;
+                } else if player_id == player_b_id {
+                    standings[position_b].net_chips += delta;
+                }
+            }
+        }
+        if !pairing_decided(&pairing.status) {
+            continue;
+        }
+        let Some(game_id) = pairing.game_id else { continue; };
+        let winners: HashSet<i64> = game_winners(connection, game_id, &pairing.status, "Could not read tournament results.")?
+            .iter()
+            .filter_map(|winner| winner.get("player_id").and_then(Value::as_str).and_then(|value| value.parse::<i64>().ok()))
+            .collect();
+        if winners.is_empty() {
+            continue;
+        }
+        standings[position_a].played += 1;
+        standings[position_b].played += 1;
+        let a_won = winners.contains(&player_a_id);
+        let b_won = winners.contains(&player_b_id);
+        if a_won && b_won {
+            standings[position_a].draws += 1;
+            standings[position_b].draws += 1;
+            standings[position_a].points2 += 1;
+            standings[position_b].points2 += 1;
+        } else if a_won {
+            standings[position_a].wins += 1;
+            standings[position_a].points2 += 2;
+            standings[position_b].losses += 1;
+        } else if b_won {
+            standings[position_b].wins += 1;
+            standings[position_b].points2 += 2;
+            standings[position_a].losses += 1;
+        }
+    }
+    let points: Vec<i64> = standings.iter().map(|standing| standing.points2).collect();
+    for pairing in pairings {
+        if pairing.bye_player_id.is_some() || !pairing_decided(&pairing.status) {
+            continue;
+        }
+        let (Some(player_b_id), Some(game_id)) = (pairing.player_b_id, pairing.game_id) else { continue; };
+        let (Some(&position_a), Some(&position_b)) = (index.get(&pairing.player_a_id), index.get(&player_b_id)) else { continue; };
+        if game_id <= 0 {
+            continue;
+        }
+        let add_b = points[position_b];
+        standings[position_a].buchholz2 += add_b;
+        let add_a = points[position_a];
+        standings[position_b].buchholz2 += add_a;
+    }
+    standings.sort_by(|left, right| {
+        right
+            .points2
+            .cmp(&left.points2)
+            .then(right.buchholz2.cmp(&left.buchholz2))
+            .then(right.wins.cmp(&left.wins))
+            .then(right.net_chips.cmp(&left.net_chips))
+            .then_with(|| left.entry.bot_id.to_ascii_lowercase().cmp(&right.entry.bot_id.to_ascii_lowercase()))
+            .then_with(|| left.entry.player_id.cmp(&right.entry.player_id))
+    });
+    Ok(standings)
+}
+
+fn build_pairing_history(pairings: &[TournamentPairingRow]) -> PairingHistory {
+    let mut history = PairingHistory::default();
+    for pairing in pairings {
+        if let Some(bye_player) = pairing.bye_player_id {
+            *history.byes.entry(bye_player).or_default() += 1;
+        }
+        if let Some(player_b_id) = pairing.player_b_id {
+            let player_a_id = pairing.player_a_id;
+            let key = if player_a_id < player_b_id { (player_a_id, player_b_id) } else { (player_b_id, player_a_id) };
+            let entry = history.meetings.entry(key).or_insert((0, 0));
+            entry.0 += 1;
+            entry.1 = entry.1.max(pairing.round_number);
+            *history.seat0.entry(player_a_id).or_default() += 1;
+        }
+    }
+    history
+}
+
+fn cmp_pairing_cost(left: &PairingCost, right: &PairingCost) -> std::cmp::Ordering {
+    left.rematches
+        .cmp(&right.rematches)
+        .then(left.recent.cmp(&right.recent))
+        .then(left.gap_sum.cmp(&right.gap_sum))
+        .then(left.gap_max.cmp(&right.gap_max))
+        .then(left.rank_gap.cmp(&right.rank_gap))
+        .then_with(|| left.pairs.cmp(&right.pairs))
+}
+
+fn pairing_cost(pairs: &[(usize, usize)], standings: &[TournamentStanding], history: &PairingHistory, round: u32) -> PairingCost {
+    let mut cost = PairingCost { rematches: 0, recent: 0, gap_sum: 0, gap_max: 0, rank_gap: 0, pairs: pairs.to_vec() };
+    for &(left, right) in pairs {
+        let left_id = standings[left].entry.player_id;
+        let right_id = standings[right].entry.player_id;
+        let key = if left_id < right_id { (left_id, right_id) } else { (right_id, left_id) };
+        if let Some(&(meetings, last_round)) = history.meetings.get(&key) {
+            cost.rematches += u64::from(meetings);
+            if last_round > 0 {
+                let distance = round.saturating_sub(last_round).max(1) as u64;
+                cost.recent += 1_000u64.saturating_sub(distance);
+            }
+        }
+        let gap = (standings[left].points2 - standings[right].points2).abs();
+        cost.gap_sum += gap;
+        cost.gap_max = cost.gap_max.max(gap);
+        cost.rank_gap += (left as i64 - right as i64).abs();
+    }
+    cost
+}
+
+fn search_swiss_matchings(
+    remaining: Vec<usize>,
+    current: &mut Vec<(usize, usize)>,
+    standings: &[TournamentStanding],
+    history: &PairingHistory,
+    round: u32,
+    best: &mut Option<(PairingCost, Vec<(usize, usize)>)>,
+) {
+    if remaining.is_empty() {
+        let cost = pairing_cost(current, standings, history, round);
+        if best.as_ref().map_or(true, |(best_cost, _)| cmp_pairing_cost(&cost, best_cost).is_lt()) {
+            *best = Some((cost, current.clone()));
+        }
+        return;
+    }
+    let first = remaining[0];
+    for position in 1..remaining.len() {
+        let second = remaining[position];
+        let mut next = Vec::with_capacity(remaining.len() - 2);
+        for (index, &value) in remaining.iter().enumerate() {
+            if index != 0 && index != position {
+                next.push(value);
+            }
+        }
+        current.push((first, second));
+        search_swiss_matchings(next, current, standings, history, round, best);
+        current.pop();
+    }
+}
+
+fn best_swiss_matching(standings: &[TournamentStanding], history: &PairingHistory, round: u32, indices: Vec<usize>) -> Vec<(usize, usize)> {
+    if indices.len() <= 12 {
+        let mut best = None;
+        let mut current = Vec::new();
+        search_swiss_matchings(indices, &mut current, standings, history, round, &mut best);
+        return best.map(|(_, pairs)| pairs).unwrap_or_default();
+    }
+    let mut remaining = indices;
+    let mut pairs = Vec::new();
+    while remaining.len() >= 2 {
+        let first = remaining.remove(0);
+        let mut best_position = 0;
+        let mut best_cost = None;
+        for (position, &candidate) in remaining.iter().enumerate() {
+            let cost = pairing_cost(&[(first, candidate)], standings, history, round);
+            if best_cost.as_ref().map_or(true, |current: &PairingCost| cmp_pairing_cost(&cost, current).is_lt()) {
+                best_position = position;
+                best_cost = Some(cost);
+            }
+        }
+        let second = remaining.remove(best_position);
+        pairs.push((first, second));
+    }
+    pairs
+}
+
+fn pair_swiss_round(standings: &[TournamentStanding], history: &PairingHistory, round: u32) -> Vec<SwissMatchup> {
+    if standings.len() < 2 {
+        return Vec::new();
+    }
+    let bye_index = if standings.len() % 2 == 1 {
+        let min_byes = standings.iter().map(|standing| history.byes.get(&standing.entry.player_id).copied().unwrap_or(0)).min().unwrap_or(0);
+        standings.iter().enumerate().rev().find(|(_, standing)| history.byes.get(&standing.entry.player_id).copied().unwrap_or(0) == min_byes).map(|(index, _)| index)
+    } else {
+        None
+    };
+    let indices: Vec<usize> = (0..standings.len()).filter(|index| Some(*index) != bye_index).collect();
+    let matching = best_swiss_matching(standings, history, round, indices);
+    let mut scheduled: Vec<(String, String, i64, i64)> = Vec::new();
+    for (left, right) in matching {
+        let left_entry = &standings[left].entry;
+        let right_entry = &standings[right].entry;
+        let left_seat0 = history.seat0.get(&left_entry.player_id).copied().unwrap_or(0);
+        let right_seat0 = history.seat0.get(&right_entry.player_id).copied().unwrap_or(0);
+        let left_first = (left_seat0, left_entry.bot_id.as_str()) <= (right_seat0, right_entry.bot_id.as_str());
+        let (player_a, player_b) = if left_first {
+            ((left_entry.bot_id.clone(), left_entry.name.clone(), left_entry.player_id), right_entry)
+        } else {
+            ((right_entry.bot_id.clone(), right_entry.name.clone(), right_entry.player_id), left_entry)
+        };
+        scheduled.push((player_a.0, player_b.bot_id.clone(), player_a.2, player_b.player_id));
+    }
+    scheduled.sort_by(|left, right| left.0.cmp(&right.0).then(left.1.cmp(&right.1)));
+    let mut matchups: Vec<SwissMatchup> = scheduled
+        .into_iter()
+        .map(|(_, _, player_a, player_b)| SwissMatchup { player_a, player_b: Some(player_b) })
+        .collect();
+    if let Some(index) = bye_index {
+        matchups.push(SwissMatchup { player_a: standings[index].entry.player_id, player_b: None });
+    }
+    matchups
+}
+
+fn tournament_entrants_json(entrants: &[TournamentEntrant]) -> Vec<Value> {
+    entrants
+        .iter()
+        .map(|entrant| json!({"player_id": entrant.player_id.to_string(), "bot_id": entrant.bot_id, "name": entrant.name}))
+        .collect()
+}
+
+fn tournament_standings_json(standings: &[TournamentStanding]) -> Vec<Value> {
+    standings
+        .iter()
+        .map(|standing| json!({
+            "player_id": standing.entry.player_id.to_string(),
+            "bot_id": standing.entry.bot_id,
+            "name": standing.entry.name,
+            "played": standing.played,
+            "wins": standing.wins,
+            "losses": standing.losses,
+            "draws": standing.draws,
+            "byes": standing.byes,
+            "points": standing.points2 as f64 / 2.0,
+            "buchholz": standing.buchholz2 as f64 / 2.0,
+            "net_chips": standing.net_chips.to_string(),
+        }))
+        .collect()
+}
+
+fn tournament_pairings_json(connection: &Connection, entrants: &[TournamentEntrant], pairings: &[TournamentPairingRow]) -> Result<Vec<Value>, (&'static str, String)> {
+    let names: HashMap<i64, String> = entrants.iter().map(|entrant| (entrant.player_id, entrant.name.clone())).collect();
+    let bots: HashMap<i64, String> = entrants.iter().map(|entrant| (entrant.player_id, entrant.bot_id.clone())).collect();
+    let mut output = Vec::new();
+    for pairing in pairings {
+        let a_name = names.get(&pairing.player_a_id).cloned().unwrap_or_else(|| format!("Player {}", pairing.player_a_id));
+        let b_name = pairing.player_b_id.and_then(|id| names.get(&id).cloned()).unwrap_or_default();
+        let winner_ids: Vec<i64> = if let (Some(game_id), true) = (pairing.game_id, pairing_decided(&pairing.status)) {
+            game_winners(connection, game_id, &pairing.status, "Could not read tournament results.")?
+                .iter()
+                .filter_map(|winner| winner.get("player_id").and_then(Value::as_str).and_then(|value| value.parse::<i64>().ok()))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let result = if pairing.bye_player_id.is_some() {
+            format!("{a_name} received a bye")
+        } else if pairing_decided(&pairing.status) {
+            if winner_ids.is_empty() {
+                "No winner".to_string()
+            } else if winner_ids.len() > 1 {
+                "Draw".to_string()
+            } else if winner_ids.first() == Some(&pairing.player_a_id) {
+                format!("{a_name} beat {b_name}")
+            } else {
+                format!("{b_name} beat {a_name}")
+            }
+        } else if pairing.status == "failed" {
+            "Game failed".to_string()
+        } else if pairing.status == "running" {
+            "In progress".to_string()
+        } else {
+            "Queued".to_string()
+        };
+        output.push(json!({
+            "round": pairing.round_number,
+            "board": pairing.board_number,
+            "player_a": {"player_id": pairing.player_a_id.to_string(), "bot_id": bots.get(&pairing.player_a_id), "name": a_name},
+            "player_b": pairing.player_b_id.map(|id| json!({"player_id": id.to_string(), "bot_id": bots.get(&id), "name": names.get(&id)})),
+            "bye": pairing.bye_player_id.is_some(),
+            "match_id": pairing.match_id.map(|value| value.to_string()),
+            "game_id": pairing.game_id.map(|value| value.to_string()),
+            "status": pairing.status,
+            "winner_ids": winner_ids.iter().map(|id| id.to_string()).collect::<Vec<_>>(),
+            "result": result,
+        }));
+    }
+    Ok(output)
+}
+
+fn tournament_value(connection: &Connection, row: &TournamentRow, include_pairings: bool) -> Result<Value, (&'static str, String)> {
+    let entrants = load_tournament_entrants(connection, row.id)?;
+    let pairings = load_tournament_pairings(connection, row.id, None)?;
+    let standings = calculate_tournament_standings(connection, &entrants, &pairings)?;
+    let games: Vec<&TournamentPairingRow> = pairings.iter().filter(|pairing| pairing.player_b_id.is_some()).collect();
+    let games_completed = games.iter().filter(|pairing| pairing_decided(&pairing.status)).count();
+    let games_running = games.iter().filter(|pairing| pairing.status == "running").count();
+    let mut value = json!({
+        "tournament_id": row.id.to_string(),
+        "status": row.status,
+        "format": row.format,
+        "mode": "heads_up",
+        "rounds": row.rounds,
+        "completed_rounds": row.completed_rounds,
+        "hands": row.hands,
+        "initial_stack": row.initial_stack.to_string(),
+        "small_blind": row.small_blind.to_string(),
+        "big_blind": row.big_blind.to_string(),
+        "created_at": row.created_at,
+        "finished_at": row.finished_at,
+        "failure": row.failure_message,
+        "entrant_count": entrants.len(),
+        "entrants": tournament_entrants_json(&entrants),
+        "standings": tournament_standings_json(&standings),
+        "games_total": games.len(),
+        "games_completed": games_completed,
+        "games_running": games_running,
+    });
+    if include_pairings {
+        value["pairings"] = Value::Array(tournament_pairings_json(connection, &entrants, &pairings)?);
+    }
+    Ok(value)
+}
+
+fn list_tournaments(path: &str, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let limit = payload.get("limit").and_then(Value::as_u64).unwrap_or(50).clamp(1, MAX_LIMIT as u64) as u32;
+    let offset = payload.get("offset").and_then(Value::as_u64).unwrap_or(0).min(1_000_000);
+    let status = payload.get("status").and_then(Value::as_str);
+    let connection = tournament_db(path)?;
+    let ids = {
+        let mut statement = connection
+            .prepare("SELECT id FROM tournaments WHERE (?1 IS NULL OR status=?1) ORDER BY created_at DESC,id DESC LIMIT ?2 OFFSET ?3")
+            .map_err(|_| ("storage_error", "Could not list tournaments.".into()))?;
+        let rows = statement
+            .query_map(params![status, limit, offset], |row| row.get::<_, i64>(0))
+            .map_err(|_| ("storage_error", "Could not list tournaments.".into()))?;
+        let mut ids = Vec::new();
+        for row in rows {
+            ids.push(row.map_err(|_| ("storage_error", "Could not list tournaments.".into()))?);
+        }
+        ids
+    };
+    let mut tournaments = Vec::new();
+    for id in &ids {
+        let row = load_tournament(&connection, *id)?.ok_or(("storage_error", "Could not list tournaments.".into()))?;
+        tournaments.push(tournament_value(&connection, &row, false)?);
+    }
+    let next_offset = if ids.len() == limit as usize { Some(offset + u64::from(limit)) } else { None };
+    Ok(json!({"tournaments": tournaments, "limit": limit, "next_offset": next_offset}))
+}
+
+fn get_tournament(path: &str, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let id = payload
+        .get("tournament_id")
+        .and_then(Value::as_str)
+        .and_then(|value| value.parse::<i64>().ok())
+        .ok_or(("invalid_request", "tournament_id must be a decimal string.".into()))?;
+    let connection = tournament_db(path)?;
+    let row = load_tournament(&connection, id)?.ok_or(("not_found", "Tournament not found.".into()))?;
+    Ok(json!({"tournament": tournament_value(&connection, &row, true)?}))
+}
+
+fn optional_decimal(payload: &Value, key: &str, default: u64) -> Result<u64, (&'static str, String)> {
+    match payload.get(key) {
+        None | Some(Value::Null) => Ok(default),
+        Some(Value::String(value)) => value.parse::<u64>().map_err(|_| ("invalid_request", format!("{key} must be an unsigned decimal string."))),
+        _ => Err(("invalid_request", format!("{key} must be an unsigned decimal string."))),
+    }
+}
+
+fn create_tournament(state: &AppState, payload: &Value) -> Result<Value, (&'static str, String)> {
+    let format = payload
+        .get("format")
+        .or_else(|| payload.get("type"))
+        .and_then(Value::as_str)
+        .unwrap_or("swiss")
+        .trim()
+        .to_ascii_lowercase();
+    if format != "swiss" {
+        return Err(("invalid_request", "Only Swiss tournaments are supported right now.".into()));
+    }
+    let rounds = match payload.get("rounds") {
+        None | Some(Value::Null) => TOURNAMENT_DEFAULT_ROUNDS,
+        Some(value) => value.as_u64().filter(|value| *value >= 1 && *value <= 100).ok_or(("invalid_request", "rounds must be a whole number from 1 to 100.".into()))? as u32,
+    };
+    let selected: Vec<BotSpec> = match payload.get("bot_ids") {
+        None | Some(Value::Null) => state.bots.as_ref().clone(),
+        Some(Value::Array(items)) if items.is_empty() => state.bots.as_ref().clone(),
+        Some(Value::Array(items)) => {
+            let mut selected = Vec::new();
+            let mut unique = HashSet::new();
+            for item in items {
+                let id = item.as_str().ok_or(("invalid_request", "Bot IDs must be strings.".into()))?;
+                if !unique.insert(id) {
+                    return Err(("invalid_request", "Bot IDs must be unique.".into()));
+                }
+                selected.push(state.bots.iter().find(|bot| bot.id == id).cloned().ok_or(("unknown_bot", format!("Bot '{id}' is not registered.")))?);
+            }
+            selected
+        }
+        _ => return Err(("invalid_request", "bot_ids must be an array.".into())),
+    };
+    if selected.len() < 2 {
+        return Err(("invalid_request", "At least two bots are required to start a tournament.".into()));
+    }
+    if selected.iter().map(|bot| bot.player_id).collect::<HashSet<_>>().len() != selected.len() {
+        return Err(("invalid_registry", "Registered bot player IDs must be unique.".into()));
+    }
+    let hands = match payload.get("hands") {
+        None | Some(Value::Null) => TOURNAMENT_DEFAULT_HANDS,
+        Some(value) => value.as_u64().filter(|value| *value >= 1 && *value <= 100_000).ok_or(("invalid_request", "hands must be between 1 and 100000.".into()))? as u32,
+    };
+    let initial = optional_decimal(payload, "initial_stack", 200)?;
+    let small = optional_decimal(payload, "small_blind", 1)?;
+    let big = optional_decimal(payload, "big_blind", 2)?;
+    if initial == 0 || small == 0 || big < small {
+        return Err(("invalid_request", "Stack and blinds must be positive, and big blind must be at least the small blind.".into()));
+    }
+    let seed = match payload.get("seed") {
+        None | Some(Value::Null) => (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos() as u64).max(1),
+        Some(Value::String(value)) => value.parse::<u64>().map_err(|_| ("invalid_request", "seed must be an unsigned decimal string.".into()))?,
+        _ => return Err(("invalid_request", "seed must be an unsigned decimal string.".into())),
+    };
+    let max_offset = u64::from(rounds).saturating_mul(1_000).saturating_add(1_000);
+    if initial > i64::MAX as u64
+        || small > i64::MAX as u64
+        || big > i64::MAX as u64
+        || seed > (i64::MAX as u64).saturating_sub(max_offset)
+        || selected.iter().any(|bot| bot.player_id > i64::MAX as u64)
+    {
+        return Err(("invalid_request", "IDs, seed, blinds, and stack must fit SQLite's signed 64-bit storage.".into()));
+    }
+    let mut connection = tournament_db(&state.db_path)?;
+    let tx = connection.transaction().map_err(|_| ("storage_error", "Could not create tournament.".into()))?;
+    tx.execute(
+        "INSERT INTO tournaments(status,format,rounds,hands,initial_stack,small_blind,big_blind,seed,created_at) VALUES('queued',?1,?2,?3,?4,?5,?6,?7,unixepoch())",
+        params![format, i64::from(rounds), i64::from(hands), initial as i64, small as i64, big as i64, seed as i64],
+    )
+    .map_err(|_| ("storage_error", "Could not create tournament.".into()))?;
+    let tournament_id = tx.last_insert_rowid();
+    for (index, bot) in selected.iter().enumerate() {
+        tx.execute(
+            "INSERT INTO tournament_entrants(tournament_id,player_id,bot_id,name,entrant_order) VALUES(?1,?2,?3,?4,?5)",
+            params![tournament_id, bot.player_id as i64, bot.id, bot.name, index as i64],
+        )
+        .map_err(|_| ("storage_error", "Could not create tournament.".into()))?;
+    }
+    tx.commit().map_err(|_| ("storage_error", "Could not create tournament.".into()))?;
+    drop(connection);
+    let thread_state = state.clone();
+    thread::spawn(move || run_tournament(thread_state, tournament_id));
+    broadcast_tournament_changed(state, tournament_id);
+    Ok(json!({"accepted": true, "tournament_id": tournament_id.to_string(), "status": "queued"}))
+}
+
+fn broadcast_tournament_changed(state: &AppState, tournament_id: i64) {
+    let _ = state.events.send(json!({"protocol_version": 1, "type": "tournaments.changed", "tournament_id": tournament_id.to_string()}));
+}
+
+fn run_tournament(state: AppState, tournament_id: i64) {
+    if let Err(message) = run_tournament_inner(&state, tournament_id) {
+        eprintln!("admin-bff: tournament {tournament_id} failed: {message}");
+        if let Ok(connection) = tournament_db(&state.db_path) {
+            let _ = connection.execute(
+                "UPDATE tournaments SET status='failed',finished_at=COALESCE(finished_at,unixepoch()),failure_message=?1 WHERE id=?2 AND status!='completed'",
+                params![message, tournament_id],
+            );
+        }
+        broadcast_tournament_changed(&state, tournament_id);
+    }
+}
+
+fn run_tournament_inner(state: &AppState, tournament_id: i64) -> Result<(), String> {
+    let connection = tournament_db(&state.db_path).map_err(|(_, message)| message)?;
+    connection
+        .execute("UPDATE tournaments SET status='running',failure_message=NULL WHERE id=?1", [tournament_id])
+        .map_err(|_| "Could not start tournament.".to_string())?;
+    let row = load_tournament(&connection, tournament_id).map_err(|(_, message)| message)?.ok_or_else(|| "Tournament not found.".to_string())?;
+    let entrants = load_tournament_entrants(&connection, tournament_id).map_err(|(_, message)| message)?;
+    let entrants_by_player: HashMap<i64, TournamentEntrant> = entrants.iter().cloned().map(|entrant| (entrant.player_id, entrant)).collect();
+    drop(connection);
+    broadcast_tournament_changed(state, tournament_id);
+    for round in 1..=row.rounds {
+        let connection = tournament_db(&state.db_path).map_err(|(_, message)| message)?;
+        let prior_pairings = load_tournament_pairings(&connection, tournament_id, Some(round)).map_err(|(_, message)| message)?;
+        let standings = calculate_tournament_standings(&connection, &entrants, &prior_pairings).map_err(|(_, message)| message)?;
+        let history = build_pairing_history(&prior_pairings);
+        let matchups = pair_swiss_round(&standings, &history, round);
+        drop(connection);
+        {
+            let mut connection = tournament_db(&state.db_path).map_err(|(_, message)| message)?;
+            let tx = connection.transaction().map_err(|_| "Could not save tournament round.".to_string())?;
+            for (index, matchup) in matchups.iter().enumerate() {
+                let is_bye = matchup.player_b.is_none();
+                tx.execute(
+                    "INSERT INTO tournament_pairings(tournament_id,round_number,board_number,player_a_id,player_b_id,bye_player_id,status) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                    params![
+                        tournament_id,
+                        i64::from(round),
+                        (index + 1) as i64,
+                        matchup.player_a,
+                        matchup.player_b,
+                        is_bye.then_some(matchup.player_a),
+                        if is_bye { "bye" } else { "queued" }
+                    ],
+                )
+                .map_err(|_| "Could not save tournament round.".to_string())?;
+            }
+            tx.commit().map_err(|_| "Could not save tournament round.".to_string())?;
+        }
+        let mut game_ids = Vec::new();
+        for (index, matchup) in matchups.iter().enumerate() {
+            let Some(player_b) = matchup.player_b else { continue; };
+            let player_a_entrant = entrants_by_player.get(&matchup.player_a).ok_or_else(|| "Tournament entrant is missing.".to_string())?;
+            let player_b_entrant = entrants_by_player.get(&player_b).ok_or_else(|| "Tournament entrant is missing.".to_string())?;
+            let match_id = create_single_game_match(&state.db_path).map_err(|(_, message)| message)?;
+            let seed = (row.seed as u64)
+                .checked_add(u64::from(round - 1).saturating_mul(1_000))
+                .and_then(|value| value.checked_add(index as u64))
+                .ok_or_else(|| "Tournament seed is out of range.".to_string())?;
+            let result = create_game(
+                state,
+                &json!({
+                    "bot_ids": [player_a_entrant.bot_id, player_b_entrant.bot_id],
+                    "hands": row.hands,
+                    "initial_stack": row.initial_stack.to_string(),
+                    "small_blind": row.small_blind.to_string(),
+                    "big_blind": row.big_blind.to_string(),
+                    "seed": seed.to_string(),
+                    "match_id": match_id.to_string(),
+                }),
+            )
+            .map_err(|(_, message)| message)?;
+            let game_id: i64 = result["game_id"].as_str().and_then(|value| value.parse().ok()).ok_or_else(|| "Could not create tournament game.".to_string())?;
+            let connection = tournament_db(&state.db_path).map_err(|(_, message)| message)?;
+            connection
+                .execute(
+                    "UPDATE tournament_pairings SET match_id=?1,game_id=?2,status='queued' WHERE tournament_id=?3 AND round_number=?4 AND board_number=?5",
+                    params![match_id, game_id, tournament_id, i64::from(round), (index + 1) as i64],
+                )
+                .map_err(|_| "Could not save tournament pairing.".to_string())?;
+            game_ids.push(game_id);
+        }
+        broadcast_tournament_changed(state, tournament_id);
+        loop {
+            let connection = tournament_db(&state.db_path).map_err(|(_, message)| message)?;
+            let mut pending = false;
+            let mut failure = None;
+            for game_id in &game_ids {
+                let result: Option<(String, Option<String>)> = connection
+                    .query_row("SELECT status,failure_message FROM games WHERE id=?1", [game_id], |row| Ok((row.get(0)?, row.get(1)?)))
+                    .optional()
+                    .map_err(|_| "Could not read tournament game status.".to_string())?;
+                match result {
+                    Some((status, message)) => {
+                        if status == "failed" {
+                            failure = Some(message.unwrap_or_else(|| "A tournament game failed.".into()));
+                            break;
+                        }
+                        if status != "completed" && status != "stopped" {
+                            pending = true;
+                        }
+                    }
+                    None => {
+                        failure = Some("A tournament game disappeared from storage.".into());
+                        break;
+                    }
+                }
+            }
+            if let Some(failure) = failure {
+                return Err(failure);
+            }
+            if !pending {
+                break;
+            }
+            thread::sleep(Duration::from_millis(75));
+        }
+        let connection = tournament_db(&state.db_path).map_err(|(_, message)| message)?;
+        connection
+            .execute("UPDATE tournaments SET completed_rounds=?1 WHERE id=?2", params![i64::from(round), tournament_id])
+            .map_err(|_| "Could not update tournament progress.".to_string())?;
+        broadcast_tournament_changed(state, tournament_id);
+    }
+    let connection = tournament_db(&state.db_path).map_err(|(_, message)| message)?;
+    connection
+        .execute("UPDATE tournaments SET status='completed',completed_rounds=rounds,finished_at=unixepoch() WHERE id=?1", [tournament_id])
+        .map_err(|_| "Could not complete tournament.".to_string())?;
+    broadcast_tournament_changed(state, tournament_id);
+    Ok(())
+}
+
 fn decimal(payload:&Value,key:&str)->Result<u64,(&'static str,String)>{ payload.get(key).and_then(Value::as_str).and_then(|value|value.parse().ok()).ok_or(("invalid_request",format!("{key} must be an unsigned decimal string."))) }
 
 fn bot_type(bot:&BotSpec)->String{let mut hasher=DefaultHasher::new();bot.program.hash(&mut hasher);bot.args.hash(&mut hasher);format!("type-{:016x}",hasher.finish())}
@@ -1765,6 +2586,8 @@ mod tests {
         }
         let listed = list_matches(&path_str, &json!({})).unwrap();
         let games = listed["matches"][0]["games"].as_array().unwrap();
+        assert_eq!(games[0]["small_blind"], json!("1"));
+        assert_eq!(games[0]["big_blind"], json!("2"));
         assert_eq!(games[0]["winners"], json!([{"player_id":"101","name":"Calling Station A"}]));
         assert_eq!(games[1]["winners"], json!([{"player_id":"101","name":"Calling Station A"},{"player_id":"102","name":"Calling Station B"}]));
         assert_eq!(games[2]["winners"], json!([]));
@@ -2775,5 +3598,114 @@ done"#,
         assert_eq!(game["game"]["completed_hands"], json!(1));
         assert_eq!(list_hands(&state.db_path, &json!({"game_id": game_id})).unwrap()["hands"].as_array().unwrap().len(), 1);
         let _ = std::fs::remove_file(&state.db_path);
+    }
+
+    fn tournament_standing_fixture(player_id: i64, bot_id: &str, name: &str, points2: i64) -> TournamentStanding {
+        TournamentStanding {
+            entry: TournamentEntrant { player_id, bot_id: bot_id.into(), name: name.into() },
+            played: 0,
+            wins: 0,
+            losses: 0,
+            draws: 0,
+            byes: 0,
+            points2,
+            buchholz2: 0,
+            net_chips: 0,
+        }
+    }
+
+    #[test]
+    fn swiss_pairing_assigns_byes_and_avoids_rematches() {
+        let standings = vec![
+            tournament_standing_fixture(1, "bot-a", "Bot A", 0),
+            tournament_standing_fixture(2, "bot-b", "Bot B", 0),
+            tournament_standing_fixture(3, "bot-c", "Bot C", 0),
+        ];
+        let empty_history = PairingHistory::default();
+        let first_round = pair_swiss_round(&standings, &empty_history, 1);
+        assert_eq!(first_round.len(), 2);
+        assert_eq!((first_round[0].player_a, first_round[0].player_b), (1, Some(2)));
+        assert_eq!((first_round[1].player_a, first_round[1].player_b), (3, None));
+
+        let prior = vec![
+            TournamentPairingRow { round_number: 1, board_number: 1, player_a_id: 1, player_b_id: Some(2), bye_player_id: None, match_id: Some(1), game_id: Some(1), status: "completed".into() },
+            TournamentPairingRow { round_number: 1, board_number: 2, player_a_id: 3, player_b_id: None, bye_player_id: Some(3), match_id: None, game_id: None, status: "bye".into() },
+        ];
+        let history = build_pairing_history(&prior);
+        let second_round = pair_swiss_round(&standings, &history, 2);
+        assert_eq!(second_round.len(), 2);
+        assert_eq!((second_round[0].player_a, second_round[0].player_b), (3, Some(1)));
+        assert_eq!((second_round[1].player_a, second_round[1].player_b), (2, None));
+
+        let four = vec![
+            tournament_standing_fixture(1, "bot-a", "Bot A", 2),
+            tournament_standing_fixture(2, "bot-b", "Bot B", 0),
+            tournament_standing_fixture(3, "bot-c", "Bot C", 2),
+            tournament_standing_fixture(4, "bot-d", "Bot D", 0),
+        ];
+        let prior_four = vec![
+            TournamentPairingRow { round_number: 1, board_number: 1, player_a_id: 1, player_b_id: Some(2), bye_player_id: None, match_id: Some(1), game_id: Some(1), status: "completed".into() },
+            TournamentPairingRow { round_number: 1, board_number: 2, player_a_id: 3, player_b_id: Some(4), bye_player_id: None, match_id: Some(2), game_id: Some(2), status: "completed".into() },
+        ];
+        let history_four = build_pairing_history(&prior_four);
+        let round_two = pair_swiss_round(&four, &history_four, 2);
+        assert_eq!(round_two.len(), 2);
+        let mut pairs: Vec<(i64, i64)> = round_two.iter().filter_map(|matchup| matchup.player_b.map(|player_b| (matchup.player_a.min(player_b), matchup.player_a.max(player_b)))).collect();
+        pairs.sort();
+        let mut players: Vec<i64> = round_two.iter().flat_map(|matchup| std::iter::once(matchup.player_a).chain(matchup.player_b)).collect();
+        players.sort();
+        assert_eq!(players, vec![1, 2, 3, 4]);
+        assert!(pairs.iter().all(|pair| *pair != (1, 2) && *pair != (3, 4)));
+    }
+
+    #[test]
+    fn tournament_standings_count_wins_byes_net_chips_and_buchholz() {
+        let path = temp_store("tournament-standings");
+        ensure_tournament_schema(&path).unwrap();
+        {
+            let connection = Connection::open(&path).unwrap();
+            connection.execute("INSERT INTO players(id,name,created_at) VALUES(1,'Bot A',1),(2,'Bot B',1),(3,'Bot C',1)", []).unwrap();
+            connection.execute("INSERT INTO matches(status,requested_games,created_at,finished_at) VALUES('completed',1,1000,2000)", []).unwrap();
+            connection.execute("INSERT INTO games(id,status,variant,requested_hands,completed_hands,small_blind,big_blind,initial_stack,seed,created_at,finished_at,match_id) VALUES(1,'completed','texas_holdem',1,1,1,2,100,42,1000,2000,1)", []).unwrap();
+            connection.execute("INSERT INTO game_players(game_id,player_id,seat,starting_stack,final_stack,chip_delta) VALUES(1,1,0,100,150,50),(1,2,1,100,50,-50)", []).unwrap();
+        }
+        let connection = Connection::open(&path).unwrap();
+        let entrants = vec![
+            TournamentEntrant { player_id: 1, bot_id: "bot-a".into(), name: "Bot A".into() },
+            TournamentEntrant { player_id: 2, bot_id: "bot-b".into(), name: "Bot B".into() },
+            TournamentEntrant { player_id: 3, bot_id: "bot-c".into(), name: "Bot C".into() },
+        ];
+        let pairings = vec![
+            TournamentPairingRow { round_number: 1, board_number: 1, player_a_id: 1, player_b_id: Some(2), bye_player_id: None, match_id: Some(1), game_id: Some(1), status: "completed".into() },
+            TournamentPairingRow { round_number: 1, board_number: 2, player_a_id: 3, player_b_id: None, bye_player_id: Some(3), match_id: None, game_id: None, status: "bye".into() },
+        ];
+        let standings = calculate_tournament_standings(&connection, &entrants, &pairings).unwrap();
+        assert_eq!(standings.iter().map(|standing| standing.entry.player_id).collect::<Vec<_>>(), vec![1, 3, 2]);
+        assert_eq!((standings[0].points2, standings[0].wins, standings[0].played, standings[0].net_chips), (2, 1, 1, 50));
+        assert_eq!((standings[1].points2, standings[1].byes, standings[1].played), (2, 1, 0));
+        assert_eq!((standings[2].points2, standings[2].losses, standings[2].played, standings[2].net_chips, standings[2].buchholz2), (0, 1, 1, -50, 2));
+        drop(connection);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn tournament_creation_validates_field_and_format() {
+        let path = temp_store("tournament-validation");
+        ensure_tournament_schema(&path).unwrap();
+        let (events, _) = broadcast::channel(16);
+        let state = AppState {
+            db_path: path.clone(),
+            bots: Arc::new(vec![
+                BotSpec { id: "bot-a".into(), name: "Bot A".into(), player_id: 101, program: "/bin/bot".into(), args: vec![], description: String::new() },
+                BotSpec { id: "bot-b".into(), name: "Bot B".into(), player_id: 102, program: "/bin/bot".into(), args: vec![], description: String::new() },
+            ]),
+            events,
+            bot_config: BotRuntimeConfig { decision_timeout: Duration::from_millis(1000), startup_timeout: Duration::from_millis(1000), previous_hands: 0 },
+            play_sessions: Arc::new(Mutex::new(HashMap::new())),
+        };
+        assert_eq!(create_tournament(&state, &json!({"bot_ids": ["bot-a"]})).unwrap_err().1, "At least two bots are required to start a tournament.");
+        assert_eq!(create_tournament(&state, &json!({"format": "knockout"})).unwrap_err().1, "Only Swiss tournaments are supported right now.");
+        assert_eq!(create_tournament(&state, &json!({"rounds": 0})).unwrap_err().1, "rounds must be a whole number from 1 to 100.");
+        let _ = std::fs::remove_file(&path);
     }
 }

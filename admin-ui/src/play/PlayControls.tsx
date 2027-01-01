@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { AdminSocket, PlayState } from "../api";
-import { STREET_LABELS } from "../components/ActionTrail";
-import { parseChips } from "../hand/timeline";
+import { formatBigBlinds, formatBigBlindValue, parseChips } from "../hand/timeline";
 import { actionPayload, deriveLegalControls, validateActionTotal, type PlayMoveKind } from "./playControls";
 
 function winnerText(play: PlayState, nameOf: (id: string) => string): string {
@@ -11,7 +10,7 @@ function winnerText(play: PlayState, nameOf: (id: string) => string): string {
   const names = result.winners.length ? result.winners.map(nameOf) : [...new Set(result.awards.flatMap(award => award.winners))].map(nameOf);
   if (!names.length) return "Hand completed";
   const total = result.awards.reduce((sum, award) => sum + parseChips(award.amount), 0n);
-  return `${names.join(" & ")} ${names.length > 1 ? "win" : "wins"} ${total.toString()}`;
+  return `${names.join(" & ")} ${names.length > 1 ? "win" : "wins"} ${formatBigBlinds(total, play.big_blind)}`;
 }
 
 export function PlayControls({
@@ -53,12 +52,12 @@ export function PlayControls({
 
   useEffect(() => {
     if (!turnRequestId) return;
-    setRaiseInput(controls?.defaultTotal ?? "");
+    setRaiseInput(controls?.defaultTotal ? formatBigBlindValue(controls.defaultTotal, play.big_blind) : "");
     setActionError("");
     setActionSentFor(null);
     setSubmitting(false);
     if (typeof promptRef.current?.focus === "function") promptRef.current.focus({ preventScroll: true });
-  }, [turnRequestId, controls?.defaultTotal]);
+  }, [turnRequestId, controls?.defaultTotal, play.big_blind]);
 
   useEffect(() => {
     if (!play.result) {
@@ -84,7 +83,7 @@ export function PlayControls({
     if (!socket || !play.turn || submitting || actionSentFor === play.turn.request_id || connectionLost) return;
     let action: { kind: PlayMoveKind; total?: string };
     if (kind === "bet" || kind === "raise_to") {
-      const validation = validateActionTotal(raiseInput, kind, play.turn.legal_actions, currentBet);
+      const validation = validateActionTotal(raiseInput, kind, play.turn.legal_actions, currentBet, play.big_blind);
       if (!validation.ok) {
         setActionError(validation.error);
         return;
@@ -109,13 +108,10 @@ export function PlayControls({
   if (ended) {
     return (
       <section className="play-flow-panel" aria-label="Session summary">
-        <div className="eyebrow">{play.status === "failed" ? "SESSION FAILED" : "SESSION ENDED"}</div>
-        <h2>{play.status === "failed" ? "Game failed" : play.status === "stopped" ? "Session ended" : "Session complete"}</h2>
-        <p>{play.status === "failed" ? "The game stopped because of a server-side failure. Completed hands remain available to review." : "This table is closed. Completed hands remain available to review in the game viewer."}</p>
+        <h2>GAME OVER</h2>
         <div className="play-links">
           <Link className="button primary" to={`/games/${gameId}`}>View hands</Link>
-          <Link className="button secondary" to="/matches">Matches</Link>
-          <Link className="button secondary" to="/play">Play again</Link>
+          <Link className="button secondary" to="/play">Rematch</Link>
         </div>
       </section>
     );
@@ -138,20 +134,21 @@ export function PlayControls({
   if (play.turn && controls) {
     const disabled = submitting || actionSentFor === play.turn.request_id || connectionLost;
     return (
-      <section className="play-turn" aria-label="Your turn">
+      <section className="play-turn" aria-label="Your turn" data-request-id={play.turn.request_id}>
         <div className="play-actions">
           {controls.canFold && <button type="button" className="play-action secondary" disabled={disabled} onClick={() => void submitMove("fold")}>Fold</button>}
           {controls.canCheck && <button type="button" className="play-action primary" disabled={disabled} onClick={() => void submitMove("check")}>Check</button>}
-          {controls.canCall && <button type="button" className="play-action primary" disabled={disabled} onClick={() => void submitMove("call")}>Call {controls.toCall}</button>}
+          {controls.canCall && <button type="button" className="play-action primary" disabled={disabled} onClick={() => void submitMove("call")}>Call {formatBigBlinds(controls.toCall, play.big_blind)}</button>}
           {(controls.canBet || controls.canRaise) && controls.raiseKind && (
             <div className="play-raise-control">
               <label>
-                {controls.raiseLabel} total
+                {controls.raiseLabel} total (BB)
                 <input
                   type="number"
-                  inputMode="numeric"
-                  min={controls.minRaiseTo ?? undefined}
-                  max={controls.maxRaiseTo ?? undefined}
+                  inputMode="decimal"
+                  step="any"
+                  min={controls.minRaiseTo !== null ? formatBigBlindValue(controls.minRaiseTo, play.big_blind) : undefined}
+                  max={controls.maxRaiseTo !== null ? formatBigBlindValue(controls.maxRaiseTo, play.big_blind) : undefined}
                   value={raiseInput}
                   onChange={event => setRaiseInput(event.target.value)}
                   disabled={disabled}
@@ -159,8 +156,8 @@ export function PlayControls({
               </label>
               <div className="play-raise-buttons">
                 <button type="button" className="play-action primary" disabled={disabled} onClick={() => void submitMove(controls.raiseKind!)}>{controls.raiseLabel}</button>
-                <button type="button" className="play-quick" disabled={disabled || !controls.minRaiseTo} onClick={() => setRaiseInput(controls.minRaiseTo ?? "")}>Min</button>
-                <button type="button" className="play-quick" disabled={disabled || !controls.maxRaiseTo} onClick={() => setRaiseInput(controls.maxRaiseTo ?? "")}>Max</button>
+                <button type="button" className="play-quick" disabled={disabled || !controls.minRaiseTo} onClick={() => setRaiseInput(controls.minRaiseTo !== null ? formatBigBlindValue(controls.minRaiseTo, play.big_blind) : "")}>Min</button>
+                <button type="button" className="play-quick" disabled={disabled || !controls.maxRaiseTo} onClick={() => setRaiseInput(controls.maxRaiseTo !== null ? formatBigBlindValue(controls.maxRaiseTo, play.big_blind) : "")}>Max</button>
               </div>
             </div>
           )}

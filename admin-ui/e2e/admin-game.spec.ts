@@ -100,6 +100,8 @@ test("starts a match, replays hands, and keeps shared avatars consistent", async
   await page.getByRole("link", { name: "View hands" }).click();
   await expect(page).toHaveURL(/\/matches\/\d+\/hands$/);
   await expect(page.locator(".match-hand-row")).toHaveCount(2);
+  await expect(page.locator(".match-hand-row .hand-pot").first()).toContainText("BB");
+  await expect(page.locator(".match-hand-row").first()).not.toContainText("CHIPS");
   await expect(page.getByRole("button", { name: "Pot size" })).toHaveClass(/active/);
   await page.locator(".match-hand-row").first().click();
   await expect(page).toHaveURL(new RegExp(`/games/${gameId}\\?hand=\\d+&step=0$`));

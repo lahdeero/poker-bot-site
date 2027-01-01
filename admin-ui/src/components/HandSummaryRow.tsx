@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 import { Link } from "react-router-dom";
 import type { Bot, HandSummary } from "../api";
+import { formatBigBlinds } from "../hand/timeline";
 import { BotAvatar } from "./BotAvatar";
 
 const SUIT_SYMBOLS: Record<string, string> = { h: "♥", d: "♦", c: "♣", s: "♠" };
@@ -14,6 +15,7 @@ export function HandSummaryRow({
   summary,
   names,
   bots,
+  bigBlind,
   active = false,
   gameId,
   href,
@@ -25,6 +27,7 @@ export function HandSummaryRow({
   summary: HandSummary;
   names: Record<string, string>;
   bots: Record<string, Bot>;
+  bigBlind: bigint | string;
   active?: boolean;
   gameId?: string;
   href?: string;
@@ -37,7 +40,7 @@ export function HandSummaryRow({
   const winnerIds = [...new Set(summary.awards.flatMap(award => award.winners))];
   const winnerNames = winnerIds.map(nameOf);
   const board = summary.board;
-  const ariaLabel = `${gameId ? `Game ${gameId}, ` : ""}Hand ${summary.hand_number}${winnerNames.length ? `, winner ${winnerNames.join(" and ")}` : ""}, pot ${summary.pot}`;
+  const ariaLabel = `${gameId ? `Game ${gameId}, ` : ""}Hand ${summary.hand_number}${winnerNames.length ? `, winner ${winnerNames.join(" and ")}` : ""}, pot ${formatBigBlinds(summary.pot, bigBlind)}`;
   const gameLabel = gameId ? <span className="match-hand-game"><span className="id-label">GAME</span><strong>#{gameId}</strong></span> : null;
   const content = (
     <>
@@ -64,7 +67,7 @@ export function HandSummaryRow({
           ) : "No board yet"}
         </small>
       </span>
-      <span className="hand-pot">{summary.pot} <small>CHIPS</small></span>
+      <span className="hand-pot">{formatBigBlinds(summary.pot, bigBlind)}</span>
       {!readOnly && <span className="hand-arrow" aria-hidden="true">›</span>}
     </>
   );

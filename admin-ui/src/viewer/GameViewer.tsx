@@ -632,7 +632,7 @@ function GameViewer({ gameId }: { gameId: string }) {
     {connectionLost && <div className="notice" role="status">Connection lost. Reconnecting…</div>}
     <div className="metric-grid">
       <div className="metric"><span>HANDS PLAYED</span><strong>{game.completed_hands}<small>{game.requested_hands === UNLIMITED_HANDS ? " · open-ended" : ` / ${game.requested_hands}`}</small></strong></div>
-      <div className="metric"><span>BLINDS</span><strong>{game.small_blind} <small>/</small> {game.big_blind}</strong></div>
+      <div className="metric"><span>BLINDS</span><strong>{formatBigBlinds(game.small_blind, game.big_blind)} <small>/</small> {formatBigBlinds(game.big_blind, game.big_blind)}</strong></div>
       <div className="metric"><span>STARTING STACK</span><strong>{formatBigBlinds(game.initial_stack, game.big_blind)}</strong></div>
       <div className="metric"><span>SEED</span><strong className="mono">{game.seed}</strong></div>
     </div>
@@ -642,7 +642,7 @@ function GameViewer({ gameId }: { gameId: string }) {
           <BotAvatar playerId={player.player_id} name={player.name} bots={bots} size={28} />
           <span className="participant-name"><strong>{player.name}</strong><small>SEAT {String(player.seat + 1).padStart(2, "0")}</small></span>
           <span className="stack-cell" aria-label={`${player.final_stack === null ? "Stack" : "Final stack"} ${formatBigBlinds(player.final_stack ?? player.starting_stack, game.big_blind)}`}><small>{player.final_stack === null ? "STACK" : "FINAL"}</small><strong>{formatBigBlinds(player.final_stack ?? player.starting_stack, game.big_blind)}</strong></span>
-          <span className={`delta ${player.chip_delta?.startsWith("-") ? "negative" : ""}`}>{player.chip_delta === null ? "—" : `${player.chip_delta.startsWith("-") ? "" : "+"}${player.chip_delta}`}</span>
+          <span className={`delta ${player.chip_delta?.startsWith("-") ? "negative" : ""}`}>{player.chip_delta === null ? "—" : `${player.chip_delta.startsWith("-") || player.chip_delta === "0" ? "" : "+"}${formatBigBlinds(player.chip_delta, game.big_blind)}`}</span>
         </div>
       ))}
     </section>}
@@ -679,6 +679,7 @@ function GameViewer({ gameId }: { gameId: string }) {
         }}
         names={names}
         bots={bots}
+        bigBlind={game.big_blind}
         hasOlder={hasOlder}
         hasNewer={hasNewer}
         onLoadOlder={() => void loadOlderPage()}

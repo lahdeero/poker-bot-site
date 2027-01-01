@@ -79,7 +79,7 @@ export function PokerTable({ model, bots, heroPlayerId }: { model: TableModel; b
         </div>
         <div className="table-pot">
           <span className="id-label">POT</span>
-          <strong data-testid="table-pot">{frame.pot.toString()}</strong>
+          <strong data-testid="table-pot">{formatBigBlinds(frame.pot, model.bigBlind)}</strong>
         </div>
         <div className="table-callout-slot">
           {frame.description && frame.kind === "result" && (
@@ -140,12 +140,12 @@ export function PokerTable({ model, bots, heroPlayerId }: { model: TableModel; b
             {id === model.buttonPlayerId && <span className="seat-marker dealer-marker" title="Dealer button" aria-label="Dealer button">D</span>}
             {contribution > 0n && !frame.isResult && (
               <div className="seat-bet" data-testid={`seat-bet-${id}`} data-bet-amount={contribution.toString()}>
-                <ChipStack amount={contribution} />
+                <ChipStack amount={contribution} bigBlind={model.bigBlind} />
               </div>
             )}
             {frame.isResult && awardAmount > 0n && (
-              <div className="seat-bet seat-award" data-testid={`seat-award-${id}`} data-award-amount={awardAmount.toString()} aria-label={`${nameOf(id)} wins ${awardAmount.toString()}`}>
-                <ChipStack amount={awardAmount} />
+              <div className="seat-bet seat-award" data-testid={`seat-award-${id}`} data-award-amount={awardAmount.toString()} aria-label={`${nameOf(id)} wins ${formatBigBlinds(awardAmount, model.bigBlind)}`}>
+                <ChipStack amount={awardAmount} bigBlind={model.bigBlind} />
               </div>
             )}
           </div>

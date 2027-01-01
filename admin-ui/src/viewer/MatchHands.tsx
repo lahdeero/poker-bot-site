@@ -125,6 +125,8 @@ export function MatchHandsPage() {
     return order;
   }, [match]);
 
+  const bigBlinds = useMemo(() => new Map((match?.games ?? []).map(game => [game.game_id, game.big_blind])), [match]);
+
   const loadedHands = useMemo<LoadedHand[]>(() => {
     const hands: LoadedHand[] = [];
     for (const state of Object.values(gameStates)) {
@@ -241,6 +243,7 @@ export function MatchHandsPage() {
               summary={hand}
               names={names}
               bots={bots}
+              bigBlind={bigBlinds.get(hand.game_id) ?? "2"}
               gameId={hand.game_id}
               href={`/games/${hand.game_id}?hand=${hand.hand_number}&step=0`}
               className="match-hand-row"

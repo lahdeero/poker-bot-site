@@ -1,7 +1,7 @@
 export const UNLIMITED_HANDS = 4_294_967_295;
 export type Envelope = { protocol_version: 1; type: string; request_id?: string; [key: string]: unknown };
 export type GameWinner = { player_id: string; name: string };
-export type GameRow = { game_id: string; match_id: string | null; status: string; requested_hands: number; completed_hands: number; created_at: number; finished_at: number | null; stop_reason: string | null; winners: GameWinner[] };
+export type GameRow = { game_id: string; match_id: string | null; status: string; requested_hands: number; completed_hands: number; small_blind: string; big_blind: string; created_at: number; finished_at: number | null; stop_reason: string | null; winners: GameWinner[] };
 export type MatchPlayer = { player_id: string; name: string };
 export type MatchRow = { match_id: string; status: string; requested_games: number; created_at: number; finished_at: number | null; games: GameRow[]; players?: MatchPlayer[] };
 export type Bot = { id: string; name: string; player_id: string; bot_type: string; description?: string };
@@ -113,3 +113,41 @@ export type PlayState = {
   failure?: string;
 };
 export type PlayCreateResponse = { accepted: true; game_id: string; match_id: string; play_id: string; player_id: string; token: string };
+
+export type TournamentEntrant = { player_id: string; bot_id: string; name: string };
+export type TournamentStanding = TournamentEntrant & { played: number; wins: number; losses: number; draws: number; byes: number; points: number; buchholz: number; net_chips: string };
+export type TournamentPairingPlayer = { player_id: string; bot_id?: string | null; name: string };
+export type TournamentPairing = {
+  round: number;
+  board: number;
+  player_a: TournamentPairingPlayer;
+  player_b: TournamentPairingPlayer | null;
+  bye: boolean;
+  match_id: string | null;
+  game_id: string | null;
+  status: string;
+  winner_ids: string[];
+  result: string;
+};
+export type TournamentSummary = {
+  tournament_id: string;
+  status: string;
+  format: string;
+  mode: string;
+  rounds: number;
+  completed_rounds: number;
+  hands: number;
+  initial_stack: string;
+  small_blind: string;
+  big_blind: string;
+  created_at: number;
+  finished_at: number | null;
+  failure: string | null;
+  entrant_count: number;
+  entrants: TournamentEntrant[];
+  standings: TournamentStanding[];
+  games_total: number;
+  games_completed: number;
+  games_running: number;
+};
+export type TournamentDetail = TournamentSummary & { pairings: TournamentPairing[] };

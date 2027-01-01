@@ -322,3 +322,9 @@ The user requested a follow-up polish pass after the initial viewer implementati
 - Widen the player info box into two columns: the player identity spans the full top row, then larger face-up hole cards sit on the left with stack amount and dealer/blind/status markers in a right-hand column aligned to the card row height.
 - Default the game hand rail to pot-size descending order instead of hand number.
 - Add a View hands link on the match view to `/matches/:matchId/hands`, aggregating hands from all games in the match with pot-size default sorting, bounded per-game loading, older-hand pagination, and links into the game viewer.
+
+## Follow-up: POK-64 convert all amounts to big blinds
+
+- Format every displayed poker amount in big-blind units (for example `2 BB`, `0.5 BB`) using the shared BigInt formatter, not raw chip counts: table pot, staged street bets, award stacks, action-trail pot/bets, hand-rail pot values, result/action callouts and announcements, viewer blinds and participant chip deltas, and match-hand rows.
+- Expose each match game's `small_blind`/`big_blind` in `matches.list`/`matches.get` game rows so aggregated match hands can format their pots in the same units.
+- Keep backend protocol payloads, persistence, and action request totals in integer chips; only the UI presentation and play-control inputs are in big blinds.

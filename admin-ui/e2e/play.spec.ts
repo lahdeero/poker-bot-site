@@ -4,13 +4,13 @@ import { installMockBff, makeFoldHand, makeShowdownHand, mockBots, mockGame, moc
 async function waitForActionState(page: Page, previousRequestId: string | null) {
   await page.waitForFunction(previous => {
     if (document.querySelector('[aria-label="Hand result"]') || document.querySelector('[aria-label="Session summary"]')) return true;
-    const prompt = document.querySelector<HTMLElement>(".play-turn-prompt");
+    const prompt = document.querySelector<HTMLElement>(".play-turn");
     return Boolean(prompt && prompt.dataset.requestId && prompt.dataset.requestId !== previous);
   }, previousRequestId, { timeout: 20_000 });
 }
 
 async function clickAction(page: Page, locator: ReturnType<Page["locator"]>) {
-  const previous = await page.locator(".play-turn-prompt").getAttribute("data-request-id");
+  const previous = await page.locator(".play-turn").getAttribute("data-request-id");
   await locator.click();
   await page.waitForTimeout(30);
   await waitForActionState(page, previous);
@@ -53,6 +53,7 @@ test("play entry points, setup, live privacy, betting, automatic next hand, and 
   await expect(page.locator(".bot-card", { hasText: "Calling Station" })).toBeVisible();
   await expect(page.getByLabel(/Max hands/)).toHaveCount(0);
   await expect(page.getByText("Open-ended", { exact: true })).toBeVisible();
+  await expect(page.locator(".review-line", { hasText: "Blinds" })).toContainText("0.5 BB / 1 BB");
 
   await page.getByRole("button", { name: "Add Calling Station seat" }).click();
   await expect(page.locator(".play-seat-chip", { hasText: "Calling Station A" })).toBeVisible();
@@ -62,9 +63,15 @@ test("play entry points, setup, live privacy, betting, automatic next hand, and 
   expect(gameId).toMatch(/^\d+$/);
   await expect(page.locator(".table-seat")).toHaveCount(2, { timeout: 20_000 });
   expect(await page.evaluate(id => sessionStorage.getItem(`poker-play-token:${id}`), gameId)).toBeTruthy();
-  await expect(page.locator(".detail-heading .eyebrow")).toHaveCount(0);
-  await expect(page.locator(".detail-heading h1")).toHaveText(/^Hand \d+$/);
-  await expect(page.locator(".detail-heading p")).toContainText("Blinds 1 / 2 · You vs Calling Station A");
+  await expect(page.locator(".play-table-heading .eyebrow")).toHaveCount(0);
+  await expect(page.locator(".play-table-heading h1")).toHaveText(/^Hand \d+$/);
+  await expect(page.locator(".play-table-heading p")).toContainText("Blinds 0.5 BB / 1 BB · You vs Calling Station A");
+  const playStageBox = await page.locator(".play-stage").boundingBox();
+  const playHeadingBox = await page.locator(".play-table-heading").boundingBox();
+  expect(playStageBox).not.toBeNull();
+  expect(playHeadingBox).not.toBeNull();
+  expect(playHeadingBox!.x - playStageBox!.x).toBeLessThan(40);
+  expect(playHeadingBox!.y - playStageBox!.y).toBeLessThan(40);
 
   await expect(page.getByRole("button", { name: "Fold", exact: true })).toBeVisible({ timeout: 20_000 });
   const heroSeat = page.locator(".table-seat", { hasText: "You" });
@@ -146,7 +153,7 @@ test("play entry points, setup, live privacy, betting, automatic next hand, and 
   expect(resultUpdate?.state.result.hole_cards).toHaveLength(2);
   await expect(page.getByRole("button", { name: /Next hand/ })).toHaveCount(0);
 
-  await expect(page.locator(".detail-heading h1")).toHaveText("Hand 2", { timeout: 20_000 });
+  await expect(page.locator(".play-table-heading h1")).toHaveText("Hand 2", { timeout: 20_000 });
   await expect(page.locator('.table-stage[data-result="false"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Fold", exact: true })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Leave table", exact: true }).click();
@@ -163,6 +170,52 @@ test("play entry points, setup, live privacy, betting, automatic next hand, and 
   expect(viewerHeroBox).not.toBeNull();
   expect(Math.abs((viewerHeroBox!.x + viewerHeroBox!.width / 2) - (viewerStageBox!.x + viewerStageBox!.width / 2))).toBeLessThan(12);
   expect(viewerHeroBox!.y + viewerHeroBox!.height / 2).toBeGreaterThan(viewerStageBox!.y + viewerStageBox!.height / 2);
+});
+
+test("ended play session shows GAME OVER with View hands and Rematch", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("poker-play-token:1", "test-token"));
+  await installMockBff(page, {
+    game: mockGame({ status: "stopped", stop_reason: "player_left", completed_hands: 0 }),
+    participants: mockParticipants(),
+    bots: mockBots(),
+    hands: [],
+    playState: {
+      game_id: "1",
+      match_id: "1",
+      status: "stopped",
+      human_player_id: "101",
+      hand_number: "0",
+      hand_id: "0",
+      button_player_id: "101",
+      actor_player_id: null,
+      small_blind: "1",
+      big_blind: "2",
+      street: "preflop",
+      board: [],
+      pot: "0",
+      players: [
+        { player_id: "101", name: "You", seat: 0, stack: "200", street_contribution: "0", total_contribution: "0", folded: false, all_in: false, is_human: true },
+        { player_id: "102", name: "Calling Station B", seat: 1, stack: "200", street_contribution: "0", total_contribution: "0", folded: false, all_in: false, is_human: false },
+      ],
+      starting_stacks: [
+        { player_id: "101", seat: 0, stack: "200" },
+        { player_id: "102", seat: 1, stack: "200" },
+      ],
+      actions: [],
+      hero: { player_id: "101", hole_cards: [] },
+      turn: null,
+      result: null,
+      pending_next_hand: false,
+    },
+  });
+
+  await page.goto("/play/1");
+  const summary = page.locator('[aria-label="Session summary"]');
+  await expect(summary.getByRole("heading", { name: "GAME OVER", exact: true })).toBeVisible();
+  await expect(summary.getByRole("link", { name: "View hands", exact: true })).toHaveAttribute("href", "/games/1");
+  await expect(summary.getByRole("link", { name: "Rematch", exact: true })).toHaveAttribute("href", "/play");
+  await expect(summary.getByRole("link", { name: "Matches", exact: true })).toHaveCount(0);
+  await expect(summary.getByRole("link", { name: "Play again", exact: true })).toHaveCount(0);
 });
 
 test("play session token missing state and leaving mid-hand stops gracefully", async ({ page }) => {
@@ -227,7 +280,7 @@ test("reconnects mid-turn and restores the pending human turn", async ({ page })
   });
   await page.goto("/play/1");
   await expect(page.locator(".table-seat")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /^Call 1$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Call 0\.5 BB$/ })).toBeVisible();
   await expect(page.locator(".table-seat", { hasText: "You" }).locator(".playing-card:not(.card-back)")).toHaveCount(2);
   await expect(page.locator(".table-seat", { hasText: "Calling Station A" }).locator(".playing-card.card-back")).toHaveCount(2);
   const bottomDealer = await page.locator('.table-seat[data-hero="true"]').evaluate(seat => {
@@ -249,7 +302,7 @@ test("reconnects mid-turn and restores the pending human turn", async ({ page })
   await bff.closeSocket();
   await expect(page.locator(".notice")).toContainText("Connection lost");
   await expect(page.locator(".notice")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByRole("button", { name: /^Call 1$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Call 0\.5 BB$/ })).toBeVisible();
   const subscribeCalls = bff.requests.filter(request => request.type === "play.subscribe");
   expect(subscribeCalls.length).toBeGreaterThanOrEqual(2);
   expect(subscribeCalls.every(request => request.payload.token === "test-token")).toBe(true);
@@ -291,7 +344,7 @@ test("action menu hides range hint and all-in and defaults postflop bet to half 
     pending_next_hand: false,
   };
   await page.addInitScript(() => sessionStorage.setItem("poker-play-token:1", "test-token"));
-  await installMockBff(page, {
+  const bff = await installMockBff(page, {
     game: mockGame({ status: "running", completed_hands: 0, requested_hands: 2 }),
     participants: [{ player_id: "101", name: "You", seat: 0, starting_stack: "200", final_stack: null, chip_delta: null }, ...mockParticipants().slice(0, 1)],
     bots: mockBots(),
@@ -300,7 +353,10 @@ test("action menu hides range hint and all-in and defaults postflop bet to half 
     playState,
   });
   await page.goto("/play/1");
-  await expect(page.locator(".play-raise-control input")).toHaveValue("20");
+  await expect(page.locator(".play-raise-control input")).toHaveValue("10");
+  await expect(page.locator(".play-raise-control input")).toHaveAttribute("min", "1");
+  await expect(page.locator(".play-raise-control input")).toHaveAttribute("max", "90");
+  await expect(page.locator(".play-raise-control label")).toContainText("(BB)");
   await expect(page.getByRole("button", { name: "All-in", exact: true })).toHaveCount(0);
   await expect(page.locator(".play-range")).toHaveCount(0);
   await expect(page.getByText(/Min .* Max .* chips/)).toHaveCount(0);
@@ -312,6 +368,8 @@ test("action menu hides range hint and all-in and defaults postflop bet to half 
     return Math.abs((left + right) / 2 - (menu.left + menu.width / 2));
   });
   expect(actionMenuOffset).toBeLessThan(2);
+  await page.getByRole("button", { name: "Bet", exact: true }).click();
+  await expect.poll(() => bff.requests.find(request => request.type === "play.act")?.payload.action).toEqual({ kind: "bet", total: "20" });
 });
 
 test("play history tab replays previous hands while the live table stays subscribed", async ({ page }) => {
@@ -368,9 +426,12 @@ test("play history tab replays previous hands while the live table stays subscri
   await expect(tablist).toBeVisible();
   const stageBox = await stage.boundingBox();
   const tabsBox = await tablist.boundingBox();
+  const headingBox = await page.locator(".play-table-heading").boundingBox();
   expect(stageBox).not.toBeNull();
   expect(tabsBox).not.toBeNull();
-  expect(tabsBox!.x - stageBox!.x).toBeLessThan(40);
+  expect(headingBox).not.toBeNull();
+  expect(headingBox!.x - stageBox!.x).toBeLessThan(40);
+  expect(headingBox!.y - stageBox!.y).toBeLessThan(40);
   expect(tabsBox!.y - stageBox!.y).toBeLessThan(40);
   const liveTab = page.getByRole("tab", { name: "Live", exact: true });
   const historyTab = page.getByRole("tab", { name: "History", exact: true });
@@ -388,6 +449,7 @@ test("play history tab replays previous hands while the live table stays subscri
   await expect.poll(() => bff.requests.some(request => request.type === "hands.get" && request.payload.hand_number === 2)).toBe(true);
   await expect(historyPanel.locator(".step-readout strong")).toHaveText("Step 1 / 3");
   await expect(historyPanel.locator(".table-stage")).toBeVisible();
+  await expect(historyPanel.getByTestId("table-pot")).toHaveText("0 BB");
 
   await historyPanel.getByTestId("next-step").click();
   await expect(historyPanel.locator(".step-readout strong")).toHaveText("Step 2 / 3");
@@ -396,6 +458,7 @@ test("play history tab replays previous hands while the live table stays subscri
   await expect(historyPanel.locator(".step-readout strong")).toHaveText("Step 3 / 3");
   await expect(historyPanel.locator(".table-stage[data-result='true']")).toBeVisible();
   await expect(historyPanel.getByTestId("seat-award-102")).toBeVisible();
+  await expect(historyPanel.getByTestId("seat-award-102")).toContainText("1.5 BB");
 
   await page.keyboard.press("ArrowUp");
   await expect(historyPanel.locator(".eyebrow")).toHaveText("HAND 001");
@@ -410,7 +473,7 @@ test("play history tab replays previous hands while the live table stays subscri
   await expect(liveTab).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#play-live-panel")).toBeVisible();
   await expect(historyPanel).toBeHidden();
-  await expect(page.locator(".detail-heading h1")).toHaveText("Hand 4");
+  await expect(page.locator(".play-table-heading h1")).toHaveText("Hand 4");
   await expect(page.locator("#play-live-panel .table-stage")).toBeVisible();
 });
 

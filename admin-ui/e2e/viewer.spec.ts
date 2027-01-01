@@ -25,7 +25,7 @@ test("replays steps, streets, hands, and guards keyboard input", async ({ page }
   await expect(page.locator("[data-testid='table-callout']")).toHaveCount(0);
   await expect(page.locator(".table-stage")).not.toContainText("small blind");
   await expect(page.locator(".replay-controls")).not.toContainText("small blind");
-  await expect(page.locator("[data-testid='table-pot']")).toHaveText("0");
+  await expect(page.locator("[data-testid='table-pot']")).toHaveText("0 BB");
   const boardAndPotPositions = async () => ({
     board: await page.locator(".board-row").evaluate(node => Math.round(node.getBoundingClientRect().top)),
     pot: await page.locator("[data-testid='table-pot']").evaluate(node => Math.round(node.getBoundingClientRect().top)),
@@ -33,6 +33,9 @@ test("replays steps, streets, hands, and guards keyboard input", async ({ page }
   const preflopPositions = await boardAndPotPositions();
   await expect(page.locator("[data-testid='seat-bet-101']")).toHaveAttribute("data-bet-amount", "1");
   await expect(page.locator("[data-testid='seat-bet-102']")).toHaveAttribute("data-bet-amount", "2");
+  await expect(page.locator("[data-testid='seat-bet-101'] .chip-amount")).toHaveText("0.5 BB");
+  await expect(page.locator("[data-testid='seat-bet-102'] .chip-amount")).toHaveText("1 BB");
+  await expect(page.locator(".trail-item.active small")).toHaveText("Pot 0 BB");
   const betGaps = await page.locator("[data-testid^='seat-bet-']").evaluateAll(bets =>
     bets.map(bet => {
       const seat = bet.closest(".table-seat")!.getBoundingClientRect();
@@ -114,9 +117,12 @@ test("replays steps, streets, hands, and guards keyboard input", async ({ page }
   await expect(page.locator("[data-testid='table-callout']")).toHaveCount(0);
   await expect(page.locator(".trail-item.active strong")).toHaveText("Call");
   await expect(page.locator(".action-trail")).not.toContainText("Calling Station A calls 1");
-  await expect(page.locator("[data-testid='table-pot']")).toHaveText("0");
+  await expect(page.locator("[data-testid='table-pot']")).toHaveText("0 BB");
   await expect(page.locator("[data-testid='seat-bet-101']")).toHaveAttribute("data-bet-amount", "2");
   await expect(page.locator("[data-testid='seat-bet-102']")).toHaveAttribute("data-bet-amount", "2");
+  await expect(page.locator("[data-testid='seat-bet-101'] .chip-amount")).toHaveText("1 BB");
+  await expect(page.locator("[data-testid='seat-bet-102'] .chip-amount")).toHaveText("1 BB");
+  await expect(page.locator(".trail-item.active small")).toHaveText("Pot 0 BB · bets 2 BB");
   expect(await boardAndPotPositions()).toEqual(preflopPositions);
   await expect(liveRegion).toContainText("Hand 1, step 2 of 13, Preflop");
   await page.keyboard.press("ArrowLeft");
@@ -126,7 +132,8 @@ test("replays steps, streets, hands, and guards keyboard input", async ({ page }
   await expect(page.locator(".step-readout strong")).toHaveText("Step 4 / 13");
   await expect(page.locator(".step-readout small")).toHaveText("Flop");
   await expect(page.locator(".board-row .playing-card:not(.card-empty)")).toHaveCount(3);
-  await expect(page.locator("[data-testid='table-pot']")).toHaveText("4");
+  await expect(page.locator("[data-testid='table-pot']")).toHaveText("2 BB");
+  await expect(page.locator(".trail-item.active small")).toHaveText("Pot 2 BB");
   await expect(page.locator(".seat-bet")).toHaveCount(0);
   await expect(page.locator("[data-testid='table-callout']")).toHaveCount(0);
   expect(await boardAndPotPositions()).toEqual(preflopPositions);
@@ -147,7 +154,9 @@ test("replays steps, streets, hands, and guards keyboard input", async ({ page }
   await expect(page.locator(".table-center")).not.toContainText("POT 1");
   await expect(page.locator("[data-testid='seat-award-102']")).toBeVisible();
   await expect(page.locator("[data-testid='seat-award-102']")).toHaveAttribute("data-award-amount", "4");
-  await expect(page.locator("[data-testid='seat-award-102'] .chip-amount")).toHaveText("4");
+  await expect(page.locator("[data-testid='seat-award-102'] .chip-amount")).toHaveText("2 BB");
+  await expect(page.locator("[data-testid='table-callout']")).toContainText("2 BB");
+  await expect(page.locator(".trail-item.active small")).toContainText("2 BB pot");
   await expect(page.locator(".board-row .playing-card:not(.card-empty)")).toHaveCount(5);
   await expect(page.getByRole("button", { name: "Next street" })).toBeDisabled();
   await page.getByRole("button", { name: "Previous street" }).click();
@@ -443,10 +452,11 @@ test("renders deterministic fallback avatars for historical unregistered players
   await page.getByRole("tab", { name: "Result" }).click();
   await expect(page.locator('.table-seat[data-player-id="999"] .winner-status')).toHaveText("WINNER");
   await expect(page.locator("[data-testid='seat-award-999']")).toHaveAttribute("data-award-amount", "3");
+  await expect(page.locator("[data-testid='seat-award-999'] .chip-amount")).toHaveText("1.5 BB");
   expect(await seatAvatar.getAttribute("data-avatar-key")).toBe(rosterKey);
 });
 
-test("shows stacks in big blinds and sorts the hand rail by pot size", async ({ page }) => {
+test("shows amounts in big blinds and sorts the hand rail by pot size", async ({ page }) => {
   const hand1 = makeShowdownHand(1);
   const hand2 = makeShowdownHand(2);
   const hand3 = makeShowdownHand(3);
@@ -464,9 +474,13 @@ test("shows stacks in big blinds and sorts the hand rail by pot size", async ({ 
   await expect(page.locator("[data-testid='seat-stack-101']")).toHaveText("49.5 BB");
   await expect(page.locator("[data-testid='seat-stack-102']")).toHaveText("49 BB");
   await expect(page.locator(".metric", { hasText: "STARTING STACK" })).toContainText("50 BB");
+  await expect(page.locator(".metric", { hasText: "BLINDS" })).toContainText("0.5 BB / 1 BB");
   await expect(page.locator(".compact-roster .participant").first()).toContainText("50 BB");
+  await expect(page.locator(".compact-roster .delta").first()).toHaveText("0 BB");
   await expect(page.getByRole("button", { name: "Pot size" })).toHaveClass(/active/);
   await expect(page.locator(".hand-row .hand-number")).toHaveText(["002", "003", "001"]);
+  await expect(page.locator(".hand-row .hand-pot")).toHaveText(["20 BB", "6 BB", "2 BB"]);
+  await expect(page.locator(".hand-rail")).not.toContainText("CHIPS");
   await expect(page.locator(".hand-row.active .hand-number")).toHaveText("002");
 
   await page.getByRole("button", { name: "Hand #" }).click();

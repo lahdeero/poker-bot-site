@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Bot } from "../api";
-import { actionLabel } from "../hand/timeline";
+import { actionLabel, formatBigBlinds } from "../hand/timeline";
 import type { TableFrame, TableStreet } from "../poker/tableModel";
 import { BotAvatar } from "./BotAvatar";
 
@@ -27,12 +27,12 @@ export function trailTitle(frame: TableFrame) {
   return actionLabel(frame.action?.kind ?? "action");
 }
 
-export function trailDetail(frame: TableFrame, nameOf: (id: string) => string): string {
-  if (frame.kind === "preflop_start") return `Pot ${frame.pot.toString()}`;
-  if (frame.kind === "board") return `Pot ${frame.pot.toString()}`;
-  if (frame.kind === "result") return `${frame.pot.toString()} pot · ${frame.winners.map(nameOf).join(", ") || "No winner"}`;
+export function trailDetail(frame: TableFrame, nameOf: (id: string) => string, bigBlind: bigint | string): string {
+  if (frame.kind === "preflop_start") return `Pot ${formatBigBlinds(frame.pot, bigBlind)}`;
+  if (frame.kind === "board") return `Pot ${formatBigBlinds(frame.pot, bigBlind)}`;
+  if (frame.kind === "result") return `${formatBigBlinds(frame.pot, bigBlind)} pot · ${frame.winners.map(nameOf).join(", ") || "No winner"}`;
   const pending = Object.values(frame.contributions).reduce((sum, amount) => sum + amount, 0n);
-  return pending > 0n ? `Pot ${frame.pot.toString()} · bets ${pending.toString()}` : `Pot ${frame.pot.toString()}`;
+  return pending > 0n ? `Pot ${formatBigBlinds(frame.pot, bigBlind)} · bets ${formatBigBlinds(pending, bigBlind)}` : `Pot ${formatBigBlinds(frame.pot, bigBlind)}`;
 }
 
 export function ActionTrail({
@@ -41,6 +41,7 @@ export function ActionTrail({
   onSelect,
   names,
   bots,
+  bigBlind,
   autoScroll = true,
 }: {
   frames: TableFrame[];
@@ -48,6 +49,7 @@ export function ActionTrail({
   onSelect?: (index: number) => void;
   names: Record<string, string>;
   bots: Record<string, Bot>;
+  bigBlind: bigint | string;
   autoScroll?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export function ActionTrail({
                     {item.actorId && <BotAvatar playerId={item.actorId} name={nameOf(item.actorId)} bots={bots} size={20} showBadge={false}/>}
                     <strong>{trailTitle(item)}</strong>
                   </span>
-                  <small>{trailDetail(item, nameOf)}</small>
+                  <small>{trailDetail(item, nameOf, bigBlind)}</small>
                 </>
               );
               if (onSelect) {
